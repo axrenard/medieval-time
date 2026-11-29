@@ -1,0 +1,92 @@
+import { BUILDINGS } from '../content/buildings';
+import { dayOf } from './calendar';
+import { occupancy, rectOf } from './grid';
+import { idx, inBounds, OWNER_HAMLET, T } from './map';
+import type { Building, BuildingType, GameState, Point, Resource } from './types';
+
+export type PlaceCheck =
+  | { ok: true }
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' };
+
+export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
+  const def = BUILDINGS[type];
+  const { map } = state;
+  const [w, h] = def.size;
+  if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
+  let allFertile = true;
+  for (let ty = y; ty < y + h; ty++)
+    for (let tx = x; tx < x + w; tx++) {
+      if (map.owner[idx(map, tx, ty)] !== OWNER_HAMLET) return { ok: false, reason: 'territory' };
+    }
+  for (let ty = y; ty < y + h; ty++)
+    for (let tx = x; tx < x + w; tx++) {
+      const t = map.terrain[idx(map, tx, ty)];
+      if (t !== T.grass && t !== T.fertile) return { ok: false, reason: 'terrain' };
+      if (t !== T.fertile) allFertile = false;
+      if (occ[idx(map, tx, ty)] !== -1) return { ok: false, reason: 'occupied' };
+    }
+  if (def.placement === 'fertile' && !allFertile) return { ok: false, reason: 'needsFertile' };
+  if (def.placement === 'nearRock' && !rockNear(state, x, y, w, h)) return { ok: false, reason: 'needsRock' };
+  for (const [r, n] of Object.entries(def.cost) as [Resource, number][]) if (state.res[r] < n) return { ok: false, reason: 'cost' };
+  return { ok: true };
+}
+
+function rockNear(state: GameState, x: number, y: number, w: number, h: number): boolean {
+  const { map } = state;
+  for (let ty = y - 2; ty < y + h + 2; ty++)
+    for (let tx = x - 2; tx < x + w + 2; tx++) if (inBounds(map, tx, ty) && map.terrain[idx(map, tx, ty)] === T.rock) return true;
+  return false;
+}
+
+/** First valid top-left position, searching outward from the map centre. */
+export function findSpot(state: GameState, type: BuildingType): Point | null {
+  const occ = occupancy(state);
+  const c = state.map.size >> 1;
+  for (let d = 0; d < c; d++)
+    for (let y = c - d; y <= c + d; y++)
+      for (let x = c - d; x <= c + d; x++) {
+        if (Math.max(Math.abs(x - c), Math.abs(y - c)) !== d) continue;
+        if (canPlace(state, type, x, y, occ).ok) return { x, y };
+      }
+  return null;
+}
+
+export function placeBuilding(state: GameState, type: BuildingType, x: number, y: number): Building | null {
+  if (!canPlace(state, type, x, y).ok) return null;
+  for (const [r, n] of Object.entries(BUILDINGS[type].cost) as [Resource, number][]) state.res[r] -= n;
+  const b: Building = { id: state.nextId++, type, x, y, built: false, progress: 0 };
+  state.buildings.push(b);
+  return b;
+}
+
+/** Builders' work goes to the oldest unfinished site first. */
+export function progressConstruction(state: GameState, workDays: number): void {
+  let left = workDays;
+  for (const b of state.buildings) {
+    if (b.built) continue;
+    if (left <= 0) break;
+    const need = BUILDINGS[b.type].workDays - b.progress;
+    const used = Math.min(need, left);
+    b.progress += used;
+    left -= used;
+    if (b.progress >= BUILDINGS[b.type].workDays - 1e-9) {
+      b.built = true;
+      b.progress = BUILDINGS[b.type].workDays;
+      state.alerts.push({ key: 'alert.built', params: { building: b.type }, day: dayOf(state.tick) });
+    }
+  }
+}
+
+export function demolish(state: GameState, id: number): boolean {
+  const i = state.buildings.findIndex((b) => b.id === id);
+  if (i < 0 || state.buildings[i].type === 'council') return false;
+  const [b] = state.buildings.splice(i, 1);
+  for (const [r, n] of Object.entries(BUILDINGS[b.type].cost) as [Resource, number][]) state.res[r] += Math.floor(n / 2);
+  for (const v of state.villagers) {
+    if (v.home === id) v.home = null;
+    if (v.work === id) { v.job = null; v.work = null; v.workDist = 0; }
+  }
+  return true;
+}
+
+export { rectOf };
