@@ -54,7 +54,7 @@ function migrate(s: GameState): GameState {
   }
   if (s.flags?.palisade && placeMark(s, 'palisade')) delete s.flags.palisade;
   // a village saved before the priest existed gets him
-  if (s.rank === 'village' && !s.villagers.some((v) => v.role === 'priest')) {
+  if (s.rank !== 'hamlet' && s.rank && !s.villagers.some((v) => v.role === 'priest')) {
     const n = VILLAGE_NOTABLES.priest;
     s.villagers.push(makeVillager(s, createRng(s.seed), { ageYears: n.age, sex: n.sex, name: n.name, role: 'priest' }));
   }

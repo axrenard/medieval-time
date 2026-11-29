@@ -4,7 +4,9 @@ import { storageCapacity } from './economy';
 import { workforce } from './jobs';
 import { departVillager, killVillager } from './population';
 import type { Rng } from './rng';
+import { createRng } from './rng';
 import { makeVillager } from './state';
+import { gainLand } from './territory';
 import { addRelation, battle } from './strength';
 import { RESOURCES, type GameState, type Neighbor, type Resource, type Temper } from './types';
 
@@ -21,7 +23,9 @@ export const lotOf = (res: Exclude<Resource, 'gold'>) => (res === 'tools' ? 5 : 
 /** Price of a lot (10, or 5 tools) before friendship and temper: a tool is dear, about 10 écus. */
 const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10, tools: 50, wool: 15, cloth: 45, beer: 25, iron: 30 };
 /** Days between two dealings of the same kind with the same village. */
-export const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 64, raid: 32 };
+export const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 32, raid: 16, conquer: 32 };
+/** Absorbing a neighbour: by union (an ally who loves us), or by conquest (a harder fight than a raid). */
+export const ABSORB = { unionRelation: 60, unionFamilies: 3, land: 60, conquestFactor: 1.5, loot: 20, tribute: { gold: 5, food: 15 } };
 export type Dealing = keyof typeof COOLDOWN;
 
 /** Gold for a lot: a friend sells cheaper and buys dearer; a greedy one takes a fifth more. */
@@ -35,6 +39,7 @@ export function price(s: GameState, n: Neighbor, res: Exclude<Resource, 'gold'>,
 
 /** Neighbours do not deal with a mere hamlet: only the lord does (decision of 29/11). */
 const HAMLET: ActionResult = { ok: false, reason: 'hamlet' };
+const ABSORBED: ActionResult = { ok: false, reason: 'absorbed' };
 
 /** The lord's steward, once a season: buys a lot of our surplus at half price, sells tools dearly. */
 export const STEWARD = { days: 8, sell: 0.5, toolsBuy: 1.5 };
@@ -69,6 +74,7 @@ const entry = (s: GameState, key: string, params: Record<string, string | number
 export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   if (!ready(s, n, 'trade')) return { ok: false, reason: 'cooldown' };
   const p = price(s, n, res, side), lot = lotOf(res);
   if (side === 'buy') {
@@ -89,6 +95,7 @@ export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, 
 export function gift(s: GameState, id: number): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   if (!ready(s, n, 'gift')) return { ok: false, reason: 'cooldown' };
   if (s.res.gold < 10) return { ok: false, reason: 'gold' };
   s.res.gold -= 10;
@@ -101,6 +108,7 @@ export function gift(s: GameState, id: number): ActionResult {
 export function askHelp(s: GameState, id: number, rng: Rng): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   const hungry = s.res.food < 20, cold = seasonOf(dayOf(s.tick)) === 3 && s.res.wood < 15;
   if (!hungry && !cold) return { ok: false, reason: 'noNeed' };
   if (!ready(s, n, 'help')) return { ok: false, reason: 'cooldown' };
@@ -115,6 +123,7 @@ export function askHelp(s: GameState, id: number, rng: Rng): ActionResult {
 export function ally(s: GameState, id: number): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   if (n.allied) return { ok: false, reason: 'already' };
   if (n.relation < 40) return { ok: false, reason: 'relation' };
   n.allied = true;
@@ -126,6 +135,7 @@ export function ally(s: GameState, id: number): ActionResult {
 export function marry(s: GameState, id: number, rng: Rng): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   if (!ready(s, n, 'marry')) return { ok: false, reason: 'cooldown' };
   if (n.relation < 20) return { ok: false, reason: 'relation' };
   const day = dayOf(s.tick);
@@ -145,6 +155,7 @@ export function marry(s: GameState, id: number, rng: Rng): ActionResult {
 export function claimLand(s: GameState, id: number): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   if (!ready(s, n, 'claim')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'claim');
   trigger(s, 'border_claim', null, id);
@@ -154,6 +165,7 @@ export function claimLand(s: GameState, id: number): ActionResult {
 export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?: boolean } {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
   if (!ready(s, n, 'raid')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'raid');
   if (n.allied) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // one does not raid an ally
@@ -171,6 +183,45 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
     addRelation(n, -20);
   }
   entry(s, won ? 'chronicle.raid.won' : killed ? 'chronicle.raid.lost' : 'chronicle.raid.repelled', { neighbor: n.name });
+  return { ok: true, won };
+}
+
+/** A close ally joins the village: its land, and some of its families. */
+export function proposeUnion(s: GameState, id: number): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
+  const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
+  if (!n.allied) return { ok: false, reason: 'notAlly' };
+  if (n.relation < ABSORB.unionRelation) return { ok: false, reason: 'relation' };
+  n.absorbed = 'union';
+  if (!gainLand(s, ABSORB.land, n.id)) gainLand(s, ABSORB.land, 'common');
+  const rng = createRng(s.tick + n.id * 7919);
+  for (let i = 0; i < ABSORB.unionFamilies; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
+  entry(s, 'chronicle.union', { neighbor: n.name });
+  return { ok: true };
+}
+
+/** War to take a neighbour: harder than a raid. Won: its land, its treasure, a tribute each season. Lost: a death, and a wait. */
+export function conquer(s: GameState, id: number, rng: Rng): ActionResult & { won?: boolean } {
+  if (s.rank === 'hamlet') return HAMLET;
+  const n = neighbor(s, id);
+  if (n.absorbed) return ABSORBED;
+  if (n.allied) return { ok: false, reason: 'ally' };
+  if (!ready(s, n, 'conquer')) return { ok: false, reason: 'cooldown' };
+  wait(s, n, 'conquer');
+  const won = battle(s, rng, n.strength * ABSORB.conquestFactor);
+  if (won) {
+    n.absorbed = 'conquest';
+    if (s.vassalOf === n.id) s.vassalOf = null;
+    if (!gainLand(s, ABSORB.land, n.id)) gainLand(s, ABSORB.land, 'common');
+    s.res.gold += ABSORB.loot + Math.floor(n.wealth / 2);
+    entry(s, 'chronicle.conquest', { neighbor: n.name });
+  } else {
+    const pool = workforce(s).filter((v) => v.role === null);
+    if (pool.length) killVillager(s, rng.pick(pool), 'misfortune');
+    addRelation(n, -30);
+    entry(s, 'chronicle.conquest.lost', { neighbor: n.name });
+  }
   return { ok: true, won };
 }
 
@@ -196,11 +247,15 @@ export function dailyDiplomacy(s: GameState): void {
 /** Each new season: neighbours change a little, relations cool, a vassal pays a tenth of everything. */
 export function seasonalDiplomacy(s: GameState, rng: Rng): void {
   for (const n of s.neighbors) {
+    // a conquered village pays its tribute; an absorbed one is ours, it no longer drifts
+    if (n.absorbed === 'conquest') { s.res.gold += ABSORB.tribute.gold; s.res.food += ABSORB.tribute.food; }
+    if (n.absorbed) continue;
     n.strength = Math.max(5, n.strength + rng.int(-1, 3));
     n.pop = Math.max(8, n.pop + rng.int(-1, 3));
     // each neighbour drifts toward its nature: the friendly ones warm up, the warlike ones turn hostile
     const target = TEMPER_LEANING[n.temper];
-    n.relation += Math.sign(target - n.relation) * Math.min(4, Math.abs(target - n.relation));
+    // an alliance holds: an ally's friendship does not wane by itself (the way to a union)
+    if (!(n.allied && n.relation > target)) n.relation += Math.sign(target - n.relation) * Math.min(4, Math.abs(target - n.relation));
     if (n.allied && n.relation <= -20) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // an ally turned hostile is an ally no more
   }
   if (s.vassalOf === null) return;

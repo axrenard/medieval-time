@@ -12,6 +12,13 @@ export const LETTER_AGAIN = 8;
  * Paying its fees (10 écus) makes the hamlet a village (the 'promote' effect).
  */
 export function checkRank(s: GameState): void {
+  // a village becomes a bourg once its three neighbours are absorbed (union or conquest)
+  if (s.rank === 'village' && s.neighbors.length && s.neighbors.every((n) => n.absorbed)) {
+    s.rank = 'bourg';
+    s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.bourg', params: { hamlet: s.hamletName } });
+    trigger(s, 'rank_bourg');
+    return;
+  }
   if (s.rank !== 'hamlet' || s.villagers.length < VILLAGE_RANK.pop || !s.flags.firstWinter) return;
   const has = (type: string) => s.buildings.some((b) => b.built && b.type === type);
   if (!has('chapel') || !has('storehouse')) return;

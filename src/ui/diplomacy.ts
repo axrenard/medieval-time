@@ -2,7 +2,7 @@ import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
 import { workforce } from '../sim/jobs';
 import {
-  ally, askHelp, buyFreedom, claimLand, COOLDOWN, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
+  ABSORB, ally, askHelp, buyFreedom, claimLand, conquer, COOLDOWN, proposeUnion, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
   type ActionResult, type Dealing,
 } from '../sim/diplomacy';
 import type { GameState, Neighbor, Resource } from '../sim/types';
@@ -33,6 +33,10 @@ export function mountDiplomacy(ctx: UiContext) {
   };
 
   function neighborCard(s: GameState, n: Neighbor): HTMLElement {
+    // a village joined to ours: no more dealings
+    if (n.absorbed) return h('section', { class: 'card neighbor absorbed', 'data-absorbed': n.absorbed },
+      h('h3', {}, n.name, h('span', { class: 'tag' }, t(n.absorbed === 'union' ? 'dip.absorbed.union' : 'dip.conquest.tag'))),
+      h('p', { class: 'note' }, n.absorbed === 'union' ? t('dip.absorbed.union') : t('dip.absorbed.conquest', ABSORB.tribute)));
     const g = goods[n.id] ?? 'food';
     const status = n.id === s.vassalOf ? t('dip.overlord') : n.allied ? t('dip.allied') : '';
     const select = h('select', { 'aria-label': t('dip.goods'), onchange: (e) => { goods[n.id] = (e.target as HTMLSelectElement).value as Goods; render(ctx.getState()); } },
@@ -61,6 +65,9 @@ export function mountDiplomacy(ctx: UiContext) {
         btn(t('dip.ally'), () => act(() => ally(s, n.id), 'dip.ok.ally')),
         deal(t('dip.marry'), 'marry', () => ctx.withRng((rng) => marry(s, n.id, rng)), 'dip.ok.marry'),
         deal(t('dip.claim'), 'claim', () => claimLand(s, n.id), 'dip.ok.claim', 'btn ghost', () => ctx.confirm(t('dip.claim.confirm', { neighbor: n.name }), t('dip.claim'), true)),
+        btn(t('dip.union'), async () => { if (await ctx.confirm(t('dip.union.confirm', { neighbor: n.name }), t('dip.union'))) act(() => proposeUnion(s, n.id), 'dip.ok.union'); }),
+        deal(t('dip.conquer'), 'conquer', () => { const r = ctx.withRng((rng) => conquer(s, n.id, rng)); return r.ok && !r.won ? { ok: false, reason: 'conquerLost' } : r; }, 'dip.ok.conquer', 'btn danger',
+          () => ctx.confirm(t('dip.conquer.confirm', { neighbor: n.name }), t('dip.conquer'), true)),
         deal(t('dip.raid'), 'raid', () => { const r = ctx.withRng((rng) => raid(s, n.id, rng)); return r.ok && !r.won ? { ok: false, reason: 'raidLost' } : r; }, 'dip.ok.raid', 'btn danger',
           () => ctx.confirm(t('dip.raid.confirm', { neighbor: n.name }), t('dip.raid'), true))));
   }
@@ -105,12 +112,15 @@ export function mountDiplomacy(ctx: UiContext) {
     }
     // a hamlet only deals with its lord: the neighbours open up at the rank of village
     if (s.rank === 'hamlet') parts.push(h('section', { class: 'card closed', 'data-closed': '' }, h('p', { class: 'note' }, t('dip.neighbors.closed'))));
-    else parts.push(...s.neighbors.map((n) => neighborCard(s, n)));
+    else {
+      if (s.rank === 'village') parts.push(h('p', { class: 'note', 'data-goal': '' }, t('dip.bourg.goal', { n: s.neighbors.filter((x) => x.absorbed).length, total: s.neighbors.length })));
+      parts.push(...s.neighbors.map((n) => neighborCard(s, n)));
+    }
     body.replaceChildren(...parts);
     signature = sig(s);
   }
 
-  const sig = (s: GameState) => JSON.stringify([s.rank, s.lord.steward, s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength]),
+  const sig = (s: GameState) => JSON.stringify([s.rank, s.lord.steward, s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength, n.absorbed]),
     Math.floor(ourStrength(s)), s.villagers.length, dayOf(s.tick), goods]);
 
   return {

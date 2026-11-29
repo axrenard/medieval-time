@@ -29,7 +29,9 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   | 'miller' | 'smith'
   // the village's priest, who comes with the lord's letter
   | 'priest';
-export type Rank = 'hamlet' | 'village';
+export type Rank = 'hamlet' | 'village' | 'bourg';
+/** Ranks in order: a condition "village" also holds for a bourg. */
+export const RANKS: Rank[] = ['hamlet', 'village', 'bourg'];
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
 /** steward: first day the lord's steward deals again (once a season). */
@@ -39,6 +41,8 @@ export interface Lord { name: string; temper: Temper; relation: number; steward?
 export interface Neighbor {
   id: number; name: string; chief: string; temper: Temper; relation: number;
   strength: number; pop: number; wealth: number; allied: boolean;
+  /** joined to our village: by union (a close ally) or by conquest */
+  absorbed?: 'union' | 'conquest';
   /** action -> day it becomes possible again */
   cooldowns: Record<string, number>;
 }

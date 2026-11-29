@@ -131,7 +131,7 @@ export class ObjectLayer {
   /** The square changes with the hamlet's life: the maypole in spring, tables after a feast, a stall once a village. */
   private syncSquare(state: GameState, season: Season): void {
     const sq = state.buildings.find((b) => b.type === 'square' && b.built);
-    const feast = buffActive(state, 'feast'), market = state.rank === 'village';
+    const feast = buffActive(state, 'feast'), market = state.rank !== 'hamlet';
     const key = sq ? `${sq.id}:${season}:${feast}:${market}` : '';
     if (key === this.propsKey) return;
     this.propsKey = key;

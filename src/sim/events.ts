@@ -12,7 +12,7 @@ import { pillage } from './ruins';
 import { addRelation, battle, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
 import { gainLand, loseLand } from './territory';
 import { makeVillager } from './state';
-import type { GameState, PendingEvent, Role, Villager } from './types';
+import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
 
 export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
@@ -36,7 +36,7 @@ function subjects(s: GameState, kind: SubjectKind): Villager[] {
 }
 
 export function neighborsFor(s: GameState, kind: NonNullable<EventDef['neighbor']>) {
-  return s.neighbors.filter((n) => kind === 'random' || (kind === 'hostile' && n.relation <= -20) || (kind === 'friendly' && n.relation >= 20)
+  return s.neighbors.filter((n) => !n.absorbed).filter((n) => kind === 'random' || (kind === 'hostile' && n.relation <= -20) || (kind === 'friendly' && n.relation >= 20)
     || (kind === 'ally' && n.allied) || (kind === 'overlord' && n.id === s.vassalOf));
 }
 
@@ -52,7 +52,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('freeBeds' in c) return housingCapacity(s) - s.villagers.length >= c.freeBeds;
   if ('site' in c) return s.buildings.some((b) => !b.built && !b.ruined && (c.site === 'any' || b.type === c.site));
   if ('alive' in c) return byRole(s, c.alive) !== null;
-  if ('rank' in c) return s.rank === c.rank;
+  if ('rank' in c) return RANKS.indexOf(s.rank) >= RANKS.indexOf(c.rank);
   if ('chiefTrait' in c) return !!chief(s)?.traits.includes(c.chiefTrait);
   if ('sickAny' in c) return s.villagers.some((v) => v.sick) === c.sickAny;
   if ('lordRelation' in c) return (c.lordRelation.gte === undefined || s.lord.relation >= c.lordRelation.gte) && (c.lordRelation.lte === undefined || s.lord.relation <= c.lordRelation.lte);

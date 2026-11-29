@@ -137,6 +137,7 @@ try {
   await page.click('[data-panel=diplomacy]');
   const cards = await page.locator('.dip .card.lord, .dip .card.neighbor').count();
   check(cards === 1 + (await st('s.neighbors.length')), `le panneau Diplomatie montre le seigneur et les voisins (${cards})`);
+  check(/Pour devenir un bourg.*\(0\/3\)/.test(await page.locator('.dip [data-goal]').textContent()) && await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Conquérir' }).count() === 1 && await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Proposer l’union' }).count() === 1, 'village : l’objectif du bourg (0/3), l’union et la conquête sont proposés');
   const g0 = await st('s.res.gold'), r0 = await st('s.neighbors[0].relation');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click();
   check(await st('s.res.gold') === g0 - 10 && (await st('s.neighbors[0].relation')) > r0, 'un présent coûte 10 or et améliore la relation');

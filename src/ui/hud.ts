@@ -75,7 +75,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
       swapIcon(mood.ico, moodIcon(avg));
       mood.el.classList.toggle('low', avg < 30);
       mood.el.title = t('ui.happiness', { mood: moodWord(avg) });
-      setText(place, t(s.rank === 'village' ? 'ui.place.village' : 'ui.place', { name: s.hamletName }));
+      setText(place, t(s.rank === 'hamlet' ? 'ui.place' : `ui.place.${s.rank}`, { name: s.hamletName }));
       const day = dayOf(s.tick);
       setText(date, t('date.full', { season: t(`season.${seasonOf(day)}`), year: yearOf(day), day: dayInSeason(day) }));
       swapIcon(weather, WEATHER_ICON[s.weather]);
