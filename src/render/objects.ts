@@ -3,6 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
 import { idx, neighborOwner, T } from '../sim/map';
 import { createRng } from '../sim/rng';
+import { buffActive } from '../sim/buffs';
 import type { GameState } from '../sim/types';
 import { tileToScreen } from './iso';
 import type { ViewRect } from './terrain';
@@ -94,14 +95,15 @@ export class ObjectLayer {
       seen.add(b.id);
       const [w, h] = BUILDINGS[b.type].size;
       const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
-      const key = b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}`;
+      const key = b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' || b.type === 'square' ? season : 0}`;
       const t = b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {
         e = { s: sprite(t), key: '' };
         const p = tileToScreen(b.x, b.y);
         e.s.position.set(p.x, p.y);
-        e.s.zIndex = depthOf(b.x + w / 2, b.y + h / 2);
+        // the square is flat ground: under every object, so nothing on it or beside it is ever hidden
+        e.s.zIndex = b.type === 'square' ? -1e4 : depthOf(b.x + w / 2, b.y + h / 2);
         this.container.addChild(e.s);
         this.buildings.set(b.id, e);
       }
@@ -120,6 +122,33 @@ export class ObjectLayer {
       if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); this.fires.delete(id); }
     for (const d of this.decor) if (d.field) d.s.texture = this.tex.buildings[season].field.texture;
     this.syncBanner(state);
+    this.syncSquare(state, season);
+  }
+
+  private props: Sprite[] = [];
+  private propsKey = '';
+
+  /** The square changes with the hamlet's life: the maypole in spring, tables after a feast, a stall once a village. */
+  private syncSquare(state: GameState, season: Season): void {
+    const sq = state.buildings.find((b) => b.type === 'square' && b.built);
+    const feast = buffActive(state, 'feast'), market = state.rank === 'village';
+    const key = sq ? `${sq.id}:${season}:${feast}:${market}` : '';
+    if (key === this.propsKey) return;
+    this.propsKey = key;
+    for (const p of this.props) p.destroy();
+    this.props = [];
+    if (!sq) return;
+    const put = (t: Tex, ix: number, iy: number) => {
+      const s = sprite(t);
+      const p = tileToScreen(sq.x + ix, sq.y + iy);
+      s.position.set(p.x, p.y);
+      s.zIndex = depthOf(sq.x + ix, sq.y + iy);
+      this.container.addChild(s);
+      this.props.push(s);
+    };
+    if (season === 0) put(this.tex.props.maypole, 0.9, 0.9);
+    if (feast) { put(this.tex.props.table, 3, 1.3); put(this.tex.props.table, 1.3, 3); }
+    if (market) put(this.tex.props.stall, 3.2, 3.2);
   }
 
   private banner: Sprite | null = null;

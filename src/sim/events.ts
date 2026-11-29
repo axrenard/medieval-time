@@ -5,6 +5,7 @@ import { ADULT_AGE, workforce } from './jobs';
 import { byRole, chief, childrenOf, crown, isFamily } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
+import { housingCapacity } from './housing';
 import { placeMark } from './marks';
 import { pillage } from './ruins';
 import { addRelation, battle, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
@@ -46,7 +47,8 @@ function holds(s: GameState, c: Cond): boolean {
   if ('flag' in c) return !!s.flags[c.flag] === c.is;
   if ('pop' in c) return (c.pop.gte === undefined || s.villagers.length >= c.pop.gte) && (c.pop.lte === undefined || s.villagers.length <= c.pop.lte);
   if ('mood' in c) { const m = averageHappiness(s); return (c.mood.gte === undefined || m >= c.mood.gte) && (c.mood.lte === undefined || m <= c.mood.lte); }
-  if ('built' in c) return s.buildings.some((b) => b.built && b.type === c.built);
+  if ('built' in c) return s.buildings.some((b) => b.built && b.type === c.built) === (c.is ?? true);
+  if ('freeBeds' in c) return housingCapacity(s) - s.villagers.length >= c.freeBeds;
   if ('site' in c) return s.buildings.some((b) => !b.built && !b.ruined && (c.site === 'any' || b.type === c.site));
   if ('alive' in c) return byRole(s, c.alive) !== null;
   if ('rank' in c) return s.rank === c.rank;
@@ -58,6 +60,8 @@ function holds(s: GameState, c: Cond): boolean {
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
   return c.weather.includes(s.weather);
 }
+
+export { holds };
 
 export function eligible(s: GameState, def: EventDef): boolean {
   if (def.forced) return false;
@@ -71,7 +75,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
 /** The choices the player sees: dynamic ones, and those not reserved to another kind of chief. */
 export function choicesOf(s: GameState, def: EventDef): ChoiceDef[] {
   const all = def.dynamic ? dynamicChoices[def.dynamic]?.(s) ?? [] : def.choices;
-  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r) || holds(s, r)));
+  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r) || holds(s, r)));
 }
 
 export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) => (choice.requires ?? []).every((r) => holds(s, r));

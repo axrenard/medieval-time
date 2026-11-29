@@ -163,6 +163,11 @@
 .ico-wood { color: #6f8f3a; }
 .ico-stone { color: #6b7178; }
 .ico-food { color: #b08a22; }
+.ico-tools { color: #7a5a3a; }
+.btn[aria-disabled="true"] { opacity: 0.55; }
+.festival .status { font-size: 13px; margin: 2px 0 6px; color: #7a5a3a; }
+.festival .status.ok { color: #3f7a4c; }
+.festival .actions .btn { display: inline-flex; gap: 8px; align-items: center; }
 .ico-population { color: #5a4a3a; }
 .ico-happy { color: #3f7a4c; } .ico-calm { color: #a07a20; } .ico-sad { color: #8e2f2f; }
 .weather .ico { color: #4a6fa5; }

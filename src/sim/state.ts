@@ -39,6 +39,9 @@ export function makeVillager(state: GameState, rng: Rng, o: { ageYears: number; 
   };
 }
 
+/** The village square, right in front of the town hall (the council sits at c - 1, c - 1). */
+export const SQUARE_AT = { x: (c: number) => c - 2, y: (c: number) => c + 1 };
+
 /** A new game starts in the morning of day 0, not at midnight. */
 export const START_TICK = Math.round(TICKS_PER_DAY * 0.2);
 
@@ -66,7 +69,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
   const state: GameState = {
     version: SAVE_VERSION, seed, rng: 0, tick: START_TICK, map,
     res: { ...START_RESOURCES }, buildings: [], villagers: [], nextId: 1,
-    jobTargets: { builder: 0, farmer: 0, hunter: 0, woodcutter: 0, quarrier: 0, guard: 0 },
+    jobTargets: { builder: 0, farmer: 0, hunter: 0, woodcutter: 0, quarrier: 0, artisan: 0, guard: 0 },
     weather: 'normal', today: { hungry: false, cold: false }, recentDeaths: [], alerts: [],
     hamletName: opts.hamletName ?? rng.pick(HAMLET_NAMES), rank: 'hamlet', flags: {}, buffs: [],
     events: { pending: null, history: {}, scheduled: [], lastRandomDay: 0 },
@@ -80,6 +83,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     return b;
   };
   const council = add('council', c - 1, c - 1);
+  add('square', SQUARE_AT.x(c), SQUARE_AT.y(c));
   const huts = [add('hut', c - 4, c - 1), add('hut', c + 2, c - 1)];
   const put = (v: Villager, home: Building) => { v.home = home.id; state.villagers.push(v); return v; };
 

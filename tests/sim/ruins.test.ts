@@ -17,9 +17,9 @@ describe('pillage', () => {
   });
   it('carries off three tenths of the stocks', () => {
     const s = newGame(1);
-    s.res = { wood: 100, stone: 10, food: 150, gold: 30 };
+    s.res = { wood: 100, stone: 10, food: 150, gold: 30, tools: 10 };
     pillage(s, fixedRng([0.5]), 1);
-    expect(s.res).toEqual({ wood: 70, stone: 7, food: 105, gold: 21 });
+    expect(s.res).toEqual({ wood: 70, stone: 7, food: 105, gold: 21, tools: 7 });
   });
   it('leaves the people of a ruined hut without a roof', () => {
     const s = newGame(1);

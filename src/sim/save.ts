@@ -1,6 +1,10 @@
+import { START_RESOURCES } from '../content/balance';
 import { EVENTS } from '../content/events';
-import { foundDiplomacy } from './state';
-import { SAVE_VERSION, type GameState } from './types';
+import { canPlace } from './build';
+import { JOBS } from './jobs';
+import { placeMark } from './marks';
+import { foundDiplomacy, SQUARE_AT } from './state';
+import { RESOURCES, SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
 export const SAVE_KEY = 'medieval-time/save';
@@ -22,7 +26,7 @@ export function deserialize(json: string): GameState {
   if (!Array.isArray(s.map?.terrain) || !Array.isArray(s.villagers) || !Array.isArray(s.buildings)) throw new SaveError('corrupt');
   const g = migrate(s as GameState);
   const isObj = (o: unknown) => !!o && typeof o === 'object';
-  const whole = isObj(g.res) && ['wood', 'stone', 'food', 'gold'].every((r) => typeof (g.res as Record<string, unknown>)[r] === 'number')
+  const whole = isObj(g.res) && RESOURCES.every((r) => typeof (g.res as Record<string, unknown>)[r] === 'number')
     && isObj(g.jobTargets) && isObj(g.today) && isObj(g.flags) && isObj(g.events) && Array.isArray(g.events?.scheduled)
     && Array.isArray(g.chronicle) && isObj(g.tutorial) && isObj(g.lord) && Array.isArray(g.neighbors) && Array.isArray(g.away);
   if (!whole) throw new SaveError('corrupt');
@@ -35,7 +39,16 @@ export function deserialize(json: string): GameState {
 
 /** v2 (step 2) -> v3: the kingdom arrives (lord, neighbours), nothing else changes. */
 function migrate(s: GameState): GameState {
-  if (s.jobTargets && s.jobTargets.guard === undefined) s.jobTargets.guard = 0; // guards came after the first saves
+  // what came after the first saves: new trades, tools, the square, the palisade as a building
+  if (s.jobTargets) for (const j of JOBS) s.jobTargets[j] ??= 0;
+  if (s.res && typeof s.res.tools !== 'number') s.res.tools = START_RESOURCES.tools;
+  const council = s.buildings.find((b) => b.type === 'council');
+  if (council && !s.buildings.some((b) => b.type === 'square')) {
+    const c = council.x + 1, x = SQUARE_AT.x(c), y = SQUARE_AT.y(c);
+    // only if nothing stands there: the square is decor, never worth a hut
+    if (canPlace(s, 'square', x, y).ok) s.buildings.push({ id: s.nextId++, type: 'square', x, y, built: true, progress: 0 });
+  }
+  if (s.flags?.palisade && placeMark(s, 'palisade')) delete s.flags.palisade;
   if (s.version === 2) {
     Object.assign(s, foundDiplomacy(s.seed, s.map), { vassalOf: null, territoryRev: 0, version: 3 });
     if (s.events.pending) s.events.pending.neighbor = null;

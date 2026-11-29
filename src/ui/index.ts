@@ -6,6 +6,7 @@ import type { GameState, Point } from '../sim/types';
 import { mountBuildMenu } from './buildMenu';
 import { mountChronicle } from './chronicle';
 import { mountDiplomacy } from './diplomacy';
+import { mountFestivals } from './festivals';
 import { mountEndModal } from './endModal';
 import { mountEventModal } from './eventModal';
 import { mountTutorialCard } from './tutorialCard';
@@ -49,6 +50,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const placement = mountPlacement(root, ctx, view);
   const chronicle = mountChronicle(ctx);
   const diplomacy = mountDiplomacy(ctx);
+  const festivals = mountFestivals(ctx);
   const tutorial = mountTutorialCard(root, ctx);
   const events = mountEventModal(root, ctx);
   const end = mountEndModal(root, ctx);
@@ -61,6 +63,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('jobs', t('ui.jobs'), jobs.open),
     btn('villagers', t('ui.villagers'), villagers.openList),
     btn('diplomacy', t('ui.diplomacy'), diplomacy.open),
+    btn('festivals', t('ui.festivals'), festivals.open),
     btn('chronicle', t('ui.chronicle'), chronicle.open),
     btn('menu', t('ui.menu'), menu.open)));
   root.classList.toggle('has-banner', !base.storageAvailable);
@@ -77,6 +80,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       placement.update(s);
       chronicle.update(s);
       diplomacy.update(s);
+      festivals.update(s);
       tutorial.update(s);
       toasts.update(s);
       events.update(s);

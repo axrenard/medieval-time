@@ -114,6 +114,8 @@ export function generateMap(seed: number, neighborCount = 3, size = MAP_SIZE): G
 
   // Central 8x8 is always clear grass (room for the council and the first huts).
   for (let y = c - 4; y < c + 4; y++) for (let x = c - 4; x < c + 4; x++) terrain[idx(map, x, y)] = T.grass;
+  // and the front row of the village square, which reaches one tile further
+  for (let x = c - 2; x < c + 2; x++) terrain[idx(map, x, c + 4)] = T.grass;
   return map;
 }
 

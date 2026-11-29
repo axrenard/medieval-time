@@ -1,4 +1,5 @@
 import type { Container, Sprite } from 'pixi.js';
+import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf } from '../sim/calendar';
 import { rectOf } from '../sim/grid';
 import { ADULT_AGE } from '../sim/jobs';
@@ -29,6 +30,25 @@ function centerOf(b: Building): Point {
   return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
 }
 
+/**
+ * Where the k-th worker of a building stands, so that a crew never piles up on one spot: spread inside a field,
+ * around the two sides that face the viewer for the others (then a little further out).
+ */
+export function workSpot(b: Building, k: number): Point {
+  const r = rectOf(b);
+  if (BUILDINGS[b.type].walkable) {
+    const n = r.w * r.h, i = n % 2 ? (k * 4) % n : k % n;
+    return { x: r.x + 0.5 + (i % r.w), y: r.y + 0.5 + Math.floor(i / r.w) };
+  }
+  const left = Array.from({ length: r.w }, (_, i) => ({ x: r.x + i + 0.5, y: r.y + r.h + 0.35 }));
+  const right = Array.from({ length: r.h }, (_, i) => ({ x: r.x + r.w + 0.35, y: r.y + i + 0.5 }));
+  const ring: Point[] = [];
+  for (let i = 0; i < Math.max(left.length, right.length); i++) ring.push(...(left[i] ? [left[i]] : []), ...(right[i] ? [right[i]] : []));
+  ring.push({ x: r.x + r.w + 0.35, y: r.y + r.h + 0.35 });
+  const p = ring[k % ring.length], lap = Math.floor(k / ring.length) * 0.3;
+  return { x: p.x + lap, y: p.y + lap };
+}
+
 function stepWander(w: Wanderer, anchor: Point, radius: number, dtS: number, rnd: () => number) {
   if (w.wait > 0) { w.wait -= dtS; return; }
   const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
@@ -57,10 +77,19 @@ export class Walkers {
   sync(state: GameState, occ: Int32Array): void {
     const byId = new Map(state.buildings.map((b) => [b.id, b]));
     const council = state.buildings.find((b) => b.type === 'council')!;
+    const square = state.buildings.find((b) => b.type === 'square') ?? council;
     const site = state.buildings.find((b) => !b.built && !b.ruined);
     const day = dayOf(state.tick);
     this.paths.clear();
     const seen = new Set<number>();
+    // each worker's place in the crew of its building (by id, so it stays put from day to day)
+    const crew = new Map<number, number>(), crews = new Map<number, number>();
+    for (const v of [...state.villagers].sort((a, b) => a.id - b.id)) {
+      const at = v.job === 'builder' ? site?.id : v.work ?? undefined;
+      if (at === undefined) continue;
+      crew.set(v.id, crews.get(at) ?? 0);
+      crews.set(at, (crews.get(at) ?? 0) + 1);
+    }
     for (const v of state.villagers) {
       if (v.role === 'chief') continue; // the chief holds council: not drawn on the map
       seen.add(v.id);
@@ -81,12 +110,15 @@ export class Walkers {
       w.child = child;
       w.homeless = !home;
       w.s.scale.set(child ? 0.72 : 1);
-      w.anchor = child && home ? centerOf(home) : centerOf(council);
+      w.anchor = child && home ? centerOf(home) : centerOf(square);
       w.radius = child ? 1.6 : 3;
-      const pathKey = home && target && !v.sick ? `${home.id}>${target.id}` : '';
+      const route = home && target && !v.sick ? `${home.id}>${target.id}` : '';
+      const pathKey = route && `${route}#${crew.get(v.id) ?? 0}`;
       if (pathKey !== w.pathKey) {
-        if (!this.paths.has(pathKey)) this.paths.set(pathKey, pathKey ? findPath(state, occ, rectOf(home!), rectOf(target!)) : null);
-        w.path = this.paths.get(pathKey) ?? null;
+        if (!this.paths.has(route)) this.paths.set(route, route ? findPath(state, occ, rectOf(home!), rectOf(target!)) : null);
+        const path = this.paths.get(route);
+        // tile centres, then the worker's own spot at the building
+        w.path = path ? [...path.map((q) => ({ x: q.x + 0.5, y: q.y + 0.5 })), workSpot(target!, crew.get(v.id) ?? 0)] : null;
         w.pathKey = pathKey;
       }
       w.sick = v.sick;
@@ -94,7 +126,7 @@ export class Walkers {
     for (const [id, w] of this.items) if (!seen.has(id)) { w.s.destroy(); this.items.delete(id); }
 
     if (!this.chickens.length) {
-      const c = centerOf(council);
+      const c = centerOf(square);
       for (let i = 0; i < 4; i++) {
         const s = sprite(this.tex.chicken);
         this.layer.addChild(s);
@@ -105,7 +137,7 @@ export class Walkers {
 
   update(state: GameState, dtMs: number, dayFraction: number, night: boolean): void {
     const dtS = dtMs / 1000;
-    const council = state.buildings.find((b) => b.type === 'council');
+    const council = state.buildings.find((b) => b.type === 'square') ?? state.buildings.find((b) => b.type === 'council');
     for (const w of this.items.values()) {
       if (w.sick) { w.s.visible = false; continue; }
       w.s.pivot.y = this.tex.villagers[w.texKey].pivot.y;
@@ -119,7 +151,7 @@ export class Walkers {
         if (p < 0) { w.s.visible = false; continue; }
         const at = p * (w.path.length - 1), i = Math.floor(at), t = at - i;
         const a = w.path[i], b = w.path[Math.min(i + 1, w.path.length - 1)];
-        pos = { x: a.x + 0.5 + (b.x - a.x) * t, y: a.y + 0.5 + (b.y - a.y) * t };
+        pos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
         w.s.visible = true;
         // at work: a little bob, as if busy
         if (p === 1) w.s.pivot.y = this.tex.villagers[w.texKey].pivot.y + Math.abs(Math.sin(performance.now() / 180 + w.id)) * 1.5;
@@ -137,7 +169,7 @@ export class Walkers {
     for (const ch of this.chickens) {
       ch.s.visible = !night;
       if (night) continue;
-      stepWander(ch, { x: c.x + 1.8, y: c.y + 1.8 }, 2.2, dtS * 0.6, this.rnd);
+      stepWander(ch, { x: c.x + 0.8, y: c.y + 0.8 }, 1.6, dtS * 0.6, this.rnd);
       const sp = tileToScreen(ch.x, ch.y);
       ch.s.position.set(sp.x, sp.y);
       setDepth(ch.s, ch.x, ch.y);

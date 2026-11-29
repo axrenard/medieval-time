@@ -8,7 +8,10 @@ export type Cond =
   | { flag: string; is: boolean }
   | { pop: { gte?: number; lte?: number } }
   | { mood: { gte?: number; lte?: number } }
-  | { built: BuildingType }
+  /** is: false = none of that type is standing (a choice with a built condition is hidden when it fails) */
+  | { built: BuildingType; is?: boolean }
+  /** at least that many free beds */
+  | { freeBeds: number }
   /** an unfinished building site of that type ('any' = any site) */
   | { site: BuildingType | 'any' }
   | { alive: Role }
@@ -38,8 +41,9 @@ export type Effect =
   | { cure: number }
   | { sicken: number }
   | { sickenRole: Role }
-  | { buff: 'fastBuild' | 'tools' | 'chiefRest' | 'huntBan'; days: number }
-  | { mark: 'pillory' | 'gallows' }
+  | { buff: 'fastBuild' | 'chiefRest' | 'huntBan' | 'blessedFields' | 'feast'; days: number }
+  /** the palisade is raised (or its site finished) in haste */
+  | { mark: 'pillory' | 'gallows' | 'palisade' }
   | { chance: number; then: Effect[]; otherwise?: Effect[] }
   /** effects depending on the state when the choice is made */
   | { when: Cond[]; then: Effect[]; otherwise?: Effect[] }

@@ -122,13 +122,27 @@ try {
   const g0 = await st('s.res.gold'), r0 = await st('s.neighbors[0].relation');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click();
   check(await st('s.res.gold') === g0 - 10 && (await st('s.neighbors[0].relation')) > r0, 'un présent coûte 10 or et améliore la relation');
-  await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click();
+  await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click({ force: true });
   check(await st('s.res.gold') === g0 - 10, 'un second présent aussitôt est refusé (délai)');
+  check(/dans 1[0-6] j/.test(await page.locator('.dip .card.neighbor').first().textContent()), 'le délai avant le prochain présent est affiché sur le bouton');
   await page.evaluate(() => { window.__mt.state().res.food = 100; }); // room in the stores (a full store refuses purchases)
   const f0 = await st('s.res.food'), g1 = await st('s.res.gold');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Acheter 10' }).click();
   check(await st('s.res.food') === f0 + 10 && (await st('s.res.gold')) < g1, 'acheter 10 de nourriture à un voisin');
+  check(/Prochain échange avec ce village dans [12] j/.test(await page.locator('.dip .card.neighbor').first().textContent()), 'le délai avant le prochain échange est affiché');
   await page.click('[data-panel=diplomacy]');
+
+  // the square, tools, and a feast organised from the Fêtes panel
+  check(await st("s.buildings.filter((b) => b.type === 'square').length") === 1, 'la place du village est devant la mairie');
+  check(await page.locator('.hud .chip .ico-tools').count() === 1, 'la barre du haut montre les outils');
+  await page.evaluate(() => { const s = window.__mt.state(); s.res.food = 100; s.res.gold = 100; });
+  await page.click('[data-panel=festivals]');
+  check(await page.locator('.fest .card.festival').count() === 5, 'le panneau Fêtes montre 5 fêtes');
+  await page.click('[data-festival=feast] [data-choice=modest]');
+  await page.waitForSelector('.modal.event [data-action=continue]');
+  check((await st('s.res.food')) <= 80 && (await st('s.res.food')) > 77 && (await st("s.buffs.some((b) => b.id === 'feast')")), 'une fête coûte 20 de nourriture et décore la place');
+  await page.screenshot({ path: `${outDir}/check-feast.png` });
+  await page.click('[data-action=continue]');
   const tax = await st("Math.round(2 * s.villagers.length * (s.lord.temper === 'greedy' ? 1.5 : 1))");
   await page.evaluate(() => { window.__mt.state().res.gold = 200; });
   await mt(() => window.__mt.trigger('lord_tax'));
@@ -210,7 +224,7 @@ try {
   await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
-  check(await p2.locator('.bar .btn').count() === 6, 'mobile : la barre du bas a ses 6 boutons');
+  check(await p2.locator('.bar .btn').count() === 7, 'mobile : la barre du bas a ses 7 boutons');
   await p2.click('[data-panel=diplomacy]');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : le panneau Diplomatie tient en largeur');
   check(await smallButtons() === 0, 'mobile : boutons de la diplomatie assez grands');

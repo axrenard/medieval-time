@@ -4,10 +4,10 @@ import { rectOf } from './grid';
 import { findPath } from './path';
 import type { Building, GameState, Job, Villager } from './types';
 
-export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'guard'];
+export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard'];
 export const ADULT_AGE = 14;
 /** When adults run short, food and firewood keep their hands first; builders give theirs up first. */
-const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'quarrier', 'guard', 'builder'];
+const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard', 'builder'];
 
 const workplaces = (s: GameState, job: Job) => s.buildings.filter((b) => b.built && BUILDINGS[b.type].job === job);
 

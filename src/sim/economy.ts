@@ -1,4 +1,4 @@
-import { FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, HEAT_PER_HUT, PROD } from '../content/balance';
+import { BLESSED_FIELDS, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, HEAT_PER_HUT, PROD, TOOL_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { buffActive } from './buffs';
 import { progressConstruction } from './build';
@@ -45,18 +45,25 @@ export function economyTick(s: GameState): void {
   const per = 1 / TICKS_PER_DAY;
   const byId = new Map(s.buildings.map((b) => [b.id, b]));
   let builderWork = 0;
-  const tools = buffActive(s, 'tools');
+  const farm = fx.farm * (buffActive(s, 'blessedFields') ? BLESSED_FIELDS : 1);
 
   for (const v of s.villagers) {
     if (!v.job) continue;
-    const p = productivity(v, s) * per * (tools ? 1.1 : 1);
+    const p = productivity(v, s) * per;
     const place = v.work === null ? undefined : byId.get(v.work);
     switch (v.job) {
       case 'builder': builderWork += PROD.builder * p; break;
-      case 'farmer': if (season === 1 || season === 2) s.res.food += PROD.farmer * p * fx.farm; break;
+      case 'farmer': if (season === 1 || season === 2) s.res.food += PROD.farmer * p * farm; break;
       case 'hunter': if (place) s.res.food += PROD.hunter * p * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1); break;
       case 'woodcutter': if (place) s.res.wood += PROD.woodcutter * p * forestFactor(s, place); break;
       case 'quarrier': s.res.stone += PROD.quarrier * p; break;
+      case 'artisan': if (place) {
+        // as many tools as the wood and stone in store allow
+        const made = Math.min(PROD.artisan * p, s.res.wood / TOOL_COST.wood, s.res.stone / TOOL_COST.stone);
+        s.res.wood -= made * TOOL_COST.wood;
+        s.res.stone -= made * TOOL_COST.stone;
+        s.res.tools += made;
+      } break;
     }
   }
   if (builderWork > 0) progressConstruction(s, builderWork * (buffActive(s, 'fastBuild') ? 1.25 : 1));

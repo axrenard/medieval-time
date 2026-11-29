@@ -2,13 +2,16 @@ import type { GameMap } from './map';
 
 export const SAVE_VERSION = 3;
 
-export type Resource = 'wood' | 'stone' | 'food' | 'gold';
+export type Resource = 'wood' | 'stone' | 'food' | 'gold' | 'tools';
+export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools'];
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
   // marks left by the story, never built by the player
   | 'cemetery' | 'pillory' | 'gallows'
   // fertilising a patch of grass (the site disappears once the soil is turned), a watchtower for guards
-  | 'fertilize' | 'tower';
-export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'guard';
+  | 'fertilize' | 'tower'
+  // the workshop (tools), the palisade (once), the village square in front of the town hall (never built by the player)
+  | 'workshop' | 'palisade' | 'square';
+export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard';
 export type Trait =
   | 'hardworking' | 'lazy' | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful'
   // from the education of the chief's children

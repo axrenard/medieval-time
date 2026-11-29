@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EventDef } from '../../src/content/eventTypes';
-import { demolish } from '../../src/sim/build';
 import { resolve, trigger } from '../../src/sim/events';
-import { rectOf } from '../../src/sim/grid';
-import { idx, OWNER_HAMLET } from '../../src/sim/map';
 import { placeMark } from '../../src/sim/marks';
 import { killVillager } from '../../src/sim/population';
 import { newGame } from '../../src/sim/state';
@@ -13,34 +10,15 @@ import { fixedRng } from '../helpers';
 const of = (s: GameState, type: string) => s.buildings.filter((b) => b.type === type);
 
 describe('cemetery', () => {
-  it('opens at the first death, on hamlet land, overlapping nothing', () => {
+  it('opens no cemetery by itself, and fills a built one before the next', () => {
     const s = newGame(1);
     killVillager(s, s.villagers[8], 'age');
-    const [c] = of(s, 'cemetery');
-    expect(c).toBeDefined();
-    expect(c.graves).toBe(1);
-    const r = rectOf(c);
-    for (let y = r.y; y < r.y + r.h; y++)
-      for (let x = r.x; x < r.x + r.w; x++) {
-        expect(s.map.owner[idx(s.map, x, y)]).toBe(OWNER_HAMLET);
-        for (const b of s.buildings) {
-          if (b === c) continue;
-          const o = rectOf(b);
-          expect(x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h).toBe(false);
-        }
-      }
-  });
-  it('grows with each death, and stays one cemetery', () => {
-    const s = newGame(1);
-    killVillager(s, s.villagers[8], 'age');
+    expect(of(s, 'cemetery')).toHaveLength(0);
+    const first = { id: s.nextId++, type: 'cemetery' as const, x: 5, y: 5, built: true, progress: 2, graves: 12 };
+    const second = { ...first, id: s.nextId++, x: 9, graves: 0 };
+    s.buildings.push(first, second);
     killVillager(s, s.villagers[8], 'cold');
-    expect(of(s, 'cemetery')).toHaveLength(1);
-    expect(of(s, 'cemetery')[0].graves).toBe(2);
-  });
-  it('can never be demolished', () => {
-    const s = newGame(1);
-    killVillager(s, s.villagers[8], 'age');
-    expect(demolish(s, of(s, 'cemetery')[0].id)).toBe(false);
+    expect([first.graves, second.graves]).toEqual([12, 1]);
   });
 });
 

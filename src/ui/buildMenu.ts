@@ -4,8 +4,10 @@ import type { BuildingType, GameState, Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { costNodes } from './icons';
+/** Enough to pay for it, and not a second palisade. */
 const affordable = (s: GameState, type: BuildingType) =>
-  (Object.entries(BUILDINGS[type].cost) as [Resource, number][]).every(([r, n]) => s.res[r] >= n);
+  (Object.entries(BUILDINGS[type].cost) as [Resource, number][]).every(([r, n]) => s.res[r] >= n)
+  && !(BUILDINGS[type].unique && s.buildings.some((b) => b.type === type));
 
 export function mountBuildMenu(ctx: UiContext) {
   const items = BUILDABLE.map((type) => {

@@ -111,10 +111,10 @@ describe('actions', () => {
   it('makes a vassal pay a tenth, never below zero', () => {
     const s = newGame(1);
     s.vassalOf = 0;
-    s.res = { wood: 55, stone: 0, food: 100, gold: 9 };
+    s.res = { wood: 55, stone: 0, food: 100, gold: 9, tools: 0 };
     s.tick = 8 * TICKS_PER_DAY;
     seasonalDiplomacy(s, fixedRng([0.5]));
-    expect(s.res).toEqual({ wood: 50, stone: 0, food: 90, gold: 9 });
+    expect(s.res).toEqual({ wood: 50, stone: 0, food: 90, gold: 9, tools: 0 });
   });
   it('buys freedom only with sixty gold', () => {
     const s = newGame(1);

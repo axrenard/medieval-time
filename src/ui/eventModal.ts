@@ -9,7 +9,7 @@ import { h } from './dom';
 import { costNodes } from './icons';
 
 /** Obvious costs only (resources paid up front), never the far consequences. */
-function costOf(effects: Effect[]): HTMLElement {
+export function costOf(effects: Effect[]): HTMLElement {
   const paid: Partial<Record<Resource, number>> = {};
   for (const e of effects) if ('res' in e && e.add < 0) paid[e.res] = (paid[e.res] ?? 0) - e.add;
   return costNodes(paid, '−');

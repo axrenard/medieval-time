@@ -1,21 +1,21 @@
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import type { Rng } from './rng';
-import type { GameState, Resource } from './types';
+import { RESOURCES, type GameState, type Resource } from './types';
 
 const LOOT_SHARE = 0.3;
 
-/** Raiders burn up to n buildings (never the council nor the story's marks) and carry off three tenths of everything. */
+/** Raiders burn up to n buildings (never the council, the square, the story's marks nor the graves) and carry off three tenths of everything. */
 export function pillage(s: GameState, rng: Rng, n: number): void {
   const day = dayOf(s.tick);
-  const targets = s.buildings.filter((b) => b.built && b.type !== 'council' && !BUILDINGS[b.type].mark);
+  const targets = s.buildings.filter((b) => b.built && b.type !== 'council' && b.type !== 'cemetery' && !BUILDINGS[b.type].mark);
   for (let i = 0; i < n && targets.length; i++) {
     const b = targets.splice(Math.floor(rng.next() * targets.length), 1)[0];
     b.ruined = true;
     b.built = false;
     b.progress = 0;
   }
-  for (const r of ['wood', 'stone', 'food', 'gold'] as Resource[]) s.res[r] -= Math.floor(s.res[r] * LOOT_SHARE);
+  for (const r of RESOURCES) s.res[r] -= Math.floor(s.res[r] * LOOT_SHARE);
   s.alerts.push({ key: 'alert.pillage', day });
   s.chronicle.push({ day, key: 'chronicle.pillage' });
 }

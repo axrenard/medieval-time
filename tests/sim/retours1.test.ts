@@ -13,7 +13,7 @@ import { ourStrength } from '../../src/sim/strength';
 import type { GameState } from '../../src/sim/types';
 import { fixedRng } from '../helpers';
 
-const rich = (s: GameState) => { s.res = { wood: 999, stone: 999, food: 150, gold: 999 }; };
+const rich = (s: GameState) => { s.res = { wood: 999, stone: 999, food: 150, gold: 999, tools: 99 }; };
 
 describe('fertile land', () => {
   it('turns grass into fertile land with a little work, and a field fits there', () => {

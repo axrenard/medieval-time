@@ -164,9 +164,7 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
     case 'hut': chimney = house(g, w, h, thatched); break;
     case 'storehouse': house(g, w, h, { ...slate, wall: C.woodLight, wallDark: C.wood, timber: false, wallH: 24 }); break;
     case 'council': {
-      const fp = P(w * 0.95, h + 0.15);
-      fireRing(g, ...fp);
-      fire = { x: fp[0], y: fp[1] };
+      // the town hall: its fire is on the square in front (drawn outside the footprint, it overlapped the buildings below)
       chimney = house(g, w, h, { ...slate, wall: C.plaster, wallDark: C.plasterDark, timber: true, chimney: true });
       const pole = P(0.3, 0.3);
       g.moveTo(pole[0], pole[1]).lineTo(pole[0], pole[1] - 62).stroke({ width: 2, color: C.woodDark });
@@ -215,6 +213,54 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       break;
     }
     case 'field': cropRows(g, season); break;
+    case 'square': {
+      // flat (always drawn under everything): packed earth, a few cobbles, the council fire in the middle
+      diamond(g, w, h, season === 3 ? C.snowShade : 0xb79c6c);
+      const rng = createRng(4040);
+      for (let k = 0; k < 70; k++) {
+        const [x, y] = P(0.2 + rng.next() * (w - 0.4), 0.2 + rng.next() * (h - 0.4));
+        g.ellipse(x, y, 2.6, 1.3).fill(season === 3 ? 0xc4ced8 : rng.chance(0.5) ? 0xa88d5e : 0xc8b084);
+      }
+      g.poly(poly(P(0, 0), P(w, 0), P(w, h), P(0, h))).stroke({ width: 2, color: C.stoneDark, alpha: 0.5 });
+      const fp = P(w / 2, h / 2);
+      fireRing(g, ...fp);
+      fire = { x: fp[0], y: fp[1] };
+      break;
+    }
+    case 'workshop': {
+      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 16, roofH: 17, wall: C.woodLight, wallDark: C.wood, timber: false });
+      const [x, y] = P(w * 0.93, h * 0.6);
+      g.ellipse(x, y, 6, 3).fill({ color: 0x000000, alpha: 0.18 });
+      g.rect(x - 4, y - 7, 8, 7).fill(C.wood).stroke({ width: 0.8, color: C.woodDark });
+      g.poly([x - 8, y - 11, x + 8, y - 11, x + 5, y - 7, x - 5, y - 7]).fill(0x4a4f55);
+      g.poly([x + 8, y - 11, x + 12, y - 10, x + 8, y - 9]).fill(0x4a4f55);
+      break;
+    }
+    case 'palisade': {
+      diamond(g, w, h, 0x9a8458, 0.45);
+      const stake = (x: number, y: number, hh = 18) => {
+        g.rect(x - 1.7, y - hh, 3.4, hh).fill(C.wood).stroke({ width: 0.6, color: C.woodDark });
+        g.poly([x - 1.7, y - hh, x, y - hh - 4, x + 1.7, y - hh]).fill(C.woodLight);
+      };
+      const edge = (a: [number, number], b: [number, number], gate = false) => {
+        for (let k = 0; k <= 12; k++) {
+          const t = k / 12;
+          if (gate && t > 0.36 && t < 0.64) continue;
+          stake(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, gate && (k === 4 || k === 8) ? 24 : 18);
+        }
+      };
+      const [A, B, Cc, D] = [P(0.1, 0.1), P(w - 0.1, 0.1), P(w - 0.1, h - 0.1), P(0.1, h - 0.1)];
+      edge(A, B);
+      edge(A, D);
+      const pole = P(0.35, 0.35);
+      g.moveTo(pole[0], pole[1]).lineTo(pole[0], pole[1] - 40).stroke({ width: 1.6, color: C.woodDark });
+      g.poly([pole[0], pole[1] - 40, pole[0] + 12, pole[1] - 36, pole[0], pole[1] - 32]).fill(0x8e2f2f);
+      edge(B, Cc);
+      edge(D, Cc, true);
+      const [g1, g2] = [P(w * 0.36, h - 0.1), P(w * 0.64, h - 0.1)];
+      g.moveTo(g1[0], g1[1] - 24).lineTo(g2[0], g2[1] - 24).stroke({ width: 2.4, color: C.woodDark });
+      break;
+    }
     case 'cemetery': cemetery(g, 0); break;
     case 'fertilize': cropRows(g, 3); break; // only seen for an instant: the site turns into fertile land
     case 'tower': {
@@ -249,6 +295,41 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
   const baked = bake(r, g);
   // chimney and fire points are in footprint coordinates (origin = top corner of the footprint)
   return { ...baked, chimney, fire };
+}
+
+// ---------- the square's props (origin = their foot) ----------
+
+function maypole(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 6, 3).fill({ color: 0x000000, alpha: 0.18 });
+  const ribbons = [0xc0392b, 0x2f6fb0, 0xe0b030, 0xf3efe6];
+  ribbons.forEach((c, i) => { const a = (i / ribbons.length) * 6.283; g.moveTo(0, -66).lineTo(Math.cos(a) * 14, Math.sin(a) * 5 - 2).stroke({ width: 1.2, color: c }); });
+  g.rect(-1.6, -70, 3.2, 70).fill(0xd8c8a0).stroke({ width: 0.6, color: C.woodDark });
+  g.ellipse(0, -66, 6, 2.5).fill(C.leaf);
+  g.circle(0, -72, 2.2).fill(C.leafLight);
+  return bake(r, g);
+}
+
+function feastTable(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 1, 18, 6).fill({ color: 0x000000, alpha: 0.16 });
+  for (const [x, y] of [[-12, 0], [12, 0], [-4, 4], [4, -4]] as const) g.moveTo(x, y).lineTo(x, y - 8).stroke({ width: 1.6, color: C.woodDark });
+  g.poly([-16, -8, 0, -16, 16, -8, 0, 0]).fill(C.woodLight).stroke({ width: 0.8, color: C.woodDark });
+  g.circle(-5, -9, 2.6).fill(0xc8963e);
+  g.circle(3, -11, 2.2).fill(0xc8963e);
+  g.rect(6, -15, 3.5, 6).fill(0x8a5a3a);
+  g.ellipse(-1, -7, 3, 1.4).fill(0xb5452f);
+  return bake(r, g);
+}
+
+function stall(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 1, 18, 6).fill({ color: 0x000000, alpha: 0.16 });
+  for (const x of [-14, 14]) g.moveTo(x, 0).lineTo(x, -26).stroke({ width: 1.8, color: C.woodDark });
+  g.poly([-15, -10, 15, -10, 15, -3, -15, -3]).fill(C.wood).stroke({ width: 0.8, color: C.woodDark });
+  for (const [x, c] of [[-9, 0xd9a24a], [-2, 0x6f9a3d], [6, 0xb5452f]] as const) g.circle(x, -12, 3).fill(c);
+  for (let k = 0; k < 6; k++) g.poly([-17 + k * 5.7, -26, -11.3 + k * 5.7, -26, -11.3 + k * 5.7, -20, -17 + k * 5.7, -20]).fill(k % 2 ? 0xf3efe6 : 0xb5452f);
+  return bake(r, g);
 }
 
 /** Charred stubs of walls, fallen beams and ash. */
@@ -316,7 +397,7 @@ function rock(r: Renderer, winter: boolean, seed: number): Tex {
 // ---------- people and animals ----------
 
 export const JOB_COLORS: Record<Job | 'idle', number> = {
-  idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96, guard: 0x7a2f3a,
+  idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96, artisan: 0x3f6f6a, guard: 0x7a2f3a,
 };
 
 function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {
@@ -357,6 +438,8 @@ export interface Textures {
   ruins: Record<string, Tex>;
   /** white pennant on a pole, tinted with the overlord's colour */
   banner: Tex;
+  /** what stands on the village square, depending on the season and the hamlet's life */
+  props: { maypole: Tex; table: Tex; stall: Tex };
   puff: Tex;
   flake: Tex;
   drop: Tex;
@@ -366,7 +449,7 @@ const TYPES = Object.keys(BUILDINGS) as BuildingType[];
 
 export function createTextures(r: Renderer): Textures {
   const forSeason = (season: Season, base?: Record<BuildingType, BuildingTex>) =>
-    Object.fromEntries(TYPES.map((t) => [t, base && t !== 'field' ? base[t] : building(r, t, season)])) as Record<BuildingType, BuildingTex>;
+    Object.fromEntries(TYPES.map((t) => [t, base && t !== 'field' && t !== 'square' ? base[t] : building(r, t, season)])) as Record<BuildingType, BuildingTex>;
   const spring = forSeason(0);
   const buildings = { 0: spring, 1: forSeason(1, spring), 2: forSeason(2, spring), 3: forSeason(3, spring) } as Textures['buildings'];
   const villagers: Record<string, Tex> = {};
@@ -387,6 +470,7 @@ export function createTextures(r: Renderer): Textures {
     cemetery: [0, 1, 2, 3, 4].map((tier) => { const g = new Graphics(); cemetery(g, tier); return bake(r, g); }),
     ruins: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, ruins(r, w, h)]; })),
     banner: bake(r, new Graphics().moveTo(0, 0).lineTo(0, -40).stroke({ width: 2, color: 0x3b2a1a }).poly([0, -40, 20, -35, 0, -28]).fill(0xffffff)),
+    props: { maypole: maypole(r), table: feastTable(r), stall: stall(r) },
     puff: bake(r, new Graphics().circle(0, 0, 6).fill(0xffffff)),
     flake: bake(r, new Graphics().circle(0, 0, 1.6).fill(0xffffff)),
     drop: bake(r, new Graphics().moveTo(0, 0).lineTo(-1.5, 9).stroke({ width: 1.2, color: 0xcfe3f2 })),

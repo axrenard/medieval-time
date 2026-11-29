@@ -4,13 +4,12 @@ import { dayInSeason, dayOf, seasonOf, yearOf } from '../sim/calendar';
 import { storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
 import { averageHappiness } from '../sim/population';
-import type { GameState, Resource } from '../sim/types';
+import { RESOURCES, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { icon, RES_ICON, WEATHER_ICON, type IconName } from './icons';
 
 const SPEED_ICONS: IconName[] = ['pause', 'play', 'fast', 'faster'];
-const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold'];
 
 export const moodWord = (happiness: number) => t(`mood.${Math.max(0, Math.min(4, Math.floor(happiness / 20)))}`);
 const moodIcon = (happiness: number): IconName => (happiness < 40 ? 'sad' : happiness < 60 ? 'calm' : 'happy');
@@ -52,8 +51,9 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
       const cap = storageCapacity(s);
       for (const r of RESOURCES) {
         setText(res[r].value, String(Math.floor(s.res[r])));
-        res[r].el.classList.toggle('low', r !== 'gold' && s.res[r] < 10);
-        if (r !== 'gold') res[r].el.title = `${t(`res.${r}`)} — ${t('ui.storage', { n: cap })}`;
+        res[r].el.classList.toggle('low', r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10);
+        if (r === 'tools') res[r].el.title = t('ui.tools');
+        else if (r !== 'gold') res[r].el.title = `${t(`res.${r}`)} — ${t('ui.storage', { n: cap })}`;
       }
       const housing = housingCapacity(s);
       setText(pop.value, `${s.villagers.length}/${housing}`);

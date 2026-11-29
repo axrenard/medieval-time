@@ -6,7 +6,7 @@ import { departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { makeVillager } from './state';
 import { addRelation, battle } from './strength';
-import type { GameState, Neighbor, Resource, Temper } from './types';
+import { RESOURCES, type GameState, type Neighbor, type Resource, type Temper } from './types';
 
 export { addRelation, battle, LORD_STRENGTH, ourStrength, relationLabel, taxAmount } from './strength';
 export type { RelationLabel } from './strength';
@@ -16,11 +16,14 @@ export type ActionResult = { ok: boolean; reason?: string };
 export const FREEDOM_PRICE = 60;
 /** Where each kind of neighbour's feelings settle when left alone. */
 const TEMPER_LEANING: Record<Temper, number> = { friendly: 30, pious: 10, fair: 10, greedy: -10, warlike: -30 };
-const LOT = 10;
-const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10 };
-const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 64, raid: 32 };
+/** Goods go by lots of 10, tools by 5. */
+export const lotOf = (res: Exclude<Resource, 'gold'>) => (res === 'tools' ? 5 : 10);
+const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10, tools: 20 };
+/** Days between two dealings of the same kind with the same village. */
+export const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 64, raid: 32 };
+export type Dealing = keyof typeof COOLDOWN;
 
-/** Gold for a lot of 10: a friend sells cheaper and buys dearer; a greedy one takes a fifth more. */
+/** Gold for a lot: a friend sells cheaper and buys dearer; a greedy one takes a fifth more. */
 export function price(s: GameState, n: Neighbor, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): number {
   const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
   const greedy = n.temper === 'greedy' ? 0.2 : 0;
@@ -30,22 +33,25 @@ export function price(s: GameState, n: Neighbor, res: Exclude<Resource, 'gold'>,
 }
 
 const neighbor = (s: GameState, id: number) => s.neighbors.find((n) => n.id === id)!;
-const ready = (s: GameState, n: Neighbor, action: string) => (n.cooldowns[action] ?? 0) <= dayOf(s.tick);
-const wait = (s: GameState, n: Neighbor, action: keyof typeof COOLDOWN) => { n.cooldowns[action] = dayOf(s.tick) + COOLDOWN[action]; };
+/** Days before that dealing with that village is possible again (0: now). */
+export const waitDays = (s: GameState, n: Neighbor, action: Dealing) => Math.max(0, (n.cooldowns[action] ?? 0) - dayOf(s.tick));
+const ready = (s: GameState, n: Neighbor, action: Dealing) => waitDays(s, n, action) === 0;
+const wait = (s: GameState, n: Neighbor, action: Dealing) => { n.cooldowns[action] = dayOf(s.tick) + COOLDOWN[action]; };
 const entry = (s: GameState, key: string, params: Record<string, string | number>) => s.chronicle.push({ day: dayOf(s.tick), key, params });
 
 export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): ActionResult {
   const n = neighbor(s, id);
   if (!ready(s, n, 'trade')) return { ok: false, reason: 'cooldown' };
-  const p = price(s, n, res, side);
+  const p = price(s, n, res, side), lot = lotOf(res);
   if (side === 'buy') {
     if (s.res.gold < p) return { ok: false, reason: 'gold' };
-    if (s.res[res] + LOT > storageCapacity(s)) return { ok: false, reason: 'storage' };
+    // tools take no room in the storehouse
+    if (res !== 'tools' && s.res[res] + lot > storageCapacity(s)) return { ok: false, reason: 'storage' };
     s.res.gold -= p;
-    s.res[res] += LOT;
+    s.res[res] += lot;
   } else {
-    if (s.res[res] < LOT) return { ok: false, reason: 'stock' };
-    s.res[res] -= LOT;
+    if (s.res[res] < lot) return { ok: false, reason: 'stock' };
+    s.res[res] -= lot;
     s.res.gold += p;
   }
   wait(s, n, 'trade');
@@ -165,7 +171,7 @@ export function seasonalDiplomacy(s: GameState, rng: Rng): void {
   }
   if (s.vassalOf === null) return;
   const lord = neighbor(s, s.vassalOf);
-  for (const r of ['wood', 'stone', 'food', 'gold'] as Resource[]) {
+  for (const r of RESOURCES) {
     const due = Math.floor(s.res[r] / 10);
     s.res[r] -= due;
     if (r === 'gold') lord.wealth += due;

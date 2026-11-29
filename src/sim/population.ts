@@ -22,7 +22,7 @@ export function happinessTarget(v: Villager, s: GameState): number {
   if (hasBuilt(s, 'well')) h += HAPPY.well;
   h += WEATHER_EFFECTS[s.weather].mood;
   const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;
-  h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath);
+  h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath * (hasBuilt(s, 'cemetery') ? HAPPY.cemeteryX : 1));
   return Math.max(0, Math.min(100, h));
 }
 

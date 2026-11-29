@@ -7,7 +7,7 @@ import { TUTORIAL, tutorialStep } from '../../src/sim/tutorial';
 import type { BuildingType, GameState } from '../../src/sim/types';
 
 const build = (s: GameState, type: BuildingType) => {
-  s.res = { wood: 999, stone: 999, food: 150, gold: 30 };
+  s.res = { wood: 999, stone: 999, food: 150, gold: 30, tools: 99 };
   const p = findSpot(s, type)!;
   placeBuilding(s, type, p.x, p.y)!.built = true;
 };

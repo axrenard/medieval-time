@@ -1,15 +1,15 @@
 import {
-  ChevronsRight, Cloud, CloudRain, CloudSnow, CloudSun, createElement, Dices, FastForward, Frown, Hammer, Handshake, Meh, Menu,
-  Mountain, Pause, Pickaxe, Play, ScrollText, Smile, Sun, Sunrise, ThermometerSnowflake, TreePine, Users, Wheat, X, type IconNode,
+  ChevronsRight, Cloud, CloudRain, CloudSnow, CloudSun, createElement, Dices, FastForward, Frown, Hammer, Handshake, HousePlus, Meh, Menu,
+  Mountain, Pause, Pickaxe, Play, ScrollText, Smile, Sun, Sunrise, ThermometerSnowflake, TreePine, Users, Wheat, Wine, X, type IconNode,
 } from 'lucide';
 import type { Resource, Weather } from '../sim/types';
 import { h } from './dom';
 
 // Interface icons: Lucide (ISC licence), drawn in the ink of the text unless a colour is set in ui.css.
 const LUCIDE = {
-  wood: TreePine, stone: Mountain, food: Wheat, population: Users,
+  wood: TreePine, stone: Mountain, food: Wheat, tools: Hammer, population: Users,
   happy: Smile, calm: Meh, sad: Frown,
-  build: Hammer, jobs: Pickaxe, villagers: Users, diplomacy: Handshake, chronicle: ScrollText, menu: Menu, close: X, dice: Dices,
+  build: HousePlus, jobs: Pickaxe, villagers: Users, diplomacy: Handshake, festivals: Wine, chronicle: ScrollText, menu: Menu, close: X, dice: Dices,
   pause: Pause, play: Play, fast: ChevronsRight, faster: FastForward,
   normal: CloudSun, rain: CloudRain, drought: Sun, good: Sunrise, snow: CloudSnow, bitter: ThermometerSnowflake, mild: Cloud,
 } satisfies Record<string, IconNode>;
@@ -36,7 +36,7 @@ export function icon(name: IconName, extraClass = ''): SVGElement {
   return el;
 }
 
-export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold' };
+export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools' };
 export const WEATHER_ICON: Record<Weather, IconName> = { normal: 'normal', rain: 'rain', drought: 'drought', good: 'good', snow: 'snow', bitter: 'bitter', mild: 'mild' };
 
 /** A cost as small icons: "20 [wood]  10 [stone]" (sign '−' for what is paid). */

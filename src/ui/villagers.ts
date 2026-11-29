@@ -93,7 +93,7 @@ export function mountVillagers(ctx: UiContext) {
                 afterDemolish();
               },
             }, t('ui.building.clear'))));
-        } else if (b.type !== 'council' && !def.mark) {
+        } else if (b.type !== 'council' && !def.mark && !b.graves) {
           card.append(h('div', { class: 'actions' }, h('button', {
             class: 'btn danger',
             onclick: async () => {

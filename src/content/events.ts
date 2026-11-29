@@ -1,4 +1,5 @@
 import type { EventDef } from './eventTypes';
+import { FESTIVALS } from './festivals';
 import { DIPLOMACY_EVENTS } from './eventsDiplomacy';
 
 /** Events the game itself opens: succession, regency, revolt, education, returns. */
@@ -137,15 +138,16 @@ const VILLAGE: EventDef[] = [
     id: 'wolves', when: [{ season: [3] }], weight: 3, cooldown: 96,
     choices: [
       { id: 'hunt', effects: [{ chance: 0.2, then: [{ kill: 'random' }], otherwise: [{ mood: 4 }] }] },
-      { id: 'palisade', requires: [{ res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }, { flag: 'palisade', set: true }] },
+      { id: 'palisade', requires: [{ built: 'palisade', is: false }, { res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }, { mark: 'palisade' }] },
       { id: 'ignore', effects: [{ res: 'food', add: -20 }] },
       { id: 'lead', requires: [{ chiefTrait: 'seasoned' }], effects: [{ mood: 6 }] },
+      { id: 'shelter', requires: [{ built: 'palisade' }], effects: [{ mood: 2 }] },
     ],
   },
   {
     id: 'harvest_feast', when: [{ season: [2] }, { res: 'food', gte: 50 }], weight: 4, cooldown: 96,
     choices: [
-      { id: 'feast', effects: [{ res: 'food', add: -30 }, { mood: 12 }], chronicle: true },
+      { id: 'feast', effects: [{ res: 'food', add: -30 }, { mood: 12 }, { buff: 'feast', days: 8 }], chronicle: true },
       { id: 'keep', effects: [{ mood: -2 }] },
     ],
   },
@@ -176,7 +178,7 @@ const VILLAGE: EventDef[] = [
     id: 'merchant', when: [], weight: 3, cooldown: 48,
     choices: [
       { id: 'sell', requires: [{ res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 12 }] },
-      { id: 'tools', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { buff: 'tools', days: 32 }] },
+      { id: 'tools', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { res: 'tools', add: 10 }] },
       { id: 'away', effects: [] },
       { id: 'haggle', requires: [{ chiefTrait: 'lettered' }, { res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 18 }] },
     ],
@@ -221,4 +223,4 @@ const VILLAGE: EventDef[] = [
 ];
 
 /** The hamlet's events. */
-export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE, ...DIPLOMACY_EVENTS];
+export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE, ...DIPLOMACY_EVENTS, ...FESTIVALS];

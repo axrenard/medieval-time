@@ -6,12 +6,13 @@ import type { Building, BuildingType, GameState, Point, Resource } from './types
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
   const { map } = state;
   const [w, h] = def.size;
+  if (def.unique && state.buildings.some((b) => b.type === type)) return { ok: false, reason: 'unique' };
   if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
   let allFertile = true;
   for (let ty = y; ty < y + h; ty++)
@@ -93,6 +94,7 @@ function fertilise(state: GameState, b: Building): void {
 export function demolish(state: GameState, id: number): boolean {
   const i = state.buildings.findIndex((b) => b.id === id);
   if (i < 0 || state.buildings[i].type === 'council' || BUILDINGS[state.buildings[i].type].mark) return false;
+  if (state.buildings[i].graves) return false; // the dead are not moved
   const [b] = state.buildings.splice(i, 1);
   // An unfinished site gives everything back (its cost was only set aside); a finished building, half; a ruin, nothing.
   if (!b.ruined) for (const [r, n] of Object.entries(BUILDINGS[b.type].cost) as [Resource, number][]) state.res[r] += b.built || b.rebuilt ? Math.floor(n / 2) : n;

@@ -2,15 +2,15 @@ import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
 import { workforce } from '../sim/jobs';
 import {
-  ally, askHelp, buyFreedom, claimLand, FREEDOM_PRICE, gift, marry, ourStrength, price, raid, relationLabel, taxAmount, trade,
-  type ActionResult,
+  ally, askHelp, buyFreedom, claimLand, COOLDOWN, FREEDOM_PRICE, gift, lotOf, marry, ourStrength, price, raid, relationLabel, taxAmount, trade, waitDays,
+  type ActionResult, type Dealing,
 } from '../sim/diplomacy';
 import type { GameState, Neighbor, Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 
 type Goods = Exclude<Resource, 'gold'>;
-const GOODS: Goods[] = ['food', 'wood', 'stone'];
+const GOODS: Goods[] = ['food', 'wood', 'stone', 'tools'];
 
 /** The lord, the neighbours and what can be done with each. Redrawn only when something it shows has changed. */
 export function mountDiplomacy(ctx: UiContext) {
@@ -18,9 +18,11 @@ export function mountDiplomacy(ctx: UiContext) {
   const goods: Record<number, Goods> = {};
   const body = h('div', { class: 'dip' });
 
-  const act = (fn: () => ActionResult, okKey: string) => {
+  const act = (fn: () => ActionResult, okKey: string, n?: Neighbor, dealing?: Dealing) => {
+    const s = ctx.getState();
+    const left = n && dealing ? waitDays(s, n, dealing) : 0;
     const r = fn();
-    ctx.toast(r.ok ? t(okKey) : t(`dip.reason.${r.reason}`));
+    ctx.toast(r.ok ? t(okKey) : t(`dip.reason.${r.reason}`, { n: left }));
     ctx.onStateChanged();
     render(ctx.getState());
   };
@@ -36,6 +38,13 @@ export function mountDiplomacy(ctx: UiContext) {
     const select = h('select', { 'aria-label': t('dip.goods'), onchange: (e) => { goods[n.id] = (e.target as HTMLSelectElement).value as Goods; render(ctx.getState()); } },
       ...GOODS.map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === g) o.selected = true; return o; }));
     const btn = (label: string, onclick: () => void, cls = 'btn ghost') => h('button', { class: cls, onclick }, label);
+    // the days to wait are shown on the button itself
+    const deal = (label: string, dealing: Dealing, fn: () => ActionResult, okKey: string, cls = 'btn ghost', ask?: () => Promise<boolean>) => {
+      const left = waitDays(s, n, dealing);
+      return h('button', { class: cls, 'aria-disabled': String(left > 0), onclick: async () => { if (!left && ask && !(await ask())) return; act(fn, okKey, n, dealing); } },
+        left ? t('dip.wait', { label, n: left }) : label);
+    };
+    const lot = lotOf(g), tradeWait = waitDays(s, n, 'trade');
     return h('section', { class: 'card neighbor' },
       h('h3', {}, n.name, status ? h('span', { class: 'tag' }, status) : ''),
       h('p', { class: 'note' }, t('dip.neighbor.line', { chief: n.chief, temper: t(`temper.${n.temper}`) })),
@@ -43,18 +52,17 @@ export function mountDiplomacy(ctx: UiContext) {
         h('dt', {}, t('dip.relation')), h('dd', {}, t(`relation.${relationLabel(n.relation)}`)),
         h('dt', {}, t('dip.strength')), h('dd', {}, strengthWord(s, n))),
       h('div', { class: 'trade' }, select,
-        btn(t('dip.buy', { price: price(s, n, g, 'buy') }), () => act(() => trade(s, n.id, g, 'buy'), 'dip.ok.trade')),
-        btn(t('dip.sell', { price: price(s, n, g, 'sell') }), () => act(() => trade(s, n.id, g, 'sell'), 'dip.ok.trade'))),
+        deal(t('dip.buy', { n: lot, price: price(s, n, g, 'buy') }), 'trade', () => trade(s, n.id, g, 'buy'), 'dip.ok.trade'),
+        deal(t('dip.sell', { n: lot, price: price(s, n, g, 'sell') }), 'trade', () => trade(s, n.id, g, 'sell'), 'dip.ok.trade')),
+      h('p', { class: 'note' }, tradeWait ? t('dip.trade.next', { n: tradeWait }) : t('dip.trade.rule', { n: COOLDOWN.trade })),
       h('div', { class: 'actions' },
-        btn(t('dip.gift'), () => act(() => gift(s, n.id), 'dip.ok.gift')),
-        btn(t('dip.help'), () => act(() => ctx.withRng((rng) => askHelp(s, n.id, rng)), 'dip.ok.help')),
+        deal(t('dip.gift'), 'gift', () => gift(s, n.id), 'dip.ok.gift'),
+        deal(t('dip.help'), 'help', () => ctx.withRng((rng) => askHelp(s, n.id, rng)), 'dip.ok.help'),
         btn(t('dip.ally'), () => act(() => ally(s, n.id), 'dip.ok.ally')),
-        btn(t('dip.marry'), () => act(() => ctx.withRng((rng) => marry(s, n.id, rng)), 'dip.ok.marry')),
-        btn(t('dip.claim'), async () => { if (await ctx.confirm(t('dip.claim.confirm', { neighbor: n.name }), t('dip.claim'), true)) act(() => claimLand(s, n.id), 'dip.ok.claim'); }),
-        btn(t('dip.raid'), async () => {
-          if (!(await ctx.confirm(t('dip.raid.confirm', { neighbor: n.name }), t('dip.raid'), true))) return;
-          act(() => { const r = ctx.withRng((rng) => raid(s, n.id, rng)); return r.ok && !r.won ? { ok: false, reason: 'raidLost' } : r; }, 'dip.ok.raid');
-        }, 'btn danger')));
+        deal(t('dip.marry'), 'marry', () => ctx.withRng((rng) => marry(s, n.id, rng)), 'dip.ok.marry'),
+        deal(t('dip.claim'), 'claim', () => claimLand(s, n.id), 'dip.ok.claim', 'btn ghost', () => ctx.confirm(t('dip.claim.confirm', { neighbor: n.name }), t('dip.claim'), true)),
+        deal(t('dip.raid'), 'raid', () => { const r = ctx.withRng((rng) => raid(s, n.id, rng)); return r.ok && !r.won ? { ok: false, reason: 'raidLost' } : r; }, 'dip.ok.raid', 'btn danger',
+          () => ctx.confirm(t('dip.raid.confirm', { neighbor: n.name }), t('dip.raid'), true))));
   }
 
   function render(s: GameState) {
@@ -84,7 +92,7 @@ export function mountDiplomacy(ctx: UiContext) {
   }
 
   const sig = (s: GameState) => JSON.stringify([s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength]),
-    Math.floor(ourStrength(s)), s.villagers.length, seasonOf(dayOf(s.tick)), goods]);
+    Math.floor(ourStrength(s)), s.villagers.length, dayOf(s.tick), goods]);
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('diplomacy', t('ui.diplomacy'), body); },
