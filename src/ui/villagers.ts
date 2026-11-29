@@ -1,0 +1,102 @@
+import { BUILDINGS } from '../content/buildings';
+import { t } from '../i18n/t';
+import { demolish } from '../sim/build';
+import { ageYears, dayOf } from '../sim/calendar';
+import { ADULT_AGE } from '../sim/jobs';
+import type { GameState, Villager } from '../sim/types';
+import type { UiContext } from './context';
+import { h } from './dom';
+import { moodWord } from './hud';
+
+const jobLabel = (v: Villager, s: GameState) =>
+  ageYears(v.birthDay, dayOf(s.tick)) < ADULT_AGE ? t('ui.villager.child') : t(`job.one.${v.job ?? 'idle'}`);
+
+function dl(rows: [string, string][]) {
+  return h('dl', {}, ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
+}
+
+/** Villager list, villager cards and building cards. Cards are redrawn only when their content changes. */
+export function mountVillagers(ctx: UiContext) {
+  let signature = '';
+  let render: (() => { sig: string; body: HTMLElement; title: string }) | null = null;
+
+  const show = (id: string, r: NonNullable<typeof render>) => {
+    render = r;
+    const out = r();
+    signature = out.sig;
+    ctx.panel.open(id, out.title, out.body);
+  };
+
+  function villagerCard(id: number) {
+    return () => {
+      const s = ctx.getState();
+      const v = s.villagers.find((x) => x.id === id);
+      if (!v) return { sig: 'gone', title: t('ui.villagers'), body: h('p', {}, t('ui.none')) };
+      const home = s.buildings.find((b) => b.id === v.home);
+      const rows: [string, string][] = [
+        [t('ui.villager.age'), t('ui.villager.years', { n: ageYears(v.birthDay, dayOf(s.tick)) })],
+        [t('ui.villager.traits'), v.traits.map((tr) => t(`trait.${tr}`)).join(', ')],
+        [t('ui.villager.job'), jobLabel(v, s)],
+        [t('ui.villager.mood'), moodWord(v.happiness)],
+        [t('ui.villager.health'), v.sick ? t('ui.villager.sick') : t('ui.villager.healthy')],
+        [t('ui.villager.home'), home ? t(`building.${home.type}.name`) : t('ui.villager.homeless')],
+      ];
+      return { sig: JSON.stringify(rows), title: `${v.sex === 'f' ? '♀' : '♂'} ${v.name}`, body: h('div', { class: 'card' }, dl(rows)) };
+    };
+  }
+
+  function buildingCard(id: number) {
+    return () => {
+      const s = ctx.getState();
+      const b = s.buildings.find((x) => x.id === id);
+      if (!b) return { sig: 'gone', title: '', body: h('p', {}, '') };
+      const def = BUILDINGS[b.type];
+      const names = (list: Villager[]) => list.map((v) => v.name).join(', ') || t('ui.none');
+      const rows: [string, string][] = [
+        [t('ui.building.state'), b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / def.workDays) * 100) })],
+      ];
+      if (def.job) rows.push([t('ui.building.workers'), `${names(s.villagers.filter((v) => v.work === b.id))} (${s.villagers.filter((v) => v.work === b.id).length}/${def.slots})`]);
+      if (def.housing) rows.push([t('ui.building.residents'), names(s.villagers.filter((v) => v.home === b.id))]);
+      const body = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), dl(rows));
+      if (b.type !== 'council') {
+        body.append(h('div', { class: 'actions' }, h('button', {
+          class: 'btn danger',
+          onclick: async () => {
+            const name = t(`building.${b.type}.name`);
+            if (!(await ctx.confirm(t('ui.building.demolishConfirm', { building: name }), t('ui.building.demolish'), true))) return;
+            demolish(ctx.getState(), b.id);
+            ctx.onStateChanged();
+            ctx.panel.close();
+          },
+        }, t('ui.building.demolish'))));
+      }
+      return { sig: JSON.stringify(rows), title: t(`building.${b.type}.name`), body };
+    };
+  }
+
+  function listView() {
+    const s = ctx.getState();
+    const day = dayOf(s.tick);
+    const sorted = [...s.villagers].sort((a, b) => a.birthDay - b.birthDay);
+    const rows = sorted.map((v) => h('li', {}, h('button', { class: 'item', onclick: () => show(`villager:${v.id}`, villagerCard(v.id)) },
+      h('span', { class: 'name' }, v.name),
+      h('span', { class: 'cost' }, t('ui.villager.years', { n: ageYears(v.birthDay, day) })),
+      h('span', { class: 'sub' }, `${jobLabel(v, s)} · ${moodWord(v.happiness)}${v.sick ? ' · ' + t('ui.villager.sick') : ''}`))));
+    const sig = sorted.map((v) => `${v.id}:${v.job}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
+    return { sig, title: t('ui.villagers'), body: h('ul', { class: 'list' }, ...rows) };
+  }
+
+  return {
+    openList: () => show('villagers', listView),
+    showVillager: (id: number) => show(`villager:${id}`, villagerCard(id)),
+    showBuilding: (id: number) => show(`building:${id}`, buildingCard(id)),
+    update() {
+      const cur = ctx.panel.current();
+      if (!render || !cur || !(cur === 'villagers' || cur.startsWith('villager:') || cur.startsWith('building:'))) return;
+      const out = render();
+      if (out.sig === signature) return;
+      signature = out.sig;
+      ctx.panel.open(cur, out.title, out.body);
+    },
+  };
+}

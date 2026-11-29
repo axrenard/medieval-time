@@ -1,0 +1,16 @@
+import { t } from '../i18n/t';
+import type { UiContext } from './context';
+import { h } from './dom';
+
+export function mountMenu(ctx: UiContext) {
+  const body = h('div', { class: 'card' },
+    h('p', { class: 'note' }, t('ui.menu.about')),
+    ...(ctx.storageAvailable ? [] : [h('p', { class: 'note' }, t('ui.noStorage'))]),
+    h('div', { class: 'actions' },
+      h('button', { class: 'btn', 'data-action': 'save', disabled: !ctx.storageAvailable, onclick: () => ctx.toast(ctx.saveNow() ? t('ui.saved') : t('ui.saveFailed')) }, t('ui.save')),
+      h('button', {
+        class: 'btn ghost', 'data-action': 'new',
+        onclick: async () => { if (await ctx.confirm(t('ui.newGameConfirm'), t('ui.newGame'), true)) { ctx.panel.close(); ctx.newGame(); } },
+      }, t('ui.newGame'))));
+  return { open: () => ctx.panel.open('menu', t('ui.menu'), body) };
+}

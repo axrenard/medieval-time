@@ -1,0 +1,90 @@
+import { Sprite } from 'pixi.js';
+import { BUILDINGS } from '../content/buildings';
+import { t } from '../i18n/t';
+import { tileToScreen } from '../render/iso';
+import type { GameView } from '../render/view';
+import { canPlace, placeBuilding } from '../sim/build';
+import { dayOf, seasonOf } from '../sim/calendar';
+import type { BuildingType, GameState, Point } from '../sim/types';
+import { costText } from './buildMenu';
+import type { UiContext } from './context';
+import { h, setText } from './dom';
+
+const OK_TINT = 0x9dff9d, BAD_TINT = 0xff8080;
+
+/** Building placement with a green/red ghost. Mouse: hover then click. Touch: tap to move the ghost, tap again to build. */
+export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView) {
+  let type: BuildingType | null = null;
+  let at: Point | null = null;
+  const ghost = new Sprite();
+  ghost.alpha = 0.75;
+  ghost.visible = false;
+  view.world.addChild(ghost);
+
+  const title = h('span', { class: 'name' });
+  const reason = h('span', { class: 'reason', 'aria-live': 'polite' });
+  const banner = h('div', { class: 'placing frame', hidden: true },
+    h('span', {}, title, h('br'), reason),
+    h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel')));
+  root.append(banner);
+
+  const topLeft = (tile: Point, tp: BuildingType): Point => {
+    const [w, hh] = BUILDINGS[tp].size;
+    return { x: tile.x - Math.floor((w - 1) / 2), y: tile.y - Math.floor((hh - 1) / 2) };
+  };
+
+  function moveGhost(tile: Point) {
+    if (!type) return;
+    const s = ctx.getState();
+    at = topLeft(tile, type);
+    const tex = view.textures.buildings[seasonOf(dayOf(s.tick))][type];
+    ghost.texture = tex.texture;
+    ghost.pivot.set(tex.pivot.x, tex.pivot.y);
+    const p = tileToScreen(at.x, at.y);
+    ghost.position.set(p.x, p.y);
+    ghost.visible = true;
+    const check = canPlace(s, type, at.x, at.y);
+    ghost.tint = check.ok ? OK_TINT : BAD_TINT;
+    setText(reason, check.ok ? t('ui.place.touch') : t(`place.reason.${check.reason}`));
+  }
+
+  function start(tp: BuildingType) {
+    type = tp;
+    at = null;
+    ctx.panel.close();
+    setText(title, `${t('ui.place.hint', { building: t(`building.${tp}.name`) })}  ${costText(tp)}`);
+    setText(reason, t('ui.place.touch'));
+    banner.hidden = false;
+  }
+
+  function cancel() {
+    type = null;
+    at = null;
+    ghost.visible = false;
+    banner.hidden = true;
+  }
+
+  view.camera.onHover((tile) => { if (type && tile) moveGhost(tile); });
+
+  return {
+    start,
+    cancel,
+    active: () => type !== null,
+    /** Returns true when the tap was used by placement. */
+    handleTap(tile: Point): boolean {
+      if (!type) return false;
+      const target = topLeft(tile, type);
+      if (!at || at.x !== target.x || at.y !== target.y) { moveGhost(tile); return true; }
+      const s = ctx.getState();
+      const check = canPlace(s, type, at.x, at.y);
+      if (!check.ok) { setText(reason, t(`place.reason.${check.reason}`)); return true; }
+      placeBuilding(s, type, at.x, at.y);
+      cancel();
+      ctx.onStateChanged();
+      return true;
+    },
+    update(s: GameState) {
+      if (type && at && ghost.visible) ghost.tint = canPlace(s, type, at.x, at.y).ok ? OK_TINT : BAD_TINT;
+    },
+  };
+}

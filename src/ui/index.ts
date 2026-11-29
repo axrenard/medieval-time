@@ -1,0 +1,77 @@
+import './ui.css';
+import { t } from '../i18n/t';
+import type { GameView } from '../render/view';
+import { occupancy } from '../sim/grid';
+import type { GameState, Point } from '../sim/types';
+import { mountBuildMenu } from './buildMenu';
+import type { UiContext } from './context';
+import { h } from './dom';
+import { mountHud } from './hud';
+import { mountJobsPanel } from './jobsPanel';
+import { mountMenu } from './menu';
+import { confirmDialog, createPanel } from './panel';
+import { mountPlacement } from './placement';
+import { mountToasts } from './toasts';
+import { mountVillagers } from './villagers';
+
+export type UiBase = Omit<UiContext, 'panel' | 'toast' | 'confirm' | 'startPlacement' | 'cancelPlacement'>;
+
+export interface Ui {
+  update(state: GameState): void;
+  handleTap(tile: Point, world: Point): void;
+  toast(message: string): void;
+  ctx: UiContext;
+}
+
+export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
+  root.replaceChildren();
+  const panel = createPanel(root);
+  const toasts = mountToasts(root);
+  const ctx: UiContext = {
+    ...base,
+    panel,
+    toast: toasts.push,
+    confirm: (m, ok, danger) => confirmDialog(root, m, ok, danger),
+    startPlacement: (type) => placement.start(type),
+    cancelPlacement: () => placement.cancel(),
+  };
+  const hud = mountHud(root, ctx);
+  const build = mountBuildMenu(ctx);
+  const jobs = mountJobsPanel(ctx);
+  const villagers = mountVillagers(ctx);
+  const menu = mountMenu(ctx);
+  const placement = mountPlacement(root, ctx, view);
+
+  const toggle = (id: string, open: () => void) => () => (panel.current() === id ? panel.close() : open());
+  const btn = (id: string, ico: string, label: string, open: () => void) =>
+    h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) },
+      h('span', { 'aria-hidden': 'true' }, ico), h('span', { class: 'txt' }, label));
+  root.append(h('nav', { class: 'bar frame' },
+    btn('build', '🔨', t('ui.build'), build.open),
+    btn('jobs', '⚒️', t('ui.jobs'), jobs.open),
+    btn('villagers', '👥', t('ui.villagers'), villagers.openList),
+    btn('menu', '☰', t('ui.menu'), menu.open)));
+  if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
+
+  return {
+    ctx,
+    toast: toasts.push,
+    update(s) {
+      hud.update(s);
+      build.update(s);
+      jobs.update(s);
+      villagers.update();
+      placement.update(s);
+      toasts.update(s);
+    },
+    handleTap(tile, world) {
+      if (placement.handleTap(tile)) return;
+      const villager = view.pickVillager(world);
+      if (villager !== null) return villagers.showVillager(villager);
+      const s = ctx.getState();
+      if (tile.x < 0 || tile.y < 0 || tile.x >= s.map.size || tile.y >= s.map.size) return;
+      const id = occupancy(s)[tile.y * s.map.size + tile.x];
+      if (id !== -1) villagers.showBuilding(id);
+    },
+  };
+}
