@@ -29,12 +29,6 @@ export function setJobTarget(s: GameState, job: Job, n: number): number {
   return s.jobTargets[job];
 }
 
-export function distanceFactor(len: number): number {
-  if (len <= 12) return 1;
-  if (len >= 50) return 0.6;
-  return 1 - ((len - 12) / 38) * 0.4;
-}
-
 const clear = (v: Villager) => { v.job = null; v.work = null; v.workDist = 0; };
 
 export function assignWorkers(s: GameState, occ: Int32Array): void {

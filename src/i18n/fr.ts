@@ -84,8 +84,6 @@ export const fr: Record<string, string> = {
   'job.one.guard': 'garde',
 
   // Traits
-  'trait.hardworking': 'travailleur',
-  'trait.lazy': 'paresseux',
   'trait.pious': 'pieux',
   'trait.hothead': 'colérique',
   'trait.generous': 'généreux',
@@ -267,7 +265,7 @@ export const fr: Record<string, string> = {
   'info.col.workers': 'Personnes',
   'info.col.each': 'Par personne /j',
   'info.col.total': 'Total /j',
-  'info.jobsHelp': 'Rendement réel : la saison, la forêt autour, la distance à pied, les traits, l’âge et la maladie comptent. Artisan : 1 outil pour 2 bois et 1 pierre.',
+  'info.jobsHelp': 'Rendement réel : la saison (champs), la forêt autour (bûcherons, chasseurs), la maladie et un bonheur sous 30 comptent. Artisan : 1 outil pour 2 bois et 1 pierre.',
   'info.population': 'Population',
   'info.people': 'Habitants / lits',
   'info.ages': 'Âges',

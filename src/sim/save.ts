@@ -1,5 +1,6 @@
 import { START_RESOURCES } from '../content/balance';
 import { EVENTS } from '../content/events';
+import { TRAITS } from '../content/traits';
 import { canPlace } from './build';
 import { JOBS } from './jobs';
 import { placeMark } from './marks';
@@ -49,6 +50,8 @@ function migrate(s: GameState): GameState {
     if (canPlace(s, 'square', x, y).ok) s.buildings.push({ id: s.nextId++, type: 'square', x, y, built: true, progress: 0 });
   }
   if (s.flags?.palisade && placeMark(s, 'palisade')) delete s.flags.palisade;
+  // traits that were dropped (hardworking, lazy)
+  for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));
   if (s.version === 2) {
     Object.assign(s, foundDiplomacy(s.seed, s.map), { vassalOf: null, territoryRev: 0, version: 3 });
     if (s.events.pending) s.events.pending.neighbor = null;

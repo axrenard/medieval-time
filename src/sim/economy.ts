@@ -3,7 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import { buffActive } from './buffs';
 import { progressConstruction } from './build';
 import { ageYears, dayOf, seasonOf, TICKS_PER_DAY } from './calendar';
-import { ADULT_AGE, distanceFactor } from './jobs';
+import { ADULT_AGE } from './jobs';
 import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
 import type { Building, GameState, Job, Resource, Villager } from './types';
 import { WEATHER_EFFECTS } from './weather';
@@ -28,14 +28,10 @@ export function forestFactor(s: GameState, b: Building): number {
   return total ? Math.min(1, 0.3 + (forest / total) * 1.4) : 0.3;
 }
 
-export function productivity(v: Villager, s: GameState): number {
+/** Work pace: nothing when sick, slower when gloomy (age, character and the walk from home do not count). */
+export function productivity(v: Villager, _s: GameState): number {
   if (v.sick) return 0;
-  let p = distanceFactor(v.workDist);
-  if (v.traits.includes('hardworking')) p *= 1.2;
-  if (v.traits.includes('lazy')) p *= 0.8;
-  if (v.happiness < 30) p *= 0.7;
-  if (ageYears(v.birthDay, dayOf(s.tick)) >= 60) p *= 0.5;
-  return p;
+  return v.happiness < 30 ? 0.7 : 1;
 }
 
 

@@ -3,7 +3,7 @@ import { demolish, findSpot, placeBuilding } from '../../src/sim/build';
 import { ageYears, dayOf } from '../../src/sim/calendar';
 import { occupancy } from '../../src/sim/grid';
 import { assignHomes, housingCapacity } from '../../src/sim/housing';
-import { assignWorkers, distanceFactor, setJobTarget, workforce } from '../../src/sim/jobs';
+import { assignWorkers, setJobTarget, workforce } from '../../src/sim/jobs';
 import { createRng } from '../../src/sim/rng';
 import { makeVillager, newGame } from '../../src/sim/state';
 import type { BuildingType, GameState } from '../../src/sim/types';
@@ -90,10 +90,5 @@ describe('jobs', () => {
     assignWorkers(s, occupancy(s));
     expect(s.jobTargets.woodcutter).toBe(4);
     expect(s.jobTargets.builder).toBe(0);
-  });
-  it('turns walking distance into a productivity factor', () => {
-    expect(distanceFactor(10)).toBe(1);
-    expect(distanceFactor(50)).toBe(0.6);
-    expect(distanceFactor(31)).toBeCloseTo(0.8, 5);
   });
 });

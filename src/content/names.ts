@@ -24,7 +24,7 @@ import type { Role, Trait } from '../sim/types';
 export const NOTABLES: Record<Exclude<Role, 'chief'>, { name: string; sex: 'f' | 'm'; age: number; traits: Trait[] }> = {
   elder: { name: 'Ermengarde', sex: 'f', age: 66, traits: ['pious', 'generous'] },
   ambitious: { name: 'Aldric', sex: 'm', age: 19, traits: ['hothead', 'curious'] },
-  carpenter: { name: 'Mahaut', sex: 'f', age: 31, traits: ['hardworking', 'spiteful'] },
+  carpenter: { name: 'Mahaut', sex: 'f', age: 31, traits: ['spiteful'] },
   friar: { name: 'Anselme', sex: 'm', age: 38, traits: ['pious', 'fearful'] },
 };
 

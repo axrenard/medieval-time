@@ -13,7 +13,7 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   | 'workshop' | 'palisade' | 'square';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard';
 export type Trait =
-  | 'hardworking' | 'lazy' | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful'
+  | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful'
   // from the education of the chief's children
   | 'lettered' | 'seasoned' | 'courtly' | 'woodwise';
 export type Weather = 'normal' | 'rain' | 'drought' | 'good' | 'snow' | 'bitter' | 'mild';

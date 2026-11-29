@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDABLE, BUILDINGS } from '../../src/content/buildings';
 import { EVENTS } from '../../src/content/events';
 import { FESTIVALS } from '../../src/content/festivals';
+import { TRAITS } from '../../src/content/traits';
 import { buffActive } from '../../src/sim/buffs';
 import { canPlace, demolish, findSpot, placeBuilding, progressConstruction } from '../../src/sim/build';
 import { dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '../../src/sim/calendar';
@@ -281,5 +282,15 @@ describe('festivals', () => {
     stock(s);
     trigger(s, 'merchant');
     expect(organise(s, fixedRng([0.5]), 'feast', 'modest')).toEqual({ ok: false, reason: 'busy' });
+  });
+});
+
+describe('traits', () => {
+  it('no longer include hardworking or lazy, even in older saves', () => {
+    expect(TRAITS).not.toContain('hardworking');
+    expect(TRAITS).not.toContain('lazy');
+    const raw = JSON.parse(serialize(newGame(1)));
+    raw.villagers[1].traits = ['lazy', 'pious'];
+    expect(deserialize(JSON.stringify(raw)).villagers[1].traits).toEqual(['pious']);
   });
 });

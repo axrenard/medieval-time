@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { PROD } from '../../src/content/balance';
 import { BUILDINGS } from '../../src/content/buildings';
 import { findSpot, placeBuilding } from '../../src/sim/build';
-import { ageYears, dayOf, TICKS_PER_DAY } from '../../src/sim/calendar';
-import { dailyBalance, economyTick, forestFactor, heatPerDay, mouths } from '../../src/sim/economy';
+import { ageYears, dayOf, DAYS_PER_YEAR, TICKS_PER_DAY } from '../../src/sim/calendar';
+import { dailyBalance, economyTick, forestFactor, heatPerDay, mouths, productivity } from '../../src/sim/economy';
 import { idx, T } from '../../src/sim/map';
 import { newGame } from '../../src/sim/state';
 import type { Building, BuildingType, GameState, Job } from '../../src/sim/types';
@@ -30,7 +30,7 @@ const eaten = (s: GameState) => s.villagers.reduce((n, v) => n + (ageYears(v.bir
 const day = (s: GameState) => { for (let i = 0; i < TICKS_PER_DAY; i++) { economyTick(s); s.tick++; } };
 
 describe('economyTick', () => {
-  it('2 woodcutters in a full forest cut 6 wood a day', () => {
+  it('2 woodcutters in a full forest cut 8 wood a day', () => {
     const s = newGame(1);
     const b = build(s, 'woodcutter');
     surroundWithForest(s, b);
@@ -38,7 +38,20 @@ describe('economyTick', () => {
     employ(s, 2, 'woodcutter', b);
     const wood = s.res.wood;
     day(s);
-    expect(s.res.wood - wood).toBeCloseTo(6, 6);
+    expect(s.res.wood - wood).toBeCloseTo(8, 6);
+  });
+  it('a hunter in a full forest brings 3 food a day', () => {
+    expect(PROD.hunter).toBe(3);
+  });
+  it('work pace ignores age, character and the walk from home: only sickness and gloom slow it', () => {
+    const s = newGame(1);
+    const v = s.villagers.find((x) => x.role !== 'chief')!;
+    Object.assign(v, { traits: ['pious'], workDist: 45, happiness: 60, sick: false, birthDay: dayOf(s.tick) - 70 * DAYS_PER_YEAR });
+    expect(productivity(v, s)).toBe(1);
+    v.happiness = 20;
+    expect(productivity(v, s)).toBeCloseTo(0.7, 6);
+    v.sick = true;
+    expect(productivity(v, s)).toBe(0);
   });
   it('farmers harvest half in spring, PROD.farmer each a day in summer, nothing in winter', () => {
     const s = newGame(1);
@@ -134,7 +147,7 @@ describe('dailyBalance', () => {
     employ(s, 1, 'artisan', build(s, 'workshop'));
     s.res.wood = 100; s.res.stone = 50; s.res.tools = 0; s.res.food = 100;
     const { made, used } = dailyBalance(s);
-    expect(made.wood).toBeCloseTo(6, 6);
+    expect(made.wood).toBeCloseTo(8, 6);
     expect(used.wood).toBeGreaterThan(PROD.artisan * 2); // tools and heating
     expect(made.tools).toBeGreaterThan(0);
     day(s);
