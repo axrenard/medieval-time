@@ -46,7 +46,7 @@ describe('economyTick', () => {
   it('work pace ignores age, character and the walk from home: only sickness and gloom slow it', () => {
     const s = newGame(1);
     const v = s.villagers.find((x) => x.role !== 'chief')!;
-    Object.assign(v, { traits: ['pious'], workDist: 45, happiness: 60, sick: false, birthDay: dayOf(s.tick) - 70 * DAYS_PER_YEAR });
+    Object.assign(v, { traits: [], workDist: 45, happiness: 60, sick: false, birthDay: dayOf(s.tick) - 70 * DAYS_PER_YEAR });
     expect(productivity(v, s)).toBe(1);
     v.happiness = 20;
     expect(productivity(v, s)).toBeCloseTo(0.7, 6);

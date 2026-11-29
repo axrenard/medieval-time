@@ -24,13 +24,13 @@ describe('happinessTarget', () => {
     s.villagers[0].home = null;
     expect(happinessTarget(s.villagers[0], s)).toBe(0);
   });
-  it('depends on the chapel for the pious', () => {
+  it('rises by 10 for everyone with a chapel (no more pious villagers)', () => {
     const s = plain();
     const v = s.villagers[0];
-    v.traits = ['pious'];
-    expect(happinessTarget(v, s)).toBe(50);
+    v.traits = ['pious' as never];
+    expect(happinessTarget(v, s)).toBe(60);
     addBuilt(s, 'chapel');
-    expect(happinessTarget(v, s)).toBe(80);
+    expect(happinessTarget(v, s)).toBe(70);
   });
   it('mourns at most 15 points for recent deaths', () => {
     const s = plain();

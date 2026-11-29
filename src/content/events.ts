@@ -73,7 +73,7 @@ const NOTABLES: EventDef[] = [
       { id: 'listen', effects: [{ moodOf: 'ambitious', add: 10 }] },
       { id: 'works', effects: [{ buff: 'fastBuild', days: 32 }, { moodOf: 'ambitious', add: 15 }] },
       {
-        id: 'duel', requires: [{ chiefTrait: 'hothead' }],
+        id: 'duel',
         effects: [{ chance: 0.6, then: [{ moodOf: 'ambitious', add: -10 }, { mood: 5 }], otherwise: [{ mood: -8 }, { moodOf: 'ambitious', add: 10 }] }],
       },
     ],
@@ -113,13 +113,13 @@ const NOTABLES: EventDef[] = [
       { id: 'food', requires: [{ res: 'food', gte: 15 }], effects: [{ res: 'food', add: -15 }, { mood: 3 }, { moodOf: 'friar', add: 10 }] },
       { id: 'gold', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { moodOf: 'friar', add: 8 }] },
       { id: 'nothing', effects: [{ moodOf: 'friar', add: -15 }] },
-      { id: 'own', requires: [{ chiefTrait: 'generous' }, { res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { mood: 8 }, { moodOf: 'friar', add: 15 }] },
+      { id: 'own', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { mood: 8 }, { moodOf: 'friar', add: 15 }] },
     ],
   },
   {
     id: 'friar_school', when: [{ alive: 'friar' }, { built: 'chapel' }], weight: 3, once: true,
     choices: [
-      { id: 'accept', effects: [{ flag: 'school', set: true }, { mood: 3 }, { teachChildren: 'curious' }], chronicle: true },
+      { id: 'accept', effects: [{ flag: 'school', set: true }, { mood: 3 }, { teachChildren: 'lettered' }], chronicle: true },
       { id: 'refuse', effects: [{ moodOf: 'friar', add: -10 }] },
     ],
   },
@@ -205,7 +205,7 @@ const VILLAGE: EventDef[] = [
       { id: 'pillory', effects: [{ mark: 'pillory' }, { mood: -3 }], chronicle: true },
       { id: 'hide', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { moodOf: 'friar', add: 10 }, { flag: 'merciful', set: true }], chronicle: true },
       { id: 'welcome', effects: [{ arrive: 1 }], chronicle: true },
-      { id: 'judge', requires: [{ chiefTrait: 'pious' }], effects: [{ mood: 4 }, { flag: 'merciful', set: true }], chronicle: true },
+      { id: 'judge', effects: [{ mood: 4 }, { flag: 'merciful', set: true }], chronicle: true },
     ],
   },
   {

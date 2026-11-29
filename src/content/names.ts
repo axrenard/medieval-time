@@ -18,14 +18,14 @@ export const HAMLET_NAMES = [
   'Fontfroide', 'Belle-Rive', 'Champrond', 'Ormeval', 'Beaulieu', 'Fougeray', 'Gué-Dormant', 'Sombrebois',
 ];
 
-import type { Role, Trait } from '../sim/types';
+import type { Role } from '../sim/types';
 
 /** The four notables of the hamlet: fixed, they are part of the story. */
-export const NOTABLES: Record<Exclude<Role, 'chief'>, { name: string; sex: 'f' | 'm'; age: number; traits: Trait[] }> = {
-  elder: { name: 'Ermengarde', sex: 'f', age: 66, traits: ['pious', 'generous'] },
-  ambitious: { name: 'Aldric', sex: 'm', age: 19, traits: ['hothead', 'curious'] },
-  carpenter: { name: 'Mahaut', sex: 'f', age: 31, traits: ['spiteful'] },
-  friar: { name: 'Anselme', sex: 'm', age: 38, traits: ['pious', 'fearful'] },
+export const NOTABLES: Record<Exclude<Role, 'chief'>, { name: string; sex: 'f' | 'm'; age: number }> = {
+  elder: { name: 'Ermengarde', sex: 'f', age: 66 },
+  ambitious: { name: 'Aldric', sex: 'm', age: 19 },
+  carpenter: { name: 'Mahaut', sex: 'f', age: 31 },
+  friar: { name: 'Anselme', sex: 'm', age: 38 },
 };
 
 // The kingdom: lords and neighbouring villages.

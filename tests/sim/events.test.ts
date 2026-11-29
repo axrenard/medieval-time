@@ -20,7 +20,7 @@ const DEFS: EventDef[] = [
   { id: 'chain_end', when: [], weight: 1, forced: true, choices: ok },
   { id: 'rich', when: [], weight: 1, forced: true, choices: [
     { id: 'pay', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }] },
-    { id: 'hot', requires: [{ chiefTrait: 'hothead' }], effects: [] },
+    { id: 'hot', requires: [{ chiefTrait: 'seasoned' }], effects: [] },
     { id: 'no', effects: [] },
   ] },
   { id: 'gamble', when: [], weight: 1, forced: true, choices: [{ id: 'try', effects: [{ chance: 0.5, then: [{ res: 'gold', add: 1 }], otherwise: [{ res: 'gold', add: -1 }] }] }] },
@@ -113,9 +113,9 @@ describe('choices', () => {
   });
   it('hides a choice reserved to another kind of chief', () => {
     const s = fresh();
-    chief(s)!.traits = ['pious'];
+    chief(s)!.traits = ['lettered'];
     expect(choicesOf(s, def('rich')).map((c) => c.id)).toEqual(['pay', 'no']);
-    chief(s)!.traits = ['hothead'];
+    chief(s)!.traits = ['seasoned'];
     expect(choicesOf(s, def('rich')).map((c) => c.id)).toEqual(['pay', 'hot', 'no']);
   });
   it('applies the other branch of a gamble and says so', () => {

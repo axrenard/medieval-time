@@ -18,7 +18,6 @@ export function happinessTarget(v: Villager, s: GameState): number {
   if (v.home === null) h += HAPPY.homeless;
   const chapel = hasBuilt(s, 'chapel');
   if (chapel) h += HAPPY.chapel;
-  if (v.traits.includes('pious')) h += chapel ? HAPPY.pious : -HAPPY.pious;
   if (hasBuilt(s, 'well')) h += HAPPY.well;
   h += WEATHER_EFFECTS[s.weather].mood;
   const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;

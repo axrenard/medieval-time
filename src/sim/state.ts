@@ -1,16 +1,9 @@
 import { START_RESOURCES } from '../content/balance';
 import { HAMLET_NAMES, LORD_NAMES, NAMES_F, NAMES_M, NOTABLES, VILLAGE_NAMES } from '../content/names';
-import { OPPOSED, TRAITS } from '../content/traits';
 import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
 import { generateMap, type GameMap } from './map';
 import { createRng, type Rng } from './rng';
 import { SAVE_VERSION, type Building, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
-
-function pickTraits(rng: Rng): Trait[] {
-  const a = rng.pick(TRAITS);
-  const ok = TRAITS.filter((t) => t !== a && !OPPOSED.some(([x, y]) => (x === a && y === t) || (y === a && x === t)));
-  return [a, rng.pick(ok)];
-}
 
 const NOTABLE_NAMES = Object.values(NOTABLES).map((n) => n.name);
 
@@ -24,7 +17,7 @@ export function makeVillager(state: GameState, rng: Rng, o: { ageYears: number; 
     name: o.name ?? rng.pick(free.length ? free : names),
     sex,
     birthDay: dayOf(state.tick) - o.ageYears * DAYS_PER_YEAR - rng.int(0, DAYS_PER_YEAR),
-    traits: o.traits ?? pickTraits(rng),
+    traits: o.traits ?? [],
     sick: false,
     hungerDays: 0,
     happiness: 60,
@@ -97,7 +90,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
 
   // The notables share the first hut; ordinary folk the second.
   for (const [role, n] of Object.entries(NOTABLES) as [Exclude<Role, 'chief'>, (typeof NOTABLES)['elder']][])
-    put(makeVillager(state, rng, { ageYears: n.age, sex: n.sex, name: n.name, traits: [...n.traits], role }), huts[0]);
+    put(makeVillager(state, rng, { ageYears: n.age, sex: n.sex, name: n.name, role }), huts[0]);
   for (let i = 0; i < 2; i++) put(makeVillager(state, rng, { ageYears: rng.int(20, 41) }), huts[1]);
   for (let i = 0; i < 2; i++) put(makeVillager(state, rng, { ageYears: rng.int(3, 9) }), huts[1]);
   state.rng = rng.state();

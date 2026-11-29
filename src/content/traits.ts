@@ -1,5 +1,4 @@
 import type { Trait } from '../sim/types';
 
-export const TRAITS: readonly Trait[] = ['pious', 'hothead', 'generous', 'spiteful', 'curious', 'fearful'];
-/** Traits that cannot be combined. */
-export const OPPOSED: [Trait, Trait][] = [['hothead', 'fearful'], ['generous', 'spiteful']];
+/** Traits are only what the chief's children learn (no character traits). */
+export const TRAITS: readonly Trait[] = ['lettered', 'seasoned', 'courtly', 'woodwise'];

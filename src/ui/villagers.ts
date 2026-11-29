@@ -54,7 +54,7 @@ export function mountVillagers(ctx: UiContext) {
       const rows: [string, string][] = [
         ...(v.role ? [[t('ui.villager.role'), t(`role.${v.role}`)] as [string, string]] : []),
         [t('ui.villager.age'), t('ui.villager.years', { n: ageYears(v.birthDay, dayOf(s.tick)) })],
-        [t('ui.villager.traits'), v.traits.map((tr) => t(`trait.${tr}`)).join(', ')],
+        ...(v.traits.length ? [[t('ui.villager.traits'), v.traits.map((tr) => t(`trait.${tr}`)).join(', ')] as [string, string]] : []),
         [t('ui.villager.job'), jobLabel(v, s)],
         [t('ui.villager.mood'), moodWord(v.happiness)],
         [t('ui.villager.health'), v.sick ? t('ui.villager.sick') : t('ui.villager.healthy')],

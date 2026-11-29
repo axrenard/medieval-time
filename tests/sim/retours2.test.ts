@@ -286,11 +286,15 @@ describe('festivals', () => {
 });
 
 describe('traits', () => {
-  it('no longer include hardworking or lazy, even in older saves', () => {
-    expect(TRAITS).not.toContain('hardworking');
-    expect(TRAITS).not.toContain('lazy');
+  it('are only what education teaches: no character traits, even in older saves', () => {
+    expect([...TRAITS].sort()).toEqual(['courtly', 'lettered', 'seasoned', 'woodwise']);
+    expect(newGame(1).villagers.every((v) => v.traits.length === 0)).toBe(true);
     const raw = JSON.parse(serialize(newGame(1)));
-    raw.villagers[1].traits = ['lazy', 'pious'];
-    expect(deserialize(JSON.stringify(raw)).villagers[1].traits).toEqual(['pious']);
+    raw.villagers[1].traits = ['lazy', 'pious', 'lettered'];
+    expect(deserialize(JSON.stringify(raw)).villagers[1].traits).toEqual(['lettered']);
+  });
+  it("no longer gate choices on the chief's character", () => {
+    for (const id of ['duel', 'own', 'judge'])
+      expect(EVENTS.flatMap((d) => d.choices).find((c) => c.id === id)!.requires?.some((r) => 'chiefTrait' in r) ?? false, id).toBe(false);
   });
 });

@@ -160,7 +160,7 @@ describe('B. what the player reads', () => {
     expect(ourStrength(s)).toBe(before + 4);
     trigger(s, 'friar_school'); choose(s, 'accept');
     const kids = s.villagers.filter((v) => ageYears(v.birthDay, dayOf(s.tick)) < 14);
-    expect(kids.every((k) => k.traits.includes('curious'))).toBe(true);
+    expect(kids.every((k) => k.traits.includes('lettered'))).toBe(true);
   });
   it('lets a fair lord hear a plea that a greedy one ignores', () => {
     for (const [temper, expected] of [['fair', 'then'], ['greedy', 'else']] as const) {

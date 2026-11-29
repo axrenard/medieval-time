@@ -84,12 +84,6 @@ export const fr: Record<string, string> = {
   'job.one.guard': 'garde',
 
   // Traits
-  'trait.pious': 'pieux',
-  'trait.hothead': 'colérique',
-  'trait.generous': 'généreux',
-  'trait.spiteful': 'rancunier',
-  'trait.curious': 'curieux',
-  'trait.fearful': 'peureux',
   'trait.lettered': 'lettré',
   'trait.seasoned': 'aguerri',
   'trait.courtly': 'courtois',
@@ -225,7 +219,7 @@ export const fr: Record<string, string> = {
   'ui.building.cancelConfirm': 'Abandonner le chantier : {building} ? Tous les matériaux seront rendus.',
   'ui.villager.age': 'Âge',
   'ui.villager.years': '{n} ans',
-  'ui.villager.traits': 'Caractère',
+  'ui.villager.traits': 'Savoirs',
   'ui.villager.job': 'Métier',
   'ui.villager.mood': 'Humeur',
   'ui.villager.health': 'Santé',
