@@ -1,3 +1,4 @@
+import { foundDiplomacy } from './state';
 import { SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
@@ -16,9 +17,19 @@ export function deserialize(json: string): GameState {
   if (!s || typeof s.version !== 'number') throw new SaveError('corrupt');
   if (s.version > SAVE_VERSION) throw new SaveError('corrupt');
   // v1 (step 1, never published) is not migrated: the story needs a chief, a family and notables.
-  if (s.version < SAVE_VERSION) throw new SaveError('outdated');
+  if (s.version < 2) throw new SaveError('outdated');
   if (!Array.isArray(s.map?.terrain) || !Array.isArray(s.villagers) || !Array.isArray(s.buildings)) throw new SaveError('corrupt');
-  return s as GameState;
+  return migrate(s as GameState);
+}
+
+/** v2 (step 2) -> v3: the kingdom arrives (lord, neighbours), nothing else changes. */
+function migrate(s: GameState): GameState {
+  if (s.version === 2) {
+    Object.assign(s, foundDiplomacy(s.seed, s.map), { vassalOf: null, territoryRev: 0, version: 3 });
+    if (s.events.pending) s.events.pending.neighbor = null;
+    for (const e of s.events.scheduled) e.neighbor = null;
+  }
+  return s;
 }
 
 export interface SaveStore {

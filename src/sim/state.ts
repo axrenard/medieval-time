@@ -1,10 +1,10 @@
 import { START_RESOURCES } from '../content/balance';
-import { HAMLET_NAMES, NAMES_F, NAMES_M, NOTABLES } from '../content/names';
+import { HAMLET_NAMES, LORD_NAMES, NAMES_F, NAMES_M, NOTABLES, VILLAGE_NAMES } from '../content/names';
 import { OPPOSED, TRAITS } from '../content/traits';
 import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
-import { generateMap } from './map';
+import { generateMap, type GameMap } from './map';
 import { createRng, type Rng } from './rng';
-import { SAVE_VERSION, type Building, type GameState, type Role, type Trait, type Villager } from './types';
+import { SAVE_VERSION, type Building, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
 
 function pickTraits(rng: Rng): Trait[] {
   const a = rng.pick(TRAITS);
@@ -42,6 +42,21 @@ export function makeVillager(state: GameState, rng: Rng, o: { ageYears: number; 
 /** A new game starts in the morning of day 0, not at midnight. */
 export const START_TICK = Math.round(TICKS_PER_DAY * 0.2);
 
+/** The lord and the neighbours, drawn from the seed alone (so an older save can get the same ones back). */
+export function foundDiplomacy(seed: number, map: GameMap): { lord: Lord; neighbors: Neighbor[] } {
+  const rng = createRng(seed ^ 0x51ed270b);
+  const lord: Lord = { name: rng.pick(LORD_NAMES), temper: rng.pick(['greedy', 'pious', 'warlike', 'fair'] as Temper[]), relation: 0 };
+  const villages = [...VILLAGE_NAMES];
+  const neighbors = map.neighborDirs.map((_, id): Neighbor => {
+    const name = villages.splice(rng.int(0, villages.length), 1)[0];
+    return {
+      id, name, chief: rng.pick(rng.chance(0.5) ? NAMES_F : NAMES_M), temper: rng.pick(['greedy', 'pious', 'warlike', 'friendly'] as Temper[]),
+      relation: rng.int(0, 21), strength: rng.int(8, 21), pop: rng.int(15, 31), wealth: rng.int(20, 61), allied: false, cooldowns: {},
+    };
+  });
+  return { lord, neighbors };
+}
+
 export interface FoundingOptions { hamletName?: string; chiefName?: string; chiefSex?: 'f' | 'm' }
 
 export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
@@ -56,6 +71,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     hamletName: opts.hamletName ?? rng.pick(HAMLET_NAMES), rank: 'hamlet', flags: {}, buffs: [],
     events: { pending: null, history: {}, scheduled: [], lastRandomDay: 0 },
     chronicle: [], tutorial: { step: 0, skipped: false }, lowMoodDays: 0, ended: false, lateChief: null, away: [], winterDeaths: { total: 0, cold: 0 },
+    ...foundDiplomacy(seed, map), vassalOf: null, territoryRev: 0,
   };
   state.chronicle.push({ day: 0, key: 'chronicle.founding', params: { hamlet: state.hamletName } });
   const add = (type: Building['type'], x: number, y: number) => {

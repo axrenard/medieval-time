@@ -27,7 +27,7 @@ describe('review fixes', () => {
   it('drops a revolt when Aldric is gone', () => {
     const s = newGame(1);
     s.villagers = s.villagers.filter((v) => v.role !== 'ambitious');
-    s.events.scheduled.push({ day: 0, id: 'revolt', subject: null });
+    s.events.scheduled.push({ day: 0, id: 'revolt', subject: null, neighbor: null });
     s.events.lastRandomDay = 999;
     dailyEvents(s, fixedRng([0.99]), EVENTS);
     expect(s.events.pending).toBeNull();

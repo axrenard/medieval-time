@@ -1,6 +1,6 @@
 import type { GameMap } from './map';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export type Resource = 'wood' | 'stone' | 'food' | 'gold';
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
@@ -14,8 +14,19 @@ export type Trait =
 export type Weather = 'normal' | 'rain' | 'drought' | 'good' | 'snow' | 'bitter' | 'mild';
 export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar';
 export type Rank = 'hamlet' | 'village';
+export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
-export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number }
+export interface Lord { name: string; temper: Temper; relation: number }
+
+/** A neighbouring village, summed up (no economy of its own). */
+export interface Neighbor {
+  id: number; name: string; chief: string; temper: Temper; relation: number;
+  strength: number; pop: number; wealth: number; allied: boolean;
+  /** action -> day it becomes possible again */
+  cooldowns: Record<string, number>;
+}
+
+export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number; ruined?: boolean }
 
 export interface Villager {
   id: number; name: string; sex: 'f' | 'm'; birthDay: number; traits: Trait[];
@@ -32,6 +43,8 @@ export interface PendingEvent {
   /** chosen, waiting for the player to read the result */
   choice: string | null;
   outcome: 'then' | 'else' | null;
+  /** the neighbouring village the event is about */
+  neighbor: number | null;
   /** names as they were when the choice was made (someone may have died since) */
   params?: Record<string, string>;
 }
@@ -53,7 +66,7 @@ export interface GameState {
     pending: PendingEvent | null;
     /** event id -> last day it fired */
     history: Record<string, number>;
-    scheduled: { day: number; id: string; subject: number | null }[];
+    scheduled: { day: number; id: string; subject: number | null; neighbor: number | null }[];
     lastRandomDay: number;
   };
   chronicle: ChronicleEntry[];
@@ -66,6 +79,12 @@ export interface GameState {
   away: Villager[];
   /** this winter's deaths, for the chronicle */
   winterDeaths: { total: number; cold: number };
+  lord: Lord;
+  neighbors: Neighbor[];
+  /** id of the neighbour the hamlet is a vassal of */
+  vassalOf: number | null;
+  /** bumped each time the territory changes (the view redraws the border) */
+  territoryRev: number;
 }
 
 export type Point = { x: number; y: number };

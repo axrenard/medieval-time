@@ -85,7 +85,7 @@ describe('dailyEvents', () => {
   it('drops a follow-up whose subject has died', () => {
     const s = fresh();
     const v = s.villagers[5];
-    s.events.scheduled.push({ day: day(s), id: 'chain_end', subject: v.id });
+    s.events.scheduled.push({ day: day(s), id: 'chain_end', subject: v.id, neighbor: null });
     s.villagers = s.villagers.filter((x) => x !== v);
     s.events.lastRandomDay = 999;
     dailyEvents(s, fixedRng([0.99]), DEFS);
@@ -127,7 +127,7 @@ describe('choices', () => {
   it('keeps a pending event through a save', () => {
     const s = fresh();
     trigger(s, 'rich');
-    expect(deserialize(serialize(s)).events.pending).toEqual({ id: 'rich', subject: null, choice: null, outcome: null });
+    expect(deserialize(serialize(s)).events.pending).toEqual({ id: 'rich', subject: null, choice: null, outcome: null, neighbor: null });
   });
   it('speeds up building sites with fastBuild', () => {
     const run = (buff: boolean) => {

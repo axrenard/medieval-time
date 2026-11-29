@@ -27,3 +27,13 @@ export const NOTABLES: Record<Exclude<Role, 'chief'>, { name: string; sex: 'f' |
   carpenter: { name: 'Mahaut', sex: 'f', age: 31, traits: ['hardworking', 'spiteful'] },
   friar: { name: 'Anselme', sex: 'm', age: 38, traits: ['pious', 'fearful'] },
 };
+
+// The kingdom: lords and neighbouring villages.
+export const LORD_NAMES = [
+  'Sire Bérenger de Montfaucon', 'Dame Aliénor de Hautbois', 'Sire Enguerrand de Roquefeuil', 'Dame Mahaut de Clairvaux',
+  'Sire Foulques de Malestroit', 'Dame Isabeau de Montrevel', 'Sire Thibaut de Beaurepaire', 'Dame Yolande de Castelnau',
+];
+export const VILLAGE_NAMES = [
+  'Malemort', 'Saint-Ouen-des-Prés', 'Fontbrune', 'Le Vieux-Moulin', 'Brasparts', 'Courtenay', 'Haute-Ronce', 'Pierrefeu',
+  'Les Essarts', 'Val-d’Ombre', 'Montaigu', 'La Ferté-aux-Loups',
+];

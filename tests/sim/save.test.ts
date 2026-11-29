@@ -85,7 +85,7 @@ describe('save v2', () => {
   });
   it('starts a new game with the story fields', () => {
     const s = newGame(1);
-    expect(s.version).toBe(2);
+    expect(s.version).toBe(3);
     expect(s.flags).toEqual({});
     expect(s.events.pending).toBeNull();
     expect(s.events.scheduled).toEqual([]);
@@ -98,5 +98,25 @@ describe('save v2', () => {
   it('uses the names given at the founding', () => {
     const s = newGame(1, { hamletName: 'Testville' });
     expect(s.hamletName).toBe('Testville');
+  });
+});
+
+describe('save v3', () => {
+  it('migrates a step-2 save without losing the hamlet', () => {
+    const s = newGame(4);
+    const old = JSON.parse(serialize(s));
+    for (const k of ['lord', 'neighbors', 'vassalOf', 'territoryRev']) delete old[k];
+    old.version = 2;
+    const back = deserialize(JSON.stringify(old));
+    expect(back.version).toBe(3);
+    expect(back.neighbors.length).toBe(s.neighbors.length);
+    expect(back.lord.name).toBe(s.lord.name);
+    expect(back.villagers).toEqual(s.villagers);
+    expect(back.chronicle).toEqual(s.chronicle);
+    expect(back.vassalOf).toBeNull();
+  });
+  it('still refuses a step-1 save', () => {
+    const v1 = JSON.stringify({ ...JSON.parse(serialize(newGame(1))), version: 1 });
+    expect(createStore(fakeStorage({ [SAVE_KEY]: v1 })).load()).toBe('outdated');
   });
 });

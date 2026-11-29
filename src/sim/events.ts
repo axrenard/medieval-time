@@ -69,7 +69,9 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   return p;
 }
 
-const open = (s: GameState, id: string, subject: number | null) => { s.events.pending = { id, subject, choice: null, outcome: null }; };
+const open = (s: GameState, id: string, subject: number | null, neighbor: number | null = null) => {
+  s.events.pending = { id, subject, choice: null, outcome: null, neighbor };
+};
 
 /** Once a day: due follow-ups first, then maybe a random event. */
 export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
@@ -81,7 +83,7 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
     if (e.subject !== null && !alive(s, e.subject)) continue; // its subject is gone: the story moves on
     const def = defs.find((d) => d.id === e.id);
     if (def && !def.when.every((c) => holds(s, c))) continue; // no longer makes sense (someone died, things changed)
-    open(s, e.id, e.subject);
+    open(s, e.id, e.subject, e.neighbor);
     return;
   }
   if (buffActive(s, 'chiefRest') || d - s.events.lastRandomDay < MIN_GAP_DAYS || !rng.chance(DAILY_CHANCE)) return;
@@ -96,7 +98,7 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
 
 /** An event the game requires (succession, revolt, rank): now, or as soon as the current one is closed. */
 export function trigger(s: GameState, id: string, subject: number | null = null): void {
-  if (s.events.pending) s.events.scheduled.push({ day: day(s), id, subject });
+  if (s.events.pending) s.events.scheduled.push({ day: day(s), id, subject, neighbor: null });
   else open(s, id, subject);
 }
 
@@ -116,7 +118,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('mood' in e) s.villagers.forEach((v) => clampMood(v, e.mood));
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
-    else if ('later' in e) s.events.scheduled.push({ day: d + e.days, id: e.later, subject: ev.subject });
+    else if ('later' in e) s.events.scheduled.push({ day: d + e.days, id: e.later, subject: ev.subject, neighbor: ev.neighbor });
     else if ('kill' in e) { const v = target(s, rng, e.kill, ev); if (v) killVillager(s, v, 'misfortune'); }
     else if ('arrive' in e) {
       for (let i = 0; i < e.arrive; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
@@ -175,7 +177,7 @@ function openRegency(s: GameState, heirId: number): void {
   if (!regent) { crown(s, heir); return; } // nobody else: the child rules
   crown(s, regent, 'chronicle.regency');
   const wait = Math.max(1, (ADULT_AGE - ageYears(heir.birthDay, d)) * DAYS_PER_YEAR);
-  s.events.scheduled.push({ day: d + wait, id: 'succession_regency_end', subject: heir.id });
+  s.events.scheduled.push({ day: d + wait, id: 'succession_regency_end', subject: heir.id, neighbor: null });
 }
 
 /** Applies the player's choice once; the result stays on screen until dismiss(). */
