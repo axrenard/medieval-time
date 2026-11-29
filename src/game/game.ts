@@ -17,6 +17,7 @@ import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
 import type { BuildingType, GameState, Weather } from '../sim/types';
 import { mountUi, type Ui } from '../ui';
+import { askFounding } from '../ui/foundModal';
 import { advance, type Speed } from './clock';
 
 const UI_EVERY_MS = 150;
@@ -48,7 +49,10 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   const store = createStore(params.has('seed') ? null : probeStorage(() => window.localStorage));
   const loaded = params.has('seed') ? null : store.load();
   const unusable = loaded === 'corrupt' || loaded === 'outdated';
-  const state: GameState = params.has('seed') ? debugGame(params) : loaded && !unusable ? loaded : newGame(Math.floor(Math.random() * 2 ** 31));
+  const seed = Math.floor(Math.random() * 2 ** 31);
+  const state: GameState = params.has('seed') ? debugGame(params)
+    : loaded && !unusable ? loaded
+    : newGame(seed, await askFounding(uiRoot)); // no hamlet yet: name it first
   const backupKept = unusable && store.save(state); // saving keeps a backup copy of the unusable save
 
   const app = new Application();
