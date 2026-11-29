@@ -18,7 +18,8 @@ export const FREEDOM_PRICE = 60;
 const TEMPER_LEANING: Record<Temper, number> = { friendly: 30, pious: 10, fair: 10, greedy: -10, warlike: -30 };
 /** Goods go by lots of 10, tools by 5. */
 export const lotOf = (res: Exclude<Resource, 'gold'>) => (res === 'tools' ? 5 : 10);
-const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10, tools: 20 };
+/** Price of a lot (10, or 5 tools) before friendship and temper: a tool is dear, about 10 écus. */
+const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10, tools: 50 };
 /** Days between two dealings of the same kind with the same village. */
 export const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 64, raid: 32 };
 export type Dealing = keyof typeof COOLDOWN;

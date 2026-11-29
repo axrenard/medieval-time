@@ -178,7 +178,7 @@ const VILLAGE: EventDef[] = [
     id: 'merchant', when: [], weight: 3, cooldown: 48,
     choices: [
       { id: 'sell', requires: [{ res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 12 }] },
-      { id: 'tools', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { res: 'tools', add: 10 }] },
+      { id: 'tools', requires: [{ res: 'gold', gte: 30 }], effects: [{ res: 'gold', add: -30 }, { res: 'tools', add: 5 }] },
       { id: 'away', effects: [] },
       { id: 'haggle', requires: [{ chiefTrait: 'lettered' }, { res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 18 }] },
     ],

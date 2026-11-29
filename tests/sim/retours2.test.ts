@@ -84,13 +84,21 @@ describe('tools', () => {
     expect(trade(s, n.id, 'tools', 'sell')).toEqual({ ok: true });
     expect(s.res.tools).toBe(0);
   });
-  it('are sold by the peddler: 10 for 10 écus', () => {
+  it('are sold by the peddler: 5 for 30 écus', () => {
     const s = newGame(1);
-    stock(s, { gold: 20, tools: 0 });
+    stock(s, { gold: 40, tools: 0 });
     trigger(s, 'merchant');
     resolve(s, fixedRng([0.5]), EVENTS, 'tools');
-    expect(s.res.tools).toBe(10);
+    expect(s.res.tools).toBe(5);
     expect(s.res.gold).toBe(10);
+  });
+  it('are dear: a lot of 5 costs 63 écus at a neutral neighbour and sells for 38', () => {
+    const s = newGame(1);
+    const n = s.neighbors[0];
+    n.relation = 0;
+    n.temper = 'fair';
+    expect(price(s, n, 'tools', 'buy')).toBe(63);
+    expect(price(s, n, 'tools', 'sell')).toBe(38);
   });
   it('are carried off by raiders too', () => {
     const s = newGame(1);
