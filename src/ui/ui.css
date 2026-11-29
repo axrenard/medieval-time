@@ -43,7 +43,7 @@
 .hud .time { display: flex; align-items: center; gap: 10px; }
 .hud .date { font-family: var(--serif); font-size: 16px; white-space: nowrap; }
 .speed { display: flex; gap: 4px; }
-.speed button { min-width: var(--tap); min-height: 36px; border: 2px solid var(--wood-light); border-radius: 6px; background: transparent; font-size: 15px; }
+.speed button { min-width: var(--tap); min-height: var(--tap); border: 2px solid var(--wood-light); border-radius: 6px; background: transparent; font-size: 15px; }
 .speed button[aria-pressed='true'] { background: var(--green); color: #f6efd9; border-color: #1f3d27; }
 
 /* bottom bar */

@@ -70,6 +70,17 @@ describe('jobs', () => {
     expect(s.jobTargets.builder).toBe(3);
     expect(s.villagers.filter((v) => v.job === 'builder')).toHaveLength(3);
   });
+  it('keeps producers before builders when adults run short', () => {
+    const s = newGame(1);
+    build(s, 'woodcutter');
+    setJobTarget(s, 'woodcutter', 4);
+    setJobTarget(s, 'builder', 2);
+    const adults = s.villagers.filter((v) => !isChild(s, v.birthDay));
+    s.villagers = s.villagers.filter((v) => v !== adults[0] && v !== adults[1]);
+    assignWorkers(s, occupancy(s));
+    expect(s.jobTargets.woodcutter).toBe(4);
+    expect(s.jobTargets.builder).toBe(0);
+  });
   it('turns walking distance into a productivity factor', () => {
     expect(distanceFactor(10)).toBe(1);
     expect(distanceFactor(50)).toBe(0.6);

@@ -71,3 +71,25 @@ describe('step', () => {
     expect(s.alerts.some((a) => a.key === 'old')).toBe(false);
   });
 });
+
+describe('winter balance', () => {
+  // A whole winter (8 days) on 50 hamlets, plenty of food; only the firewood differs.
+  const winterDeaths = (wood: number) => {
+    let deaths = 0;
+    for (let seed = 1; seed <= 50; seed++) {
+      const s = newGame(seed);
+      s.tick = 24 * TICKS_PER_DAY;
+      s.weather = 'snow';
+      s.res.wood = wood;
+      while (s.tick < 32 * TICKS_PER_DAY - 1) step(s);
+      deaths += 8 - s.villagers.length;
+    }
+    return deaths / 50;
+  };
+  it('kills at least one villager on average without firewood', () => {
+    expect(winterDeaths(0)).toBeGreaterThanOrEqual(1);
+  });
+  it('spares a well-heated hamlet', () => {
+    expect(winterDeaths(150)).toBeLessThanOrEqual(0.3);
+  });
+});

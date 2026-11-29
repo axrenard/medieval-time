@@ -63,12 +63,13 @@ export function mountVillagers(ctx: UiContext) {
           class: 'btn danger',
           onclick: async () => {
             const name = t(`building.${b.type}.name`);
-            if (!(await ctx.confirm(t('ui.building.demolishConfirm', { building: name }), t('ui.building.demolish'), true))) return;
+            const [msg, ok] = b.built ? ['ui.building.demolishConfirm', 'ui.building.demolish'] : ['ui.building.cancelConfirm', 'ui.building.cancel'];
+            if (!(await ctx.confirm(t(msg, { building: name }), t(ok), true))) return;
             demolish(ctx.getState(), b.id);
             ctx.onStateChanged();
             ctx.panel.close();
           },
-        }, t('ui.building.demolish'))));
+        }, t(b.built ? 'ui.building.demolish' : 'ui.building.cancel'))));
       }
       return { sig: JSON.stringify(rows), title: t(`building.${b.type}.name`), body };
     };

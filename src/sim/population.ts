@@ -1,4 +1,4 @@
-import { BIRTH, DEPARTURE, HAPPY, HUNGER_DEATH, OLD_AGE, SICKNESS } from '../content/balance';
+import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, OLD_AGE, SICKNESS } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
 import { ADULT_AGE } from './jobs';
@@ -38,9 +38,11 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
     v.happiness += (happinessTarget(v, s) - v.happiness) * 0.1;
     v.hungerDays = hungry ? v.hungerDays + 1 : 0;
     const age = ageYears(v.birthDay, day);
-    let cause: 'age' | 'hunger' | 'sickness' | null = null;
+    let cause: 'age' | 'hunger' | 'cold' | 'sickness' | null = null;
+    const frail = age < COLD_DEATH.frailUnder || age >= COLD_DEATH.frailFrom;
     if (age >= OLD_AGE.from && rng.chance((age - OLD_AGE.from) * OLD_AGE.perYear)) cause = 'age';
     else if (v.hungerDays > 0 && rng.chance(Math.min(HUNGER_DEATH.perDay * v.hungerDays, HUNGER_DEATH.max))) cause = 'hunger';
+    else if (cold && rng.chance(COLD_DEATH.perDay * (frail ? COLD_DEATH.frailX : 1))) cause = 'cold';
     else if (v.sick && rng.chance(SICKNESS.death * (cold || hungry ? 2 : 1))) cause = 'sickness';
     if (cause) {
       remove(s, v);

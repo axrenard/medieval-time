@@ -9,7 +9,7 @@ interface Particle { s: Sprite; life: number; max: number; vx: number; vy: numbe
 
 /** Chimney smoke, the council fire and falling rain or snow. Pools are capped to stay light on phones. */
 export class Effects {
-  readonly smoke = new Container();
+  readonly smoke = new Container({ isRenderGroup: true });
   readonly sky = new Container();
   private puffs: Particle[] = [];
   private drops: (Particle & { kind: 'rain' | 'snow' })[] = [];

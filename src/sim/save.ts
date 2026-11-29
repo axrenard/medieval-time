@@ -54,3 +54,27 @@ export function createStore(storage: Storage | null): SaveStore {
     },
   };
 }
+
+/** The storage only if we can really write to it (it can be readable but full or blocked). */
+export function probeStorage(get: () => Storage): Storage | null {
+  try {
+    const s = get();
+    const key = SAVE_KEY + '/probe';
+    s.setItem(key, '1');
+    s.removeItem(key);
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+/** Saves, and calls onFail once at the start of each run of failures (not on every season). */
+export function createAutosaver(store: SaveStore, onFail: () => void): (s: GameState) => boolean {
+  let failing = false;
+  return (s) => {
+    const ok = store.save(s);
+    if (!ok && !failing) onFail();
+    failing = !ok;
+    return ok;
+  };
+}

@@ -62,6 +62,14 @@ try {
   check(reloaded >= saved, `la partie se recharge (pas ${saved} → ${reloaded})`);
   check(await mt(() => window.__mt.state().buildings.filter((b) => b.type === 'hut').length) === 3, 'la cabane est toujours là après rechargement');
   console.log(`info: ${Math.round(await mt(() => window.__mt.fps()))} images/s (indicatif, navigateur sans fenêtre)`);
+
+  // new game really starts over (the old hamlet must not be saved again while leaving)
+  await page.click('[data-panel=menu]');
+  await page.click('[data-action=new]');
+  await Promise.all([page.waitForNavigation(), page.click('.modal .btn.danger')]);
+  await page.waitForFunction(() => window.__mt);
+  const fresh = await mt(() => ({ huts: window.__mt.state().buildings.filter((b) => b.type === 'hut').length, tick: window.__mt.state().tick }));
+  check(fresh.huts === 2 && fresh.tick < 60, `« Nouvelle partie » repart de zéro (${fresh.huts} cabanes, pas ${fresh.tick})`);
   check(errors.length === 0, `aucune erreur dans la console${errors.length ? ' : ' + errors.join(' | ') : ''}`);
   await context.close();
 
@@ -72,7 +80,7 @@ try {
   await p2.waitForFunction(() => window.__mt);
   await p2.waitForTimeout(800);
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : pas de défilement horizontal');
-  const small = await p2.evaluate(() => [...document.querySelectorAll('#ui button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 36).length);
+  const small = await p2.evaluate(() => [...document.querySelectorAll('#ui button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
   check(small === 0, `mobile : boutons assez grands (${small} trop petits)`);
   await p2.screenshot({ path: `${outDir}/check-phone.png` });
   await p2.click('[data-panel=jobs]');

@@ -8,6 +8,12 @@ import { tileToScreen } from './iso';
 import { depthOf } from './objects';
 import { sprite, type Textures } from './textures';
 
+/** Changing zIndex re-sorts the whole object layer: only do it when the rounded depth changes. */
+function setDepth(s: Sprite, x: number, y: number) {
+  const z = Math.round(depthOf(x, y) * 4) / 4 + 0.01;
+  if (s.zIndex !== z) s.zIndex = z;
+}
+
 interface Wanderer { x: number; y: number; tx: number; ty: number; wait: number }
 interface Walker extends Wanderer {
   id: number; s: Sprite; texKey: string; path: Point[] | null; pathKey: string;
@@ -124,7 +130,7 @@ export class Walkers {
       }
       const sp = tileToScreen(pos.x, pos.y);
       w.s.position.set(sp.x, sp.y);
-      w.s.zIndex = depthOf(pos.x, pos.y) + 0.01;
+      setDepth(w.s, pos.x, pos.y);
     }
     const c = council ? centerOf(council) : { x: 0, y: 0 };
     for (const ch of this.chickens) {
@@ -133,7 +139,7 @@ export class Walkers {
       stepWander(ch, { x: c.x + 1.8, y: c.y + 1.8 }, 2.2, dtS * 0.6, this.rnd);
       const sp = tileToScreen(ch.x, ch.y);
       ch.s.position.set(sp.x, sp.y);
-      ch.s.zIndex = depthOf(ch.x, ch.y) + 0.01;
+      setDepth(ch.s, ch.x, ch.y);
       ch.s.scale.x = ch.tx < ch.x ? -1 : 1;
     }
   }

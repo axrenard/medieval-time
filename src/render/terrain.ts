@@ -12,7 +12,8 @@ const overlaps = (a: ViewRect, b: ViewRect) => a.l < b.r && a.r > b.l && a.t < b
 
 /** Ground tiles in 16x16 chunks (hidden when off screen) plus the hamlet border. */
 export class TerrainLayer {
-  readonly container = new Container();
+  // Own render group: walkers re-sorting the object layer must not rebuild the ground batches.
+  readonly container = new Container({ isRenderGroup: true });
   readonly border = new Graphics();
   private chunks: { c: Container; bounds: ViewRect }[] = [];
   private tiles: { s: Sprite; i: number; v: number }[] = [];

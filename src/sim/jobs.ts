@@ -6,6 +6,8 @@ import type { Building, GameState, Job, Villager } from './types';
 
 export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier'];
 export const ADULT_AGE = 14;
+/** When adults run short, food and firewood keep their hands first; builders give theirs up first. */
+const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'quarrier', 'builder'];
 
 const workplaces = (s: GameState, job: Job) => s.buildings.filter((b) => b.built && BUILDINGS[b.type].job === job);
 
@@ -34,10 +36,10 @@ const clear = (v: Villager) => { v.job = null; v.work = null; v.workDist = 0; };
 export function assignWorkers(s: GameState, occ: Int32Array): void {
   const adults = new Set(workforce(s));
   const byId = new Map(s.buildings.map((b) => [b.id, b]));
-  // Re-clamp targets (deaths, demolitions), in JOBS order of priority.
+  // Re-clamp targets (deaths, demolitions), producers first.
   const wanted = { ...s.jobTargets };
   for (const job of JOBS) s.jobTargets[job] = 0;
-  for (const job of JOBS) setJobTarget(s, job, wanted[job]);
+  for (const job of KEEP_ORDER) setJobTarget(s, job, wanted[job]);
 
   for (const v of s.villagers) {
     if (!v.job) continue;

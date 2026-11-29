@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createStore, deserialize, SAVE_KEY, SaveError, serialize } from '../../src/sim/save';
+import { createAutosaver, createStore, deserialize, probeStorage, SAVE_KEY, SaveError, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
 
 function fakeStorage(init: Record<string, string> = {}, failWrites = false): Storage {
@@ -40,5 +40,36 @@ describe('save', () => {
   });
   it('returns false when the storage is full', () => {
     expect(createStore(fakeStorage({}, true)).save(newGame(1))).toBe(false);
+  });
+});
+
+describe('probeStorage', () => {
+  it('rejects a storage that can be read but not written', () => {
+    expect(probeStorage(() => fakeStorage({}, true))).toBeNull();
+  });
+  it('rejects a storage whose access throws', () => {
+    expect(probeStorage(() => { throw new Error('SecurityError'); })).toBeNull();
+  });
+  it('accepts a working storage and leaves nothing behind', () => {
+    const st = fakeStorage();
+    expect(probeStorage(() => st)).toBe(st);
+    expect(st.length).toBe(0);
+  });
+});
+
+describe('createAutosaver', () => {
+  it('warns once per run of failures', () => {
+    let warned = 0;
+    let fail = true;
+    const store = { available: true, load: () => null, clear: () => {}, save: () => !fail };
+    const autosave = createAutosaver(store, () => warned++);
+    autosave(newGame(1));
+    autosave(newGame(1));
+    expect(warned).toBe(1);
+    fail = false;
+    autosave(newGame(1));
+    fail = true;
+    autosave(newGame(1));
+    expect(warned).toBe(2);
   });
 });

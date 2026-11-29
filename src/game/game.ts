@@ -7,7 +7,7 @@ import { findSpot, placeBuilding } from '../sim/build';
 import { dayFraction } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { assignWorkers, setJobTarget } from '../sim/jobs';
-import { createStore } from '../sim/save';
+import { createAutosaver, createStore, probeStorage } from '../sim/save';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
 import type { BuildingType, GameState, Weather } from '../sim/types';
@@ -15,16 +15,6 @@ import { mountUi, type Ui } from '../ui';
 import { advance, type Speed } from './clock';
 
 const UI_EVERY_MS = 150;
-
-function openStorage(): Storage | null {
-  try {
-    const s = window.localStorage;
-    s.getItem('medieval-time/probe'); // may throw (blocked site data)
-    return s;
-  } catch {
-    return null;
-  }
-}
 
 /** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo (a fresh game, never the saved one). */
 function debugGame(params: URLSearchParams): GameState {
@@ -45,10 +35,10 @@ function debugGame(params: URLSearchParams): GameState {
 export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Promise<void> {
   const params = new URLSearchParams(location.search);
   // Debug games (?seed=) never touch the real save.
-  const store = createStore(params.has('seed') ? null : openStorage());
+  const store = createStore(params.has('seed') ? null : probeStorage(() => window.localStorage));
   const loaded = params.has('seed') ? null : store.load();
   const state: GameState = params.has('seed') ? debugGame(params) : loaded && loaded !== 'corrupt' ? loaded : newGame(Math.floor(Math.random() * 2 ** 31));
-  if (loaded === 'corrupt') store.save(state); // keeps a backup copy of the unreadable save
+  const corruptKept = loaded === 'corrupt' && store.save(state); // saving keeps a backup copy of the unreadable save
 
   const app = new Application();
   await app.init({ resizeTo: window, background: C.background, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio, 2) });
@@ -56,6 +46,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
 
   let speed: Speed = 1;
   let acc = 0;
+  let leaving = false;
   let sinceUi = UI_EVERY_MS;
   const view: GameView = createView(app, state);
   if (params.has('zoom')) view.camera.setZoom(Number(params.get('zoom')));
@@ -65,12 +56,18 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     setSpeed: (s) => { speed = s; ui.update(state); },
     getSpeed: () => speed,
     saveNow: () => store.save(state),
-    newGame: () => { store.clear(); location.href = location.pathname; },
+    newGame: () => {
+      leaving = true; // the reload fires visibilitychange: the old hamlet must not be saved again
+      store.clear();
+      location.replace(location.pathname + location.search);
+    },
     onStateChanged: () => { view.sync(state); ui.update(state); },
     storageAvailable: store.available,
   }, view);
   view.camera.onTap((tile, world) => ui.handleTap(tile, world));
-  if (loaded === 'corrupt') ui.toast(t('ui.corruptSave'));
+  if (loaded === 'corrupt') ui.toast(t(corruptKept ? 'ui.corruptSave' : 'ui.autosaveFailed'));
+  const autosaver = createAutosaver(store, () => ui.toast(t('ui.autosaveFailed')));
+  const autosave = () => { if (store.available) autosaver(state); };
 
   app.ticker.add((tk) => {
     const r = advance(acc, tk.deltaMS, speed);
@@ -79,7 +76,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     for (let i = 0; i < r.ticks; i++) {
       const res = step(state);
       if (res.newDay) changed = true;
-      if (res.newSeason) store.save(state);
+      if (res.newSeason) autosave();
     }
     if (changed) view.sync(state);
     view.update(state, { dtMs: tk.deltaMS, dayFraction: dayFraction(state.tick + acc) });
@@ -90,7 +87,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   // Hidden tab: save, pause, stop drawing (phones kill background tabs without warning).
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      store.save(state);
+      if (!leaving) autosave();
       speed = 0;
       app.ticker.stop();
     } else {

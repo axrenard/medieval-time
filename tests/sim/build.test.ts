@@ -115,6 +115,14 @@ describe('demolish', () => {
     expect(s.buildings.includes(hut)).toBe(false);
     expect(rectOf(hut)).toEqual({ x: hut.x, y: hut.y, w: 2, h: 2 });
   });
+  it('gives everything back when a site is abandoned before it is finished', () => {
+    const s = newGame(1);
+    const p = findSpot(s, 'hut')!;
+    const b = placeBuilding(s, 'hut', p.x, p.y)!;
+    expect(s.res.wood).toBe(60);
+    expect(demolish(s, b.id)).toBe(true);
+    expect(s.res.wood).toBe(80);
+  });
   it('never demolishes the council', () => {
     const s = newGame(1);
     expect(demolish(s, council(s).id)).toBe(false);
