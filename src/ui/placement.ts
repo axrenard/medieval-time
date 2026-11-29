@@ -4,6 +4,7 @@ import { t } from '../i18n/t';
 import { tileToScreen } from '../render/iso';
 import type { GameView } from '../render/view';
 import { canPlace, placeBuilding } from '../sim/build';
+import { occupancy } from '../sim/grid';
 import { dayOf, seasonOf } from '../sim/calendar';
 import type { BuildingType, GameState, Point } from '../sim/types';
 import { costText } from './buildMenu';
@@ -15,6 +16,8 @@ const OK_TINT = 0x9dff9d, BAD_TINT = 0xff8080;
 /** Building placement with a green/red ghost. Mouse: hover then click. Touch: tap to move the ghost, tap again to build. */
 export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView) {
   let type: BuildingType | null = null;
+  let cachedOcc: Int32Array | null = null;
+  const occ = () => (cachedOcc ??= occupancy(ctx.getState()));
   let at: Point | null = null;
   const ghost = new Sprite();
   ghost.alpha = 0.75;
@@ -43,12 +46,13 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     const p = tileToScreen(at.x, at.y);
     ghost.position.set(p.x, p.y);
     ghost.visible = true;
-    const check = canPlace(s, type, at.x, at.y);
+    const check = canPlace(s, type, at.x, at.y, occ());
     ghost.tint = check.ok ? OK_TINT : BAD_TINT;
     setText(reason, check.ok ? t('ui.place.touch') : t(`place.reason.${check.reason}`));
   }
 
   function start(tp: BuildingType) {
+    cachedOcc = null;
     type = tp;
     at = null;
     ctx.panel.close();
@@ -65,6 +69,7 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
   }
 
   view.camera.onHover((tile) => { if (type && tile) moveGhost(tile); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && type) cancel(); });
 
   return {
     start,
@@ -84,7 +89,7 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
       return true;
     },
     update(s: GameState) {
-      if (type && at && ghost.visible) ghost.tint = canPlace(s, type, at.x, at.y).ok ? OK_TINT : BAD_TINT;
+      if (type && at && ghost.visible) ghost.tint = canPlace(s, type, at.x, at.y, occ()).ok ? OK_TINT : BAD_TINT;
     },
   };
 }

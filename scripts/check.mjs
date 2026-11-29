@@ -38,6 +38,19 @@ try {
   await page.click('[data-action=skip-tutorial]');
   check(await page.locator('.tutorial').isHidden(), '« Passer le tutoriel » masque la carte');
 
+  // Escape leaves a placement
+  await page.click('[data-panel=build]');
+  await page.click('[data-building=hut]');
+  await page.keyboard.press('Escape');
+  check(await page.locator('.placing').isHidden(), 'Échap annule la pose d’un bâtiment');
+
+  // the manual save really writes the game (read before any reload)
+  await page.click('[data-panel=menu]');
+  await page.click('[data-action=save]');
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('medieval-time/save') ?? 'null'));
+  check(stored?.hamletName === 'Testville' && Math.abs(stored.tick - (await st('s.tick'))) <= 3, 'le bouton Sauvegarder enregistre la partie dans le navigateur');
+  await page.click('[data-panel=menu]');
+
   // build a hut through the interface
   const wood = await st('s.res.wood');
   await page.click('[data-panel=build]');

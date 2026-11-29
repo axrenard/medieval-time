@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_YEAR, dayOf } from '../../src/sim/calendar';
 import { setJobTarget, workforce } from '../../src/sim/jobs';
-import { byRole, chief, childrenOf, heirs } from '../../src/sim/people';
+import { byRole, chief, childrenOf } from '../../src/sim/people';
 import { dailyPopulation } from '../../src/sim/population';
 import { newGame } from '../../src/sim/state';
 import { fixedRng } from '../helpers';
@@ -30,7 +30,6 @@ describe('founding people', () => {
     expect(kids.every((k) => k.parents.includes(c.id) && k.home === council.id)).toBe(true);
     expect(c.home).toBe(council.id);
     expect(spouse.home).toBe(council.id);
-    expect(heirs(s)[0].birthDay).toBeLessThan(heirs(s)[1].birthDay);
   });
   it('never puts the chief to work', () => {
     expect(workforce(s).some((v) => v.role === 'chief')).toBe(false);

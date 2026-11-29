@@ -2,6 +2,7 @@ import type { ChoiceDef, Effect, EventDef } from '../content/eventTypes';
 import { EVENTS } from '../content/events';
 import { t } from '../i18n/t';
 import { choiceAllowed, choicesOf, textParams } from '../sim/events';
+import { successionCandidates } from '../sim/succession';
 import type { GameState, PendingEvent, Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
@@ -26,8 +27,8 @@ function choiceLabel(s: GameState, def: EventDef, ev: PendingEvent, c: ChoiceDef
     const [kind, id] = c.id.split(':');
     const v = s.villagers.find((x) => x.id === Number(id));
     if (kind === 'regency') return t('event.succession.choice.regency', { name: v?.name ?? '' });
-    const heir = s.villagers.some((x) => x.id === Number(id) && s.lateChief !== null && x.parents.includes(s.lateChief));
-    return t('event.succession.choice.cand', { name: v?.name ?? '', kind: t(`event.succession.kind.${heir ? 'heir' : 'notable'}`) });
+    const cand = successionCandidates(s).find((c) => c.id === Number(id));
+    return t('event.succession.choice.cand', { name: v?.name ?? '', kind: t(`event.succession.kind.${cand?.kind ?? 'adult'}`) });
   }
   return t(`event.${def.id}.choice.${c.id}`, textParams(s, ev));
 }

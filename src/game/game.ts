@@ -76,7 +76,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     getState: () => state,
     setSpeed: (s) => { speed = s; ui.update(state); },
     getSpeed: () => speed,
-    saveNow: () => store.save(state),
+    saveNow: () => !state.ended && store.save(state),
     newGame: () => {
       leaving = true; // the reload fires visibilitychange: the old hamlet must not be saved again
       store.clear();

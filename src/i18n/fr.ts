@@ -313,5 +313,6 @@ export const fr: Record<string, string> = {
   'dip.reason.nobody': 'Personne de libre à marier.',
   'dip.reason.notVassal': 'Le hameau est libre.',
   'dip.reason.raidLost': 'Le raid a échoué : un des nôtres n’est pas revenu.',
+  'ui.fatal': 'Ce navigateur ne peut pas afficher le jeu (WebGL indisponible). Essayez avec un navigateur récent : Firefox, Chrome, Edge ou Safari.',
   'ui.menu.about': 'Medieval Time — version 0. La partie se sauvegarde à chaque saison.',
 };

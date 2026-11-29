@@ -63,6 +63,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('diplomacy', '🤝', t('ui.diplomacy'), diplomacy.open),
     btn('chronicle', '📜', t('ui.chronicle'), chronicle.open),
     btn('menu', '☰', t('ui.menu'), menu.open)));
+  root.classList.toggle('has-banner', !base.storageAvailable);
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
 
   return {

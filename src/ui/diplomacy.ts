@@ -1,5 +1,5 @@
 import { t } from '../i18n/t';
-import { dayOf } from '../sim/calendar';
+import { dayOf, seasonOf } from '../sim/calendar';
 import {
   ally, askHelp, buyFreedom, claimLand, FREEDOM_PRICE, gift, marry, ourStrength, price, raid, relationLabel, taxAmount, trade,
   type ActionResult,
@@ -78,7 +78,7 @@ export function mountDiplomacy(ctx: UiContext) {
   }
 
   const sig = (s: GameState) => JSON.stringify([s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength]),
-    Math.floor(ourStrength(s)), s.villagers.length, dayOf(s.tick) % 32 === 0, goods]);
+    Math.floor(ourStrength(s)), s.villagers.length, seasonOf(dayOf(s.tick)), goods]);
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('diplomacy', t('ui.diplomacy'), body); },

@@ -1,13 +1,14 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
 import { demolish } from '../sim/build';
-import { rebuild } from '../sim/ruins';
 import { ageYears, dayOf } from '../sim/calendar';
-import { ADULT_AGE } from '../sim/jobs';
+import { occupancy } from '../sim/grid';
+import { ADULT_AGE, assignWorkers } from '../sim/jobs';
 import { chief, isFamily } from '../sim/people';
+import { rebuild } from '../sim/ruins';
 import type { GameState, Villager } from '../sim/types';
 import type { UiContext } from './context';
-import { h } from './dom';
+import { h, setText } from './dom';
 import { moodWord } from './hud';
 
 const jobLabel = (v: Villager, s: GameState) =>
@@ -18,23 +19,37 @@ function dl(rows: [string, string][]) {
   return h('dl', {}, ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
 }
 
-/** Villager list, villager cards and building cards. Cards are redrawn only when their content changes. */
+/**
+ * A view: its signature (cheap), its title, and its body (built only when the signature changes).
+ * `live` is a line updated in place (a site's progress) without redrawing the buttons under the pointer.
+ */
+type View = { sig: string; title: string; body: () => HTMLElement; live?: string };
+
+/** Villager list, villager cards and building cards. */
 export function mountVillagers(ctx: UiContext) {
   let signature = '';
-  let render: (() => { sig: string; body: HTMLElement; title: string }) | null = null;
+  let render: (() => View) | null = null;
 
-  const show = (id: string, r: NonNullable<typeof render>) => {
+  const show = (id: string, r: () => View) => {
     render = r;
     const out = r();
     signature = out.sig;
-    ctx.panel.open(id, out.title, out.body);
+    ctx.panel.open(id, out.title, out.body());
+  };
+
+  /** After a demolition: homes and trades are settled at once, not on the next day. */
+  const afterDemolish = () => {
+    const s = ctx.getState();
+    assignWorkers(s, occupancy(s));
+    ctx.onStateChanged();
+    ctx.panel.close();
   };
 
   function villagerCard(id: number) {
-    return () => {
+    return (): View => {
       const s = ctx.getState();
       const v = s.villagers.find((x) => x.id === id);
-      if (!v) return { sig: 'gone', title: t('ui.villagers'), body: h('p', {}, t('ui.none')) };
+      if (!v) return { sig: 'gone', title: t('ui.villagers'), body: () => h('p', {}, t('ui.none')) };
       const home = s.buildings.find((b) => b.id === v.home);
       const rows: [string, string][] = [
         ...(v.role ? [[t('ui.villager.role'), t(`role.${v.role}`)] as [string, string]] : []),
@@ -45,68 +60,76 @@ export function mountVillagers(ctx: UiContext) {
         [t('ui.villager.health'), v.sick ? t('ui.villager.sick') : t('ui.villager.healthy')],
         [t('ui.villager.home'), home ? t(`building.${home.type}.name`) : t('ui.villager.homeless')],
       ];
-      return { sig: JSON.stringify(rows), title: `${v.sex === 'f' ? '♀' : '♂'} ${v.name}`, body: h('div', { class: 'card' }, dl(rows)) };
+      return { sig: JSON.stringify(rows), title: `${v.sex === 'f' ? '♀' : '♂'} ${v.name}`, body: () => h('div', { class: 'card' }, dl(rows)) };
     };
   }
 
   function buildingCard(id: number) {
-    return () => {
+    return (): View => {
       const s = ctx.getState();
       const b = s.buildings.find((x) => x.id === id);
-      if (!b) return { sig: 'gone', title: '', body: h('p', {}, '') };
+      if (!b) return { sig: 'gone', title: '', body: () => h('p', {}, '') };
       const def = BUILDINGS[b.type];
       const names = (list: Villager[]) => list.map((v) => v.name).join(', ') || t('ui.none');
-      const rows: [string, string][] = [
-        [t('ui.building.state'), b.ruined ? t('ui.building.ruined') : b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / def.workDays) * 100) })],
-      ];
+      const site = !b.ruined && !b.built;
+      const state = b.ruined ? t('ui.building.ruined') : b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / def.workDays) * 100) });
+      const rows: [string, string][] = [[t('ui.building.state'), state]];
       if (def.job) rows.push([t('ui.building.workers'), `${names(s.villagers.filter((v) => v.work === b.id))} (${s.villagers.filter((v) => v.work === b.id).length}/${def.slots})`]);
       if (def.housing) rows.push([t('ui.building.residents'), names(s.villagers.filter((v) => v.home === b.id))]);
-      const body = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), dl(rows));
-      if (b.ruined) {
-        body.append(h('div', { class: 'actions' },
-          h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
-          h('button', {
+      // the progress of a site changes all the time: it is not part of the signature, it is updated in place
+      const sig = JSON.stringify([site ? 'site' : state, ...rows.slice(1)]);
+      const body = () => {
+        const list = dl(rows);
+        list.querySelector('dd')?.setAttribute('data-live', '');
+        const card = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), list);
+        if (b.ruined) {
+          card.append(h('div', { class: 'actions' },
+            h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
+            h('button', {
+              class: 'btn danger',
+              onclick: async () => {
+                if (!(await ctx.confirm(t('ui.building.clearConfirm'), t('ui.building.clear'), true))) return;
+                demolish(ctx.getState(), b.id);
+                afterDemolish();
+              },
+            }, t('ui.building.clear'))));
+        } else if (b.type !== 'council' && !def.mark) {
+          card.append(h('div', { class: 'actions' }, h('button', {
             class: 'btn danger',
             onclick: async () => {
-              if (!(await ctx.confirm(t('ui.building.clearConfirm'), t('ui.building.clear'), true))) return;
+              const name = t(`building.${b.type}.name`);
+              const [msg, ok] = b.built ? ['ui.building.demolishConfirm', 'ui.building.demolish'] : ['ui.building.cancelConfirm', 'ui.building.cancel'];
+              if (!(await ctx.confirm(t(msg, { building: name }), t(ok), true))) return;
               demolish(ctx.getState(), b.id);
-              ctx.onStateChanged();
-              ctx.panel.close();
+              afterDemolish();
             },
-          }, t('ui.building.clear'))));
-      } else if (b.type !== 'council' && !def.mark) {
-        body.append(h('div', { class: 'actions' }, h('button', {
-          class: 'btn danger',
-          onclick: async () => {
-            const name = t(`building.${b.type}.name`);
-            const [msg, ok] = b.built ? ['ui.building.demolishConfirm', 'ui.building.demolish'] : ['ui.building.cancelConfirm', 'ui.building.cancel'];
-            if (!(await ctx.confirm(t(msg, { building: name }), t(ok), true))) return;
-            demolish(ctx.getState(), b.id);
-            ctx.onStateChanged();
-            ctx.panel.close();
-          },
-        }, t(b.built ? 'ui.building.demolish' : 'ui.building.cancel'))));
-      }
-      return { sig: JSON.stringify(rows), title: t(`building.${b.type}.name`), body };
+          }, t(b.built ? 'ui.building.demolish' : 'ui.building.cancel'))));
+        }
+        return card;
+      };
+      return { sig, title: t(`building.${b.type}.name`), body, live: state };
     };
   }
 
   let familyOnly = false;
-  function listView() {
+  function listView(): View {
     const s = ctx.getState();
     const day = dayOf(s.tick);
     const sorted = [...s.villagers].filter((v) => !familyOnly || isFamily(s, v)).sort((a, b) => a.birthDay - b.birthDay);
-    const rows = sorted.map((v) => h('li', {}, h('button', { class: 'item', onclick: () => show(`villager:${v.id}`, villagerCard(v.id)) },
-      h('span', { class: 'name' }, v.role && v.role !== 'chief' ? `${v.name}, ${t(`role.${v.role}`)}` : v.name),
-      h('span', { class: 'cost' }, t('ui.villager.years', { n: ageYears(v.birthDay, day) })),
-      h('span', { class: 'sub' }, `${jobLabel(v, s)} · ${moodWord(v.happiness)}${v.sick ? ' · ' + t('ui.villager.sick') : ''}`))));
-    const sig = familyOnly + sorted.map((v) => `${v.id}:${v.job}:${v.role}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
     const head = chief(s);
-    const top = h('div', { class: 'actions' },
-      h('p', { class: 'note' }, head ? t('ui.chief', { name: head.name, age: ageYears(head.birthDay, day) }) : ''),
-      h('button', { class: 'btn ghost', 'data-action': 'family', onclick: () => { familyOnly = !familyOnly; show('villagers', listView); } },
-        familyOnly ? t('ui.everyone') : t('ui.family')));
-    return { sig, title: familyOnly ? t('ui.family') : t('ui.villagers'), body: h('div', {}, top, h('ul', { class: 'list' }, ...rows)) };
+    const sig = `${familyOnly}|${head?.id}|` + sorted.map((v) => `${v.id}:${v.job}:${v.role}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
+    const body = () => {
+      const rows = sorted.map((v) => h('li', {}, h('button', { class: 'item', onclick: () => show(`villager:${v.id}`, villagerCard(v.id)) },
+        h('span', { class: 'name' }, v.role && v.role !== 'chief' ? `${v.name}, ${t(`role.${v.role}`)}` : v.name),
+        h('span', { class: 'cost' }, t('ui.villager.years', { n: ageYears(v.birthDay, day) })),
+        h('span', { class: 'sub' }, `${jobLabel(v, s)} · ${moodWord(v.happiness)}${v.sick ? ' · ' + t('ui.villager.sick') : ''}`))));
+      const top = h('div', { class: 'actions' },
+        h('p', { class: 'note' }, head ? t('ui.chief', { name: head.name, age: ageYears(head.birthDay, day) }) : t('ui.chief.none')),
+        h('button', { class: 'btn ghost', 'data-action': 'family', onclick: () => { familyOnly = !familyOnly; show('villagers', listView); } },
+          familyOnly ? t('ui.everyone') : t('ui.family')));
+      return h('div', {}, top, h('ul', { class: 'list' }, ...rows));
+    };
+    return { sig, title: familyOnly ? t('ui.family') : t('ui.villagers'), body };
   }
 
   return {
@@ -117,9 +140,13 @@ export function mountVillagers(ctx: UiContext) {
       const cur = ctx.panel.current();
       if (!render || !cur || !(cur === 'villagers' || cur.startsWith('villager:') || cur.startsWith('building:'))) return;
       const out = render();
-      if (out.sig === signature) return;
+      if (out.sig === signature) {
+        const live = out.live !== undefined ? document.querySelector('.panel [data-live]') : null;
+        if (live) setText(live as HTMLElement, out.live!);
+        return;
+      }
       signature = out.sig;
-      ctx.panel.open(cur, out.title, out.body);
+      ctx.panel.open(cur, out.title, out.body());
     },
   };
 }

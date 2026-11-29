@@ -31,7 +31,9 @@ export function createPanel(root: HTMLElement): PanelApi {
 
 export function confirmDialog(root: HTMLElement, message: string, okLabel: string, danger = false): Promise<boolean> {
   return new Promise((resolve) => {
-    const done = (v: boolean) => { modal.remove(); resolve(v); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') done(false); };
+    const done = (v: boolean) => { window.removeEventListener('keydown', onKey); modal.remove(); resolve(v); };
+    window.addEventListener('keydown', onKey);
     const ok = h('button', { class: danger ? 'btn danger' : 'btn', onclick: () => done(true) }, okLabel);
     const modal = h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true' },
       h('div', { class: 'frame' }, h('p', {}, message),
