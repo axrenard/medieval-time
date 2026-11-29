@@ -131,3 +131,14 @@ describe('education', () => {
     expect(home.traits).toContain('courtly');
   });
 });
+
+describe('succession result text', () => {
+  it('names the new chief in the result', () => {
+    const s = newGame(1);
+    const carpenter = byRole(s, 'carpenter')!;
+    killVillager(s, chief(s)!, 'age');
+    trigger(s, 'succession');
+    resolve(s, fixedRng([0.5]), EVENTS, `cand:${carpenter.id}`);
+    expect(s.events.pending?.params?.chief).toBe('Mahaut');
+  });
+});

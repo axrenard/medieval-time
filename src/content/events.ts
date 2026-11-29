@@ -1,6 +1,6 @@
 import type { EventDef } from './eventTypes';
 
-/** Events the game itself opens: succession, regency, revolt, education. */
+/** Events the game itself opens: succession, regency, revolt, education, returns. */
 const FORCED: EventDef[] = [
   { id: 'succession', when: [], weight: 0, forced: true, dynamic: 'succession', choices: [] },
   {
@@ -41,7 +41,178 @@ const FORCED: EventDef[] = [
     id: 'page_return', when: [], weight: 0, forced: true,
     choices: [{ id: 'welcome', effects: [{ comeBack: 'subject' }, { educate: 'courtly' }], chronicle: true }],
   },
+  {
+    id: 'fever_family_join', when: [], weight: 0, forced: true,
+    choices: [{ id: 'welcome', effects: [{ arrive: 3 }], chronicle: true }],
+  },
+];
+
+/** The four notables' threads. */
+const NOTABLES: EventDef[] = [
+  {
+    id: 'elder_remedy', when: [{ alive: 'elder' }, { sickAny: true }], weight: 4, cooldown: 24,
+    choices: [
+      { id: 'gather', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { cure: 3 }] },
+      { id: 'pray', effects: [{ mood: 2 }, { chance: 0.3, then: [{ cure: 1 }] }] },
+    ],
+  },
+  {
+    id: 'elder_apprentice', when: [{ alive: 'elder' }, { minDay: 20 }, { flag: 'healer', is: false }], weight: 2, once: true,
+    choices: [
+      { id: 'teach', effects: [{ flag: 'healer', set: true }, { moodOf: 'elder', add: 10 }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'elder', add: -10 }] },
+    ],
+  },
+  {
+    id: 'ambitious_challenge', when: [{ alive: 'ambitious' }, { minDay: 10 }], weight: 3, cooldown: 48,
+    choices: [
+      { id: 'rebuke', effects: [{ mood: -3 }, { moodOf: 'ambitious', add: -20 }] },
+      { id: 'listen', effects: [{ moodOf: 'ambitious', add: 10 }] },
+      { id: 'works', effects: [{ buff: 'fastBuild', days: 32 }, { moodOf: 'ambitious', add: 15 }] },
+      {
+        id: 'duel', requires: [{ chiefTrait: 'hothead' }],
+        effects: [{ chance: 0.6, then: [{ moodOf: 'ambitious', add: -10 }, { mood: 5 }], otherwise: [{ mood: -8 }, { moodOf: 'ambitious', add: 10 }] }],
+      },
+    ],
+  },
+  {
+    id: 'ambitious_wedding', when: [{ alive: 'ambitious' }, { minDay: 30 }, { flag: 'aldric_wed', is: false }], weight: 2, once: true,
+    choices: [
+      { id: 'bless', effects: [{ mood: 5 }, { moodOf: 'ambitious', add: 15 }, { flag: 'aldric_wed', set: true }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'ambitious', add: -25 }], chronicle: true },
+    ],
+  },
+  {
+    id: 'carpenter_offer', when: [{ alive: 'carpenter' }, { minDay: 8 }], weight: 3, cooldown: 64,
+    choices: [
+      { id: 'accept', requires: [{ res: 'wood', gte: 20 }], effects: [{ res: 'wood', add: -20 }, { buff: 'fastBuild', days: 64 }] },
+      { id: 'decline', effects: [{ moodOf: 'carpenter', add: -5 }] },
+    ],
+  },
+  {
+    id: 'carpenter_cross', when: [{ alive: 'carpenter' }, { alive: 'friar' }, { site: 'chapel' }], weight: 5, once: true,
+    choices: [
+      { id: 'mediate', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { flag: 'reconciled', set: true }, { moodOf: 'carpenter', add: 5 }, { moodOf: 'friar', add: 5 }], chronicle: true },
+      { id: 'friar', effects: [{ moodOf: 'carpenter', add: -20 }] },
+      { id: 'carpenter', effects: [{ moodOf: 'friar', add: -20 }] },
+    ],
+  },
+  {
+    id: 'carpenter_injury', when: [{ alive: 'carpenter' }, { minDay: 20 }], weight: 2, cooldown: 96,
+    choices: [
+      { id: 'rest', effects: [{ sickenRole: 'carpenter' }] },
+      { id: 'continue', effects: [{ chance: 0.25, then: [{ kill: 'carpenter' }] }] },
+    ],
+  },
+  {
+    id: 'friar_tithe', when: [{ alive: 'friar' }, { minDay: 6 }], weight: 3, cooldown: 64,
+    choices: [
+      { id: 'food', requires: [{ res: 'food', gte: 15 }], effects: [{ res: 'food', add: -15 }, { mood: 3 }, { moodOf: 'friar', add: 10 }] },
+      { id: 'gold', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { moodOf: 'friar', add: 8 }] },
+      { id: 'nothing', effects: [{ moodOf: 'friar', add: -15 }] },
+      { id: 'own', requires: [{ chiefTrait: 'generous' }, { res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { mood: 8 }, { moodOf: 'friar', add: 15 }] },
+    ],
+  },
+  {
+    id: 'friar_school', when: [{ alive: 'friar' }, { built: 'chapel' }], weight: 3, once: true,
+    choices: [
+      { id: 'accept', effects: [{ flag: 'school', set: true }, { mood: 3 }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'friar', add: -10 }] },
+    ],
+  },
+  {
+    id: 'friar_strange_words', when: [{ alive: 'friar' }, { pop: { gte: 10 } }], weight: 2, once: true, subject: 'randomAdult',
+    choices: [
+      { id: 'protect', effects: [{ moodOf: 'friar', add: -15 }, { mood: 3 }], chronicle: true },
+      { id: 'deliver', effects: [{ leave: 'subject' }, { mood: -5 }, { flag: 'harsh', set: true }], chronicle: true },
+    ],
+  },
+];
+
+/** Life in the hamlet, the seasons, and the two grave choices. */
+const VILLAGE: EventDef[] = [
+  {
+    id: 'wolves', when: [{ season: [3] }], weight: 3, cooldown: 96,
+    choices: [
+      { id: 'hunt', effects: [{ chance: 0.2, then: [{ kill: 'random' }], otherwise: [{ mood: 4 }] }] },
+      { id: 'palisade', requires: [{ res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }] },
+      { id: 'ignore', effects: [{ res: 'food', add: -20 }] },
+    ],
+  },
+  {
+    id: 'harvest_feast', when: [{ season: [2] }, { res: 'food', gte: 50 }], weight: 4, cooldown: 96,
+    choices: [
+      { id: 'feast', effects: [{ res: 'food', add: -30 }, { mood: 12 }], chronicle: true },
+      { id: 'keep', effects: [{ mood: -2 }] },
+    ],
+  },
+  {
+    id: 'lost_child', when: [], weight: 2, cooldown: 128, subject: 'randomChild',
+    choices: [
+      { id: 'search', effects: [{ res: 'food', add: -10 }] },
+      { id: 'pray', effects: [{ chance: 0.5, then: [], otherwise: [{ kill: 'subject' }] }] },
+    ],
+  },
+  {
+    id: 'storm_roof', when: [{ season: [0, 2] }], weight: 2, cooldown: 96,
+    choices: [
+      { id: 'repair', requires: [{ res: 'wood', gte: 15 }], effects: [{ res: 'wood', add: -15 }] },
+      { id: 'leave', effects: [{ mood: -8 }] },
+    ],
+  },
+  {
+    id: 'refugees', when: [{ season: [0] }, { minDay: 30 }], weight: 3, cooldown: 128,
+    choices: [
+      { id: 'accept', effects: [{ arrive: 3 }, { res: 'food', add: -10 }], chronicle: true },
+      { id: 'refuse', effects: [{ mood: -4 }, { moodOf: 'friar', add: -10 }] },
+    ],
+  },
+  {
+    id: 'merchant', when: [], weight: 3, cooldown: 48,
+    choices: [
+      { id: 'sell', requires: [{ res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 12 }] },
+      { id: 'tools', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { buff: 'tools', days: 32 }] },
+      { id: 'away', effects: [] },
+    ],
+  },
+  {
+    id: 'quarrel', when: [{ pop: { gte: 10 } }], weight: 2, cooldown: 96,
+    choices: [
+      { id: 'eldest', effects: [{ mood: -2 }] },
+      { id: 'lots', effects: [{ chance: 0.5, then: [{ mood: 1 }], otherwise: [{ mood: -3 }] }] },
+      { id: 'build', effects: [{ flag: 'promised_hut', set: true }] },
+    ],
+  },
+  {
+    id: 'chief_illness', when: [{ minDay: 40 }], weight: 1, cooldown: 160,
+    choices: [
+      { id: 'rest', effects: [{ buff: 'chiefRest', days: 8 }] },
+      { id: 'continue', effects: [{ chance: 0.2, then: [{ kill: 'chief' }] }] },
+    ],
+  },
+  {
+    id: 'thief', when: [{ minDay: 16 }], weight: 3, once: true, moral: true,
+    choices: [
+      { id: 'lord', effects: [{ mark: 'gallows' }, { flag: 'harsh', set: true }, { mood: -2 }], chronicle: true },
+      { id: 'pillory', effects: [{ mark: 'pillory' }, { mood: -3 }], chronicle: true },
+      { id: 'hide', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { moodOf: 'friar', add: 10 }, { flag: 'merciful', set: true }], chronicle: true },
+      { id: 'welcome', effects: [{ arrive: 1 }], chronicle: true },
+      { id: 'judge', requires: [{ chiefTrait: 'pious' }], effects: [{ mood: 4 }, { flag: 'merciful', set: true }], chronicle: true },
+    ],
+  },
+  {
+    id: 'fever_family', when: [{ season: [3] }], weight: 4, once: true, moral: true,
+    choices: [
+      { id: 'welcome', effects: [{ arrive: 3 }, { sicken: 3 }], chronicle: true },
+      { id: 'apart', requires: [{ res: 'wood', gte: 20 }, { res: 'food', gte: 15 }], effects: [{ res: 'wood', add: -20 }, { res: 'food', add: -15 }, { later: 'fever_family_join', days: 8 }], chronicle: true },
+      { id: 'close', effects: [{ mood: -10 }, { flag: 'closed_door', set: true }, { moodOf: 'friar', add: -30 }], chronicle: true },
+    ],
+  },
+  {
+    id: 'winter_council', when: [{ season: [2] }, { alive: 'elder' }], weight: 6, cooldown: 64,
+    choices: [{ id: 'ready', effects: [] }],
+  },
 ];
 
 /** The hamlet's events. */
-export const EVENTS: EventDef[] = [...FORCED];
+export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE];

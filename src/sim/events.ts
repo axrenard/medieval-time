@@ -185,6 +185,9 @@ export function resolve(s: GameState, rng: Rng, defs: EventDef[], choiceId: stri
   ev.choice = choiceId;
   const params = textParams(s, ev); // names as they were when the choice was made
   ev.outcome = apply(s, rng, choice.effects, ev);
+  // For the result text: a name from before the choice if there was one (the dead stay named), else from after (the new chief).
+  const after = textParams(s, ev);
+  ev.params = Object.fromEntries(Object.keys(after).map((k) => [k, params[k] || after[k]]));
   s.events.history[ev.id] = day(s);
   if (choice.chronicle) s.chronicle.push({ day: day(s), key: `chronicle.${ev.id}.${choiceId}`, params });
 }

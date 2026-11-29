@@ -1,5 +1,8 @@
 // All player-facing French text lives here (keys are stable, values translatable later).
+import { frEvents } from './fr-events';
+
 export const fr: Record<string, string> = {
+  ...frEvents,
   'game.title': 'Medieval Time',
   'test.hello': 'Bonjour {name}',
 

@@ -145,3 +145,14 @@ describe('choices', () => {
     expect(run(true)).toBeCloseTo(run(false) * 1.25, 6);
   });
 });
+
+describe('result texts', () => {
+  it('keeps the names as they were when the choice was made', () => {
+    const DEATH: EventDef[] = [{ id: 'fatal', when: [], weight: 1, forced: true, choices: [{ id: 'go', effects: [{ kill: 'carpenter' }] }] }];
+    const s = newGame(1);
+    trigger(s, 'fatal');
+    resolve(s, fixedRng([0.5]), DEATH, 'go');
+    expect(s.villagers.some((v) => v.role === 'carpenter')).toBe(false);
+    expect(s.events.pending?.params?.carpenter).toBe('Mahaut');
+  });
+});

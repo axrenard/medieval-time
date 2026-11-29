@@ -30,6 +30,8 @@ export interface PendingEvent {
   /** chosen, waiting for the player to read the result */
   choice: string | null;
   outcome: 'then' | 'else' | null;
+  /** names as they were when the choice was made (someone may have died since) */
+  params?: Record<string, string>;
 }
 
 export interface ChronicleEntry { day: number; key: string; params?: Record<string, string | number> }
