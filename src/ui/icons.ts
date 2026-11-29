@@ -1,35 +1,78 @@
 import {
-  ChevronsRight, Cloud, CloudRain, CloudSnow, CloudSun, createElement, Dices, FastForward, Frown, Hammer, Handshake, HousePlus, Meh, Menu,
-  Mountain, Pause, Pickaxe, Play, ScrollText, Smile, Sun, Sunrise, ThermometerSnowflake, TreePine, Users, Wheat, Wine, X, type IconNode,
+  ChartColumn, ChevronsRight, Cloud, CloudRain, CloudSnow, CloudSun, createElement, Dices, FastForward, Handshake, HousePlus, Menu,
+  Pause, Pickaxe, Play, ScrollText, Sun, Sunrise, ThermometerSnowflake, Users, Wine, X, type IconNode,
 } from 'lucide';
 import type { Resource, Weather } from '../sim/types';
 import { h } from './dom';
 
 // Interface icons: Lucide (ISC licence), drawn in the ink of the text unless a colour is set in ui.css.
 const LUCIDE = {
-  wood: TreePine, stone: Mountain, food: Wheat, tools: Hammer, population: Users,
-  happy: Smile, calm: Meh, sad: Frown,
-  build: HousePlus, jobs: Pickaxe, villagers: Users, diplomacy: Handshake, festivals: Wine, chronicle: ScrollText, menu: Menu, close: X, dice: Dices,
+  build: HousePlus, jobs: Pickaxe, villagers: Users, diplomacy: Handshake, festivals: Wine, village: ChartColumn, chronicle: ScrollText, menu: Menu, close: X, dice: Dices,
   pause: Pause, play: Play, fast: ChevronsRight, faster: FastForward,
   normal: CloudSun, rain: CloudRain, drought: Sun, good: Sunrise, snow: CloudSnow, bitter: ThermometerSnowflake, mild: Cloud,
 } satisfies Record<string, IconNode>;
 
-export type IconName = keyof typeof LUCIDE | 'gold';
 const SVG = 'http://www.w3.org/2000/svg';
+const face = (fill: string, mouth: string) =>
+  `<circle cx="12" cy="12" r="9.5" fill="${fill}" stroke="#4a3a1a" stroke-width="1.4"/>` +
+  '<circle cx="9" cy="10" r="1.3" fill="#3a2a1a"/><circle cx="15" cy="10" r="1.3" fill="#3a2a1a"/>' +
+  `<path d="${mouth}" fill="none" stroke="#3a2a1a" stroke-width="1.6" stroke-linecap="round"/>`;
+const ring = (x: number, y: number) =>
+  `<circle cx="${x}" cy="${y}" r="3" fill="#e2b47c" stroke="#4e2f14" stroke-width="1.3"/><circle cx="${x}" cy="${y}" r="1.2" fill="none" stroke="#9a6a3a" stroke-width=".9"/>`;
 
-/** The écu: a gold coin stamped with a crown (Lucide has only silver-looking coins). */
-function ecu(): SVGElement {
-  const svg = document.createElementNS(SVG, 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.innerHTML =
+/**
+ * Resources, people and mood: filled, coloured drawings, so that they never look like the outlined buttons.
+ * (The écu: a gold coin stamped with a crown.)
+ */
+const FILLED = {
+  gold:
     '<circle cx="12" cy="12" r="10" fill="#e9b949" stroke="#8a5d00" stroke-width="1.6"/>' +
     '<circle cx="12" cy="12" r="7.2" fill="none" stroke="#b8860b" stroke-width="1"/>' +
-    '<path d="M7.5 14.5h9l.8-5.5-3 2.2L12 7.5l-2.3 3.7-3-2.2z" fill="#a86f00"/>';
+    '<path d="M7.5 14.5h9l.8-5.5-3 2.2L12 7.5l-2.3 3.7-3-2.2z" fill="#a86f00"/>',
+  // two logs, end grain to the right
+  wood:
+    '<rect x="5" y="4.5" width="14" height="6.5" rx="3.2" fill="#8d5a30" stroke="#4e2f14" stroke-width="1.3"/>' + ring(18.5, 7.75) +
+    '<rect x="2" y="12" width="16" height="6.5" rx="3.2" fill="#a0683a" stroke="#4e2f14" stroke-width="1.3"/>' + ring(17.5, 15.25) +
+    '<path d="M7 7.5h6M5 15h7" stroke="#5e3a1c" stroke-width="1" stroke-linecap="round"/>',
+  // a cut block, lit from above
+  stone:
+    '<path d="M3 19 6 9.5 12 11.5V19z" fill="#868d94"/><path d="M12 11.5 18.5 8.5 21 19h-9z" fill="#a9b0b6"/>' +
+    '<path d="M6 9.5 12 5.5l6.5 3-6.5 3z" fill="#d3d7db"/>' +
+    '<path d="M3 19 6 9.5 12 5.5l6.5 3L21 19zM6 9.5l6 2 6.5-3M12 11.5V19" fill="none" stroke="#3f444a" stroke-width="1.3" stroke-linejoin="round"/>',
+  // a sheaf of wheat
+  food:
+    '<path d="M12 21.5V11M12 21.5 7.8 12.5M12 21.5l4.2-9" stroke="#8a5d00" stroke-width="1.5" stroke-linecap="round"/>' +
+    '<ellipse cx="12" cy="7" rx="2.7" ry="4.8" fill="#e6b93c" stroke="#8a5d00" stroke-width="1.2"/>' +
+    '<ellipse cx="7" cy="9" rx="2.4" ry="4.3" transform="rotate(-25 7 9)" fill="#e6b93c" stroke="#8a5d00" stroke-width="1.2"/>' +
+    '<ellipse cx="17" cy="9" rx="2.4" ry="4.3" transform="rotate(25 17 9)" fill="#e6b93c" stroke="#8a5d00" stroke-width="1.2"/>' +
+    '<rect x="9" y="15.5" width="6" height="2.4" rx="1" fill="#b5482f" stroke="#5e2416" stroke-width="1"/>',
+  // a hammer
+  tools:
+    '<path d="M5 19.5 14.5 10" stroke="#4e2f14" stroke-width="4.6" stroke-linecap="round"/>' +
+    '<path d="M5 19.5 14.5 10" stroke="#b07a45" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<rect x="10" y="5.8" width="11" height="5.4" rx="1.2" transform="rotate(45 15.5 8.5)" fill="#8e969e" stroke="#33383d" stroke-width="1.3"/>',
+  // two villagers
+  population:
+    '<circle cx="15.5" cy="7" r="3" fill="#b89470" stroke="#4a3a2a" stroke-width="1.2"/>' +
+    '<path d="M10.5 18.5c0-4 2.2-6.3 5-6.3s5 2.3 5 6.3z" fill="#6f8f9a" stroke="#4a3a2a" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<circle cx="8.5" cy="9" r="3.3" fill="#d1a77a" stroke="#4a3a2a" stroke-width="1.2"/>' +
+    '<path d="M2.5 21c0-4.4 2.7-7.2 6-7.2s6 2.8 6 7.2z" fill="#9a5a3a" stroke="#4a3a2a" stroke-width="1.2" stroke-linejoin="round"/>',
+  happy: face('#a9cf72', 'M8 14q4 4 8 0'),
+  calm: face('#ecc95e', 'M8.5 15h7'),
+  sad: face('#e0957a', 'M8 16.8q4-4 8 0'),
+};
+
+export type IconName = keyof typeof LUCIDE | keyof typeof FILLED;
+
+function filled(name: keyof typeof FILLED): SVGElement {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.innerHTML = FILLED[name];
   return svg;
 }
 
 export function icon(name: IconName, extraClass = ''): SVGElement {
-  const el = name === 'gold' ? ecu() : createElement(LUCIDE[name]);
+  const el = name in FILLED ? filled(name as keyof typeof FILLED) : createElement(LUCIDE[name as keyof typeof LUCIDE]);
   el.setAttribute('class', `ico ico-${name} ${extraClass}`.trim());
   el.setAttribute('aria-hidden', 'true');
   el.setAttribute('focusable', 'false');

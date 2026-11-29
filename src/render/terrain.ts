@@ -79,7 +79,12 @@ export class TerrainLayer {
   setWinter(winter: boolean): void {
     if (winter === this.winter) return;
     this.winter = winter;
-    const set = winter ? this.tex.terrainWinter : this.tex.terrain;
+    this.redrawGround();
+  }
+
+  /** Ground textures from the terrain (season, or land changed: a patch made fertile). */
+  redrawGround(): void {
+    const set = this.winter ? this.tex.terrainWinter : this.tex.terrain;
     for (const t of this.tiles) t.s.texture = set[this.state.map.terrain[t.i]][t.v].texture;
   }
 

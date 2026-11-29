@@ -22,7 +22,6 @@ describe('diplomatic content', () => {
       const s = newGame(seed);
       const rng = createRng(seed);
       const sites = (['field', 'woodcutter', 'hunter'] as BuildingType[]).map((t) => { const p = findSpot(s, t)!; return placeBuilding(s, t, p.x, p.y)!; });
-      setJobTarget(s, 'builder', 2);
       let staffed = false;
       const seen = new Set<string>();
       while (s.tick < 128 * TICKS_PER_DAY && !s.ended) {

@@ -84,7 +84,7 @@ export function mountVillagers(ctx: UiContext) {
         const card = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), list);
         if (b.ruined) {
           card.append(h('div', { class: 'actions' },
-            h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
+            h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
             h('button', {
               class: 'btn danger',
               onclick: async () => {

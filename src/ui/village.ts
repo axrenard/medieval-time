@@ -1,0 +1,88 @@
+import { FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, HEAT_PER_HUT } from '../content/balance';
+import { t } from '../i18n/t';
+import { dayOf, seasonOf } from '../sim/calendar';
+import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/economy';
+import { housingCapacity } from '../sim/housing';
+import { workforce } from '../sim/jobs';
+import { averageHappiness, newcomersCap } from '../sim/population';
+import { RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
+import { WEATHER_EFFECTS } from '../sim/weather';
+import type { UiContext } from './context';
+import { h } from './dom';
+import { num, signed } from './format';
+import { icon, RES_ICON } from './icons';
+
+const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools']];
+const STORED: Resource[] = ['wood', 'stone', 'food'];
+
+/** The village's figures: stocks, what is made and used each day, output per worker, people. */
+export function mountVillage(ctx: UiContext) {
+  let signature = '';
+  const body = h('div', { class: 'village' });
+
+  function figures(s: GameState) {
+    const { made, used, byJob } = dailyBalance(s);
+    const cap = storageCapacity(s);
+    const m = mouths(s);
+    const day = dayOf(s.tick), season = seasonOf(day);
+    const homes = new Set(s.villagers.map((v) => v.home).filter((x) => x !== null)).size;
+    const net = made.food - used.food;
+    const notes: string[] = [
+      t('info.eat', { adults: m.adults, children: m.children, a: num(FOOD_PER_ADULT), c: num(FOOD_PER_CHILD), n: num(used.food) }),
+      net < -0.05 ? t('info.foodDays', { n: Math.floor(s.res.food / -net) }) : t('info.foodUp'),
+      t('info.fields', { pct: Math.round(FARM_SEASON[season] * WEATHER_EFFECTS[s.weather].farm * 100) }),
+      season === 3 ? t('info.heat', { homes, n: num(heatPerDay(s)) }) : t('info.heatLater', { homes, n: num(homes * HEAT_PER_HUT) }),
+      t('info.storage', { n: cap }),
+    ];
+    const resRows = RESOURCES.map((r) => {
+      const stock = STORED.includes(r) ? `${Math.floor(s.res[r])} / ${cap}` : String(Math.floor(s.res[r]));
+      const flows = r === 'gold' ? ['—', '—', '—'] : [num(made[r]), num(used[r]), signed(made[r] - used[r])];
+      return [r, stock, ...flows];
+    });
+    const jobRows = MAKERS.map(([job, r]) => {
+      const j = byJob[job];
+      return [job, r, String(j?.workers ?? 0), j?.workers ? num(j.made / j.workers) : '—', num(j?.made ?? 0)];
+    });
+    const sick = s.villagers.filter((v) => v.sick).length;
+    const people = [
+      [t('info.people'), `${s.villagers.length} / ${housingCapacity(s)}`],
+      [t('info.ages'), t('info.agesValue', { adults: m.adults, children: m.children })],
+      [t('info.idle'), String(workforce(s).filter((v) => v.job === null).length)],
+      [t('info.builders'), t('info.buildersValue', { n: byJob.builder?.workers ?? 0 })],
+      [t('info.sick'), String(sick)],
+      [t('info.mood'), `${Math.round(averageHappiness(s))} / 100`],
+      [t('info.newcomers'), String(newcomersCap(s))],
+      [t('info.perHead'), t('info.perHeadValue', { n: num(s.villagers.length ? made.food / s.villagers.length : 0) })],
+    ];
+    return { resRows, jobRows, notes, people };
+  }
+
+  function render(s: GameState) {
+    const f = figures(s);
+    const head = (...cols: string[]) => h('tr', {}, ...cols.map((c) => h('th', { scope: 'col' }, c)));
+    body.replaceChildren(
+      h('h3', {}, t('info.stocks')),
+      h('table', { class: 'stats', 'data-table': 'stocks' },
+        h('thead', {}, head(t('info.col.res'), t('info.col.stock'), t('info.col.made'), t('info.col.used'), t('info.col.net'))),
+        h('tbody', {}, ...f.resRows.map(([r, ...cells]) => h('tr', { 'data-res': r },
+          h('th', { scope: 'row' }, icon(RES_ICON[r as Resource]), ' ', t(`res.${r}`)),
+          ...cells.map((c, i) => h('td', { class: i === 3 && c.startsWith('−') ? 'down' : '' }, c)))))),
+      ...f.notes.map((n) => h('p', { class: 'note' }, n)),
+      h('h3', {}, t('info.jobs')),
+      h('table', { class: 'stats', 'data-table': 'jobs' },
+        h('thead', {}, head(t('info.col.job'), t('info.col.workers'), t('info.col.each'), t('info.col.total'))),
+        h('tbody', {}, ...f.jobRows.map(([job, r, ...cells]) => h('tr', { 'data-job': job },
+          h('th', { scope: 'row' }, t(`job.${job}`)),
+          ...cells.map((c, i) => h('td', {}, i && c !== '—' ? h('span', {}, c, ' ', icon(RES_ICON[r as Resource])) : c)))))),
+      h('p', { class: 'note' }, t('info.jobsHelp')),
+      h('h3', {}, t('info.population')),
+      h('dl', { class: 'stats' }, ...f.people.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+    );
+    signature = JSON.stringify(f);
+  }
+
+  return {
+    open() { render(ctx.getState()); ctx.panel.open('village', t('ui.village'), body); },
+    update(s: GameState) { if (ctx.panel.current() === 'village' && JSON.stringify(figures(s)) !== signature) render(s); },
+  };
+}

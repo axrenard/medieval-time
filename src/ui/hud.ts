@@ -1,12 +1,13 @@
 import { t } from '../i18n/t';
 import type { Speed } from '../game/clock';
 import { dayInSeason, dayOf, seasonOf, yearOf } from '../sim/calendar';
-import { storageCapacity } from '../sim/economy';
+import { dailyBalance, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
 import { averageHappiness } from '../sim/population';
 import { RESOURCES, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
+import { num, signed } from './format';
 import { icon, RES_ICON, WEATHER_ICON, type IconName } from './icons';
 
 const SPEED_ICONS: IconName[] = ['pause', 'play', 'fast', 'faster'];
@@ -30,6 +31,10 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
     return { el, value, ico };
   };
   const res = Object.fromEntries(RESOURCES.map((r) => [r, chip(RES_ICON[r], t(`res.${r}`))])) as Record<Resource, ReturnType<typeof chip>>;
+  // gained or lost per day, so a lean season shows before the stores run out (phones: food only)
+  const FLOWS = RESOURCES.filter((r) => r !== 'gold');
+  const rates = Object.fromEntries(FLOWS.map((r) => [r, h('span', { class: r === 'food' ? 'rate' : 'rate minor', 'data-rate': r })])) as Record<Resource, HTMLElement>;
+  for (const r of FLOWS) res[r].el.append(rates[r]);
   const pop = chip('population', t('res.population'));
   const mood = chip('happy', t('res.happiness'));
   const place = h('span', { class: 'place' });
@@ -54,6 +59,13 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
         res[r].el.classList.toggle('low', r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10);
         if (r === 'tools') res[r].el.title = t('ui.tools');
         else if (r !== 'gold') res[r].el.title = `${t(`res.${r}`)} — ${t('ui.storage', { n: cap })}`;
+      }
+      const { made, used } = dailyBalance(s);
+      for (const r of FLOWS) {
+        const net = made[r] - used[r];
+        setText(rates[r], `${signed(net)}/j`);
+        rates[r].classList.toggle('down', net < -0.05);
+        res[r].el.title += `\n${t('ui.rate', { made: num(made[r]), used: num(used[r]) })}${r === 'food' ? `\n${t('ui.foodRate')}` : ''}`;
       }
       const housing = housingCapacity(s);
       setText(pop.value, `${s.villagers.length}/${housing}`);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DAYS_PER_YEAR, dayOf } from '../../src/sim/calendar';
-import { setJobTarget, workforce } from '../../src/sim/jobs';
+import { workforce } from '../../src/sim/jobs';
 import { byRole, chief, childrenOf } from '../../src/sim/people';
 import { dailyPopulation } from '../../src/sim/population';
 import { newGame } from '../../src/sim/state';
@@ -33,7 +33,7 @@ describe('founding people', () => {
   });
   it('never puts the chief to work', () => {
     expect(workforce(s).some((v) => v.role === 'chief')).toBe(false);
-    expect(setJobTarget(s, 'builder', 99)).toBe(7);
+    expect(workforce(s)).toHaveLength(7);
   });
 });
 

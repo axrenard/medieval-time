@@ -40,6 +40,20 @@
 .chip { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
 .chip .ico { font-size: 18px; }
 .chip.low { color: var(--red); }
+.chip .rate { font-size: 0.8em; font-weight: 500; opacity: 0.75; }
+.chip .rate.down { color: var(--red); opacity: 1; }
+@media (max-width: 700px) { .chip .rate.minor { display: none; } }
+.village h3 { margin: 14px 0 6px; font: 600 17px var(--serif); }
+.village h3:first-child { margin-top: 0; }
+table.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+table.stats th, table.stats td { padding: 4px 6px; border-bottom: 1px solid rgba(58, 42, 26, 0.15); text-align: right; white-space: nowrap; }
+table.stats th[scope="row"], table.stats thead th:first-child { text-align: left; }
+table.stats thead th { font-weight: 600; color: var(--ink-soft); font-size: 12px; white-space: normal; }
+table.stats th .ico, table.stats td .ico { width: 15px; height: 15px; vertical-align: -2px; }
+table.stats .down { color: var(--red); font-weight: 600; }
+dl.stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; font-size: 14px; }
+dl.stats dt { color: var(--ink-soft); }
+dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .hud .time { display: flex; align-items: center; gap: 10px; }
 .hud .date { font-family: var(--serif); font-size: 16px; white-space: nowrap; }
 .speed { display: flex; gap: 4px; }

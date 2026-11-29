@@ -1,9 +1,11 @@
 import { t } from '../i18n/t';
+import { dailyBalance } from '../sim/economy';
 import { occupancy } from '../sim/grid';
-import { assignWorkers, jobCapacity, JOBS, setJobTarget, workforce } from '../sim/jobs';
+import { assignWorkers, jobCapacity, setJobTarget, TRADES, workforce } from '../sim/jobs';
 import type { GameState, Job } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
+import { num } from './format';
 
 export function mountJobsPanel(ctx: UiContext) {
   const change = (job: Job, delta: number) => {
@@ -13,7 +15,7 @@ export function mountJobsPanel(ctx: UiContext) {
     ctx.onStateChanged();
     refresh(s);
   };
-  const rows = JOBS.map((job) => {
+  const rows = TRADES.map((job) => {
     const count = h('span', { class: 'count', 'data-count': job });
     const max = h('span', { class: 'note' });
     const label = t(`job.${job}`);
@@ -24,16 +26,26 @@ export function mountJobsPanel(ctx: UiContext) {
       h('button', { 'aria-label': `${label} +1`, 'data-job': job, 'data-delta': 1, onclick: () => change(job, 1) }, '+'));
     return { job, el, count, max };
   });
+  // builders: whoever has no trade, while there is a site (no buttons)
+  const builders = h('span', { class: 'count', 'data-count': 'builder' });
+  const builderRow = h('div', { class: 'job builders' },
+    h('span', {}, h('span', { class: 'label' }, t('job.builder')), h('br'), h('span', { class: 'note' }, t('ui.jobs.builders'))),
+    h('span'), builders, h('span'));
   const idle = h('p', { class: 'note' });
-  const body = h('div', {}, ...rows.map((r) => r.el), idle, h('p', { class: 'note' }, t('ui.jobs.help')));
+  const body = h('div', {}, ...rows.map((r) => r.el), builderRow, idle, h('p', { class: 'note' }, t('ui.jobs.help')));
 
+  const MAKES: Partial<Record<Job, string>> = { farmer: 'food', hunter: 'food', woodcutter: 'wood', quarrier: 'stone', artisan: 'tools' };
   function refresh(s: GameState) {
+    const { byJob } = dailyBalance(s);
     for (const r of rows) {
       const assigned = s.villagers.filter((v) => v.job === r.job).length;
       setText(r.count, t('ui.jobs.count', { assigned, target: s.jobTargets[r.job] }));
       const cap = jobCapacity(s, r.job);
-      setText(r.max, Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax'));
+      const j = byJob[r.job], res = MAKES[r.job];
+      const each = res && j?.workers ? ` · ${t('ui.jobs.each', { n: num(j.made / j.workers), res: t(`res.${res}`).toLowerCase() })}` : '';
+      setText(r.max, (Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax')) + each);
     }
+    setText(builders, String(s.villagers.filter((v) => v.job === 'builder').length));
     setText(idle, t('ui.idleAdults', { n: workforce(s).filter((v) => v.job === null).length }));
   }
   return {

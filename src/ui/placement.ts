@@ -5,6 +5,7 @@ import { tileToScreen } from '../render/iso';
 import type { GameView } from '../render/view';
 import { canPlace, placeBuilding } from '../sim/build';
 import { occupancy } from '../sim/grid';
+import { assignWorkers } from '../sim/jobs';
 import { dayOf, seasonOf } from '../sim/calendar';
 import type { BuildingType, GameState, Point } from '../sim/types';
 import { costNodes } from './icons';
@@ -84,6 +85,7 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
       const check = canPlace(s, type, at.x, at.y);
       if (!check.ok) { setText(reason, t(`place.reason.${check.reason}`)); return true; }
       placeBuilding(s, type, at.x, at.y);
+      assignWorkers(s, occupancy(s)); // free hands start building at once
       cancel();
       ctx.onStateChanged();
       return true;

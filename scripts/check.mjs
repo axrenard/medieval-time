@@ -67,8 +67,8 @@ try {
 
   // jobs
   await page.click('[data-panel=jobs]');
-  await page.click('button[data-job=builder][data-delta="1"]');
-  check(await st('s.jobTargets.builder') === 1, 'Métiers : + bâtisseur donne une cible de 1');
+  check(await page.locator('button[data-job=builder]').count() === 0 && (await st("s.villagers.filter((v) => v.job === 'builder').length")) > 0, 'Métiers : les adultes sans métier bâtissent la cabane, sans bouton');
+  await page.click('button[data-job=woodcutter][data-delta="1"]');
 
   // speed x3
   await page.click('[aria-label="Vitesse ×3"]');
@@ -143,6 +143,14 @@ try {
   check((await st('s.res.food')) <= 80 && (await st('s.res.food')) > 77 && (await st("s.buffs.some((b) => b.id === 'feast')")), 'une fête coûte 20 de nourriture et décore la place');
   await page.screenshot({ path: `${outDir}/check-feast.png` });
   await page.click('[data-action=continue]');
+
+  // the Village page: stocks and daily balance, output per job, people
+  check(/^[+−]\d/.test(await page.locator('.hud [data-rate=food]').textContent()), 'la barre du haut montre le bilan de nourriture par jour');
+  await page.click('[data-panel=village]');
+  check(await page.locator('.village [data-table=stocks] tbody tr').count() === 5 && await page.locator('.village [data-table=jobs] tbody tr').count() === 5, 'la page Village montre les 5 ressources et les 5 métiers producteurs');
+  check(/adultes × 1 \+ \d+ enfants × 0,5/.test(await page.locator('.village').textContent()), 'la page Village détaille la nourriture mangée (enfants : moitié)');
+  await page.screenshot({ path: `${outDir}/check-village.png` });
+  await page.click('[data-panel=village]');
   const tax = await st("Math.round(2 * s.villagers.length * (s.lord.temper === 'greedy' ? 1.5 : 1))");
   await page.evaluate(() => { window.__mt.state().res.gold = 200; });
   await mt(() => window.__mt.trigger('lord_tax'));
@@ -224,7 +232,11 @@ try {
   await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
-  check(await p2.locator('.bar .btn').count() === 7, 'mobile : la barre du bas a ses 7 boutons');
+  check(await p2.locator('.bar .btn').count() === 8, 'mobile : la barre du bas a ses 8 boutons');
+  await p2.click('[data-panel=village]');
+  check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : la page Village tient en largeur');
+  await p2.screenshot({ path: `${outDir}/check-phone-village.png` });
+  await p2.click('[data-panel=village]');
   await p2.click('[data-panel=diplomacy]');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : le panneau Diplomatie tient en largeur');
   check(await smallButtons() === 0, 'mobile : boutons de la diplomatie assez grands');

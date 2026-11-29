@@ -41,7 +41,7 @@ export function createView(app: Application, state: GameState): GameView {
   camera.centerOn(c.x, c.y);
 
   let season: Season = seasonOf(dayOf(state.tick));
-  let territoryRev = state.territoryRev;
+  let territoryRev = state.territoryRev, terrainRev = state.terrainRev;
   let time = 0;
   const sync = (s: GameState) => {
     objects.syncBuildings(s, season);
@@ -62,6 +62,7 @@ export function createView(app: Application, state: GameState): GameView {
       time += frame.dtMs;
       if (seasonOf(dayOf(s.tick)) !== season) applySeason(s);
       if (s.territoryRev !== territoryRev) { territoryRev = s.territoryRev; terrain.redrawTerritory(); }
+      if (s.terrainRev !== terrainRev) { terrainRev = s.terrainRev; terrain.redrawGround(); }
       if (camera.changed) {
         const v = camera.viewRect();
         terrain.cull(v);

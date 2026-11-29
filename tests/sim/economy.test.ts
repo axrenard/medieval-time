@@ -3,7 +3,7 @@ import { PROD } from '../../src/content/balance';
 import { BUILDINGS } from '../../src/content/buildings';
 import { findSpot, placeBuilding } from '../../src/sim/build';
 import { ageYears, dayOf, TICKS_PER_DAY } from '../../src/sim/calendar';
-import { economyTick, forestFactor } from '../../src/sim/economy';
+import { dailyBalance, economyTick, forestFactor, heatPerDay, mouths } from '../../src/sim/economy';
 import { idx, T } from '../../src/sim/map';
 import { newGame } from '../../src/sim/state';
 import type { Building, BuildingType, GameState, Job } from '../../src/sim/types';
@@ -40,18 +40,38 @@ describe('economyTick', () => {
     day(s);
     expect(s.res.wood - wood).toBeCloseTo(6, 6);
   });
-  it('farmers harvest nothing in spring, and PROD.farmer each a day in summer', () => {
+  it('farmers harvest half in spring, PROD.farmer each a day in summer, nothing in winter', () => {
     const s = newGame(1);
     const field: Building = { id: s.nextId++, type: 'field', x: 10, y: 10, built: true, progress: 1 };
     s.buildings.push(field);
     employ(s, 2, 'farmer', field);
     s.res.food = 100;
     day(s);
-    expect(s.res.food).toBeCloseTo(100 - eaten(s), 6);
+    expect(s.res.food).toBeCloseTo(100 + PROD.farmer - eaten(s), 6);
     s.tick = 8 * TICKS_PER_DAY;
     s.res.food = 100;
     day(s);
     expect(s.res.food).toBeCloseTo(100 + 2 * PROD.farmer - eaten(s), 6);
+    s.tick = 24 * TICKS_PER_DAY;
+    s.weather = 'normal';
+    s.res.food = 100;
+    day(s);
+    expect(s.res.food).toBeCloseTo(100 - eaten(s), 6);
+  });
+  it('dailyBalance tells the food made and eaten each day at the current pace', () => {
+    const s = newGame(1);
+    const field: Building = { id: s.nextId++, type: 'field', x: 10, y: 10, built: true, progress: 1 };
+    s.buildings.push(field);
+    employ(s, 2, 'farmer', field);
+    s.res.food = 100;
+    const { made, used } = dailyBalance(s);
+    expect(made.food).toBeCloseTo(PROD.farmer, 6);
+    expect(used.food).toBeCloseTo(eaten(s), 6);
+    const m = mouths(s);
+    expect(m.adults + m.children / 2).toBe(eaten(s));
+    const rate = made.food - used.food;
+    day(s);
+    expect(s.res.food - 100).toBeCloseTo(rate, 6);
   });
   it('adults eat 1 a day and children half', () => {
     const s = newGame(1);
@@ -59,12 +79,13 @@ describe('economyTick', () => {
     expect(eaten(s)).toBe(10); // 8 adults (chief included) and 4 children
     expect(s.res.food).toBeCloseTo(140, 6);
   });
-  it('burns 2.5 wood a day per lived-in home in a snowy winter', () => {
+  it('burns 1.875 wood a day per lived-in home in a snowy winter (1.5 × 1.25)', () => {
     const s = newGame(1);
     s.tick = 24 * TICKS_PER_DAY;
     s.weather = 'snow';
     day(s);
-    expect(s.res.wood).toBeCloseTo(80 - 3 * 2.5, 6); // council and 2 huts
+    expect(s.res.wood).toBeCloseTo(80 - 3 * 1.875, 6);
+    expect(heatPerDay(s)).toBeCloseTo(3 * 1.875, 6); // council and 2 huts
     expect(s.today.cold).toBe(false);
   });
   it('caps stocks at the storage capacity and alerts once a day', () => {
@@ -99,5 +120,24 @@ describe('economyTick', () => {
     s.res.gold = 1000;
     day(s);
     expect(s.res.gold).toBe(1000);
+  });
+});
+
+describe('dailyBalance', () => {
+  it('matches a winter day: wood cut, wood burnt, tools made', () => {
+    const s = newGame(1);
+    s.tick = 24 * TICKS_PER_DAY;
+    s.weather = 'snow';
+    const cutter = build(s, 'woodcutter');
+    surroundWithForest(s, cutter);
+    employ(s, 2, 'woodcutter', cutter);
+    employ(s, 1, 'artisan', build(s, 'workshop'));
+    s.res.wood = 100; s.res.stone = 50; s.res.tools = 0; s.res.food = 100;
+    const { made, used } = dailyBalance(s);
+    expect(made.wood).toBeCloseTo(6, 6);
+    expect(used.wood).toBeGreaterThan(PROD.artisan * 2); // tools and heating
+    expect(made.tools).toBeGreaterThan(0);
+    day(s);
+    for (const r of ['wood', 'stone', 'tools'] as const) expect(s.res[r] - ({ wood: 100, stone: 50, tools: 0 })[r]).toBeCloseTo(made[r] - used[r], 6);
   });
 });

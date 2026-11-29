@@ -38,18 +38,19 @@ describe('jobs', () => {
     const s = newGame(1);
     build(s, 'woodcutter');
     expect(setJobTarget(s, 'woodcutter', 9)).toBe(4);
-    expect(setJobTarget(s, 'builder', 5)).toBe(3); // 7 workers (the chief does not work), 4 taken
+    expect(setJobTarget(s, 'builder', 5)).toBe(0); // builders are not a trade: free hands build
   });
   it('assigns adults only, to a real workplace', () => {
     const s = newGame(1);
     const wc = build(s, 'woodcutter');
     setJobTarget(s, 'woodcutter', 4);
-    setJobTarget(s, 'builder', 2);
+    const p = findSpot(s, 'hut')!;
+    placeBuilding(s, 'hut', p.x, p.y); // a site
     assignWorkers(s, occupancy(s));
     const cutters = s.villagers.filter((v) => v.job === 'woodcutter');
     expect(cutters).toHaveLength(4);
     expect(cutters.every((v) => v.work === wc.id && v.workDist > 0)).toBe(true);
-    expect(s.villagers.filter((v) => v.job === 'builder')).toHaveLength(2);
+    expect(s.villagers.filter((v) => v.job === 'builder')).toHaveLength(workforce(s).length - 4);
     expect(s.villagers.filter((v) => isChild(s, v.birthDay)).every((v) => v.job === null)).toBe(true);
   });
   it('frees workers and clamps the target when their workplace is demolished', () => {
@@ -62,14 +63,22 @@ describe('jobs', () => {
     expect(s.villagers.every((v) => v.job === null)).toBe(true);
     expect(s.jobTargets.woodcutter).toBe(0);
   });
-  it('clamps targets when adults disappear', () => {
+  it('makes builders of the adults without a trade while there is a site, and takes them back for a trade', () => {
     const s = newGame(1);
-    setJobTarget(s, 'builder', 7);
-    s.villagers = s.villagers.filter((v) => isChild(s, v.birthDay) || v.sex === 'f');
     assignWorkers(s, occupancy(s));
-    expect(s.jobTargets.builder).toBe(workforce(s).length);
-    expect(workforce(s).length).toBeLessThan(7);
+    expect(s.villagers.some((v) => v.job === 'builder')).toBe(false); // no site, no builders
+    const wc = build(s, 'woodcutter');
+    const p = findSpot(s, 'hut')!;
+    const site = placeBuilding(s, 'hut', p.x, p.y)!;
+    assignWorkers(s, occupancy(s));
     expect(s.villagers.filter((v) => v.job === 'builder')).toHaveLength(workforce(s).length);
+    setJobTarget(s, 'woodcutter', 3);
+    assignWorkers(s, occupancy(s));
+    expect(s.villagers.filter((v) => v.job === 'woodcutter' && v.work === wc.id)).toHaveLength(3);
+    expect(s.villagers.filter((v) => v.job === 'builder')).toHaveLength(workforce(s).length - 3);
+    site.built = true;
+    assignWorkers(s, occupancy(s));
+    expect(s.villagers.some((v) => v.job === 'builder')).toBe(false);
   });
   it('keeps producers before builders when adults run short', () => {
     const s = newGame(1);

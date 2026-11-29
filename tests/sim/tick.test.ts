@@ -18,7 +18,6 @@ describe('step', () => {
     const run = () => {
       const s = newGame(7);
       place(s, 'woodcutter');
-      setJobTarget(s, 'builder', 2);
       for (let i = 0; i < 600; i++) step(s);
       setJobTarget(s, 'woodcutter', 3);
       for (let i = 0; i < 1400; i++) step(s);
@@ -41,12 +40,10 @@ describe('step', () => {
   it('keeps a reasonably run hamlet alive through its first winter', () => {
     const s = newGame(1);
     const sites = [place(s, 'field'), place(s, 'woodcutter'), place(s, 'hunter')];
-    setJobTarget(s, 'builder', 2);
     let staffed = false;
     while (s.tick < DAYS_PER_YEAR * TICKS_PER_DAY) {
       step(s);
       if (!staffed && sites.every((b) => b.built)) {
-        setJobTarget(s, 'builder', 0);
         for (const j of ['farmer', 'woodcutter', 'hunter'] as const) setJobTarget(s, j, 2);
         staffed = true;
       }

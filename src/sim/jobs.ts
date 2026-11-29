@@ -6,8 +6,10 @@ import type { Building, GameState, Job, Villager } from './types';
 
 export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard'];
 export const ADULT_AGE = 14;
-/** When adults run short, food and firewood keep their hands first; builders give theirs up first. */
-const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard', 'builder'];
+/** The trades the player staffs. Builders are not one: adults without a trade build while there is a site. */
+export const TRADES: readonly Job[] = JOBS.filter((j) => j !== 'builder');
+/** When adults run short, food and firewood keep their hands first. */
+const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard'];
 
 const workplaces = (s: GameState, job: Job) => s.buildings.filter((b) => b.built && BUILDINGS[b.type].job === job);
 
@@ -20,7 +22,8 @@ export function jobCapacity(s: GameState, job: Job): number {
 export const workforce = (s: GameState) => s.villagers.filter((v) => v.role !== 'chief' && ageYears(v.birthDay, dayOf(s.tick)) >= ADULT_AGE);
 
 export function setJobTarget(s: GameState, job: Job, n: number): number {
-  const others = JOBS.reduce((sum, j) => (j === job ? sum : sum + s.jobTargets[j]), 0);
+  if (job === 'builder') return (s.jobTargets.builder = 0);
+  const others = TRADES.reduce((sum, j) => (j === job ? sum : sum + s.jobTargets[j]), 0);
   const max = Math.max(0, Math.min(jobCapacity(s, job), workforce(s).length - others));
   s.jobTargets[job] = Math.max(0, Math.min(Math.round(n), max));
   return s.jobTargets[job];
@@ -45,21 +48,21 @@ export function assignWorkers(s: GameState, occ: Int32Array): void {
   for (const v of s.villagers) {
     if (!v.job) continue;
     const place = v.work === null ? null : byId.get(v.work);
-    if (!adults.has(v) || (v.job !== 'builder' && (!place || !place.built))) clear(v);
+    // builders are free hands: they go back to the pool and take a trade first if one is wanted
+    if (!adults.has(v) || v.job === 'builder' || !place || !place.built) clear(v);
   }
-  for (const job of JOBS) {
+  for (const job of TRADES) {
     // the ones who walk farthest are let go first
     const workers = s.villagers.filter((v) => v.job === job).sort((a, b) => b.workDist - a.workDist);
     for (let i = 0; i < workers.length - s.jobTargets[job]; i++) clear(workers[i]);
   }
 
-  for (const job of JOBS) {
+  for (const job of TRADES) {
     let missing = s.jobTargets[job] - s.villagers.filter((v) => v.job === job).length;
     const unreachable = new Set<number>();
     while (missing > 0) {
       const idle = s.villagers.filter((v) => adults.has(v) && v.job === null);
       if (!idle.length) break;
-      if (job === 'builder') { idle[0].job = 'builder'; missing--; continue; }
       const open = workplaces(s, job).filter(
         (b) => !unreachable.has(b.id) && s.villagers.filter((v) => v.work === b.id).length < BUILDINGS[b.type].slots!,
       );
@@ -81,4 +84,7 @@ export function assignWorkers(s: GameState, occ: Int32Array): void {
       missing--;
     }
   }
+  // everyone left without a trade builds while there is a site
+  if (s.buildings.some((b) => !b.built && !b.ruined))
+    for (const v of s.villagers) if (adults.has(v) && v.job === null) v.job = 'builder';
 }

@@ -34,7 +34,7 @@ function debugGame(params: URLSearchParams): GameState {
       const p = findSpot(s, type);
       if (p) placeBuilding(s, type, p.x, p.y)!.built = true;
     }
-    for (const [j, n] of [['farmer', 2], ['woodcutter', 2], ['hunter', 1], ['builder', 1]] as const) setJobTarget(s, j, n);
+    for (const [j, n] of [['farmer', 2], ['woodcutter', 2], ['hunter', 1]] as const) setJobTarget(s, j, n);
     assignWorkers(s, occupancy(s));
   }
   if (params.has('ruins')) pillage(s, createRng(1), 2);

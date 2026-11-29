@@ -1,7 +1,9 @@
 // Balancing numbers (tune here, not in tests).
 export const START_RESOURCES = { wood: 80, stone: 30, food: 150, gold: 30, tools: 6 };
 
-/** Production per worker per day (farmers only in summer and autumn). Builders: work-days per day. */
+/** Production per worker per day (farmers: see FARM_SEASON). Builders: work-days per day. */
+/** Share of a farmer's yield by season (spring, summer, autumn, winter): early greens and beans in spring, nothing in winter. */
+export const FARM_SEASON = [0.5, 1, 1, 0];
 export const PROD = { woodcutter: 3, quarrier: 1.5, hunter: 2, farmer: 8, builder: 1, artisan: 0.5 };
 /** What one tool takes at the workshop. */
 export const TOOL_COST = { wood: 2, stone: 1 };
@@ -10,7 +12,8 @@ export const BLESSED_FIELDS = 1.2;
 export const FOOD_PER_ADULT = 1;
 export const FOOD_PER_CHILD = 0.5;
 /** Firewood per occupied hut per winter day. */
-export const HEAT_PER_HUT = 2;
+/** Wood a lived-in hut burns a day in winter (times the weather's heat factor). */
+export const HEAT_PER_HUT = 1.5;
 export const FOREST_RADIUS = 6;
 
 /** cemeteryX: mourning is lighter when the dead rest in a cemetery. */

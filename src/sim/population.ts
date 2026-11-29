@@ -80,6 +80,14 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
   }
 }
 
+/** Most newcomers who could settle at the next season: 0 without free beds, food in store (12 a head) and good spirits. */
+export function newcomersCap(s: GameState): number {
+  const free = housingCapacity(s) - s.villagers.length;
+  const mood = averageHappiness(s);
+  if (free < NEWCOMERS.freeBeds || mood < NEWCOMERS.minHappiness || s.res.food < NEWCOMERS.foodPerHead * s.villagers.length) return 0;
+  return Math.min(free, NEWCOMERS.max, Math.floor((mood - NEWCOMERS.minHappiness) / NEWCOMERS.perPoints) + 1);
+}
+
 export function seasonalPopulation(s: GameState, rng: Rng): void {
   const day = dayOf(s.tick);
   const occupants = (id: number) => s.villagers.filter((v) => v.home === id).length;
@@ -101,11 +109,9 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
       s.alerts.push({ key: 'alert.birth', params: { name: baby.name }, day });
     }
   }
-  const free = housingCapacity(s) - s.villagers.length;
-  const mood = averageHappiness(s);
-  if (free >= NEWCOMERS.freeBeds && mood >= NEWCOMERS.minHappiness && s.res.food >= NEWCOMERS.foodPerHead * s.villagers.length) {
-    const cap = Math.min(NEWCOMERS.max, Math.floor((mood - NEWCOMERS.minHappiness) / NEWCOMERS.perPoints) + 1);
-    const n = Math.min(free, rng.int(1, cap + 1));
+  const cap = newcomersCap(s);
+  if (cap > 0) {
+    const n = rng.int(1, cap + 1);
     for (let i = 0; i < n; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
     s.alerts.push({ key: 'alert.newcomers', params: { n }, day });
   }
