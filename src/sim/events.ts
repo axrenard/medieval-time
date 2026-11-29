@@ -2,7 +2,7 @@ import type { ChoiceDef, Cond, Effect, EventDef, SubjectKind } from '../content/
 import { buffActive } from './buffs';
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
-import { byRole, chief, childrenOf, crown } from './people';
+import { byRole, chief, childrenOf, crown, isFamily } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { placeMark } from './marks';
@@ -15,6 +15,7 @@ import type { GameState, PendingEvent, Role, Villager } from './types';
 export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
 export const DEFAULT_COOLDOWN = 64;
+export const LEVY_DAYS = 8;
 const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar'];
 
 const day = (s: GameState) => dayOf(s.tick);
@@ -46,7 +47,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('pop' in c) return (c.pop.gte === undefined || s.villagers.length >= c.pop.gte) && (c.pop.lte === undefined || s.villagers.length <= c.pop.lte);
   if ('mood' in c) { const m = averageHappiness(s); return (c.mood.gte === undefined || m >= c.mood.gte) && (c.mood.lte === undefined || m <= c.mood.lte); }
   if ('built' in c) return s.buildings.some((b) => b.built && b.type === c.built);
-  if ('site' in c) return s.buildings.some((b) => !b.built && (c.site === 'any' || b.type === c.site));
+  if ('site' in c) return s.buildings.some((b) => !b.built && !b.ruined && (c.site === 'any' || b.type === c.site));
   if ('alive' in c) return byRole(s, c.alive) !== null;
   if ('rank' in c) return s.rank === c.rank;
   if ('chiefTrait' in c) return !!chief(s)?.traits.includes(c.chiefTrait);
@@ -169,7 +170,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('crown' in e) { const v = target(s, rng, e.crown, ev); if (v) crown(s, v); }
     else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) crown(s, v); }
-    else if ('regencyFor' in e) openRegency(s, e.regencyFor);
+    else if ('regencyFor' in e) { if (openRegency(s, e.regencyFor)) outcome = 'else'; } // 'else': the child rules alone
     else if ('educate' in e) {
       const v = findAnywhere(s, ev.subject);
       if (v) { if (!v.traits.includes(e.educate)) v.traits.push(e.educate); v.educated = true; }
@@ -201,7 +202,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('vassal' in e) {
       const n = s.neighbors.find((x) => x.id === (e.vassal ? ev.neighbor : s.vassalOf));
       if (e.vassal && n && s.vassalOf === null) { s.vassalOf = n.id; s.chronicle.push({ day: d, key: 'chronicle.vassal', params: { neighbor: n.name } }); }
-      if (!e.vassal && n) { s.vassalOf = null; s.chronicle.push({ day: d, key: 'chronicle.freedom', params: { neighbor: n.name } }); }
+      if (!e.vassal && n) { s.vassalOf = null; s.chronicle.push({ day: d, key: 'chronicle.liberation', params: { neighbor: n.name } }); }
     }
     else if ('ally' in e) {
       const n = s.neighbors.find((x) => x.id === ev.neighbor);
@@ -213,12 +214,16 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       s.res[e.tax] = Math.max(0, s.res[e.tax] - due);
     }
     else if ('levy' in e) {
-      const men = workforce(s).filter((v) => v.role === null).slice(0, e.levy);
-      for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.job = null; v.work = null; v.levy = true; s.away.push(v); }
-      if (men.length) s.events.scheduled.push({ day: d + 16, id: 'levy_return', subject: null, neighbor: null });
+      // men only, and never the chief's own family
+      const men = workforce(s).filter((v) => v.role === null && v.sex === 'm' && !isFamily(s, v)).slice(0, e.levy);
+      for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.job = null; v.work = null; v.levy = d + LEVY_DAYS; s.away.push(v); }
+      if (men.length) s.events.scheduled.push({ day: d + LEVY_DAYS, id: 'levy_return', subject: null, neighbor: null });
     }
     else if ('levyReturn' in e) {
-      for (const v of s.away.filter((x) => x.levy)) { s.away.splice(s.away.indexOf(v), 1); v.levy = false; s.villagers.push(v); }
+      for (const v of s.away.filter((x) => x.levy !== undefined && x.levy <= d)) { s.away.splice(s.away.indexOf(v), 1); v.levy = undefined; s.villagers.push(v); }
+    }
+    else if ('teachChildren' in e) {
+      for (const v of s.villagers) if (ageYears(v.birthDay, d) < ADULT_AGE && !v.traits.includes(e.teachChildren)) v.traits.push(e.teachChildren);
     }
     else if ('comeBack' in e) {
       const v = s.away.find((x) => x.id === ev.subject);
@@ -232,19 +237,20 @@ const findAnywhere = (s: GameState, id: number | null) =>
   id === null ? undefined : s.villagers.find((v) => v.id === id) ?? s.away.find((v) => v.id === id);
 
 /** A regent (the late chief's spouse, else Ermengarde, else Anselme, else the eldest adult) rules until the heir is 14. */
-function openRegency(s: GameState, heirId: number): void {
+function openRegency(s: GameState, heirId: number): boolean {
   const heir = s.villagers.find((v) => v.id === heirId);
-  if (!heir) return;
+  if (!heir) return false;
   const d = day(s);
   const adult = (v: Villager | null | undefined) => !!v && v.id !== heir.id && ageYears(v.birthDay, d) >= ADULT_AGE;
   const late = s.lateChief;
   const spouse = s.villagers.find((v) => late !== null && v.spouse === late);
   const regent = [spouse, byRole(s, 'elder'), byRole(s, 'friar')].find(adult)
     ?? s.villagers.filter(adult).sort((a, b) => a.birthDay - b.birthDay)[0];
-  if (!regent) { crown(s, heir); return; } // nobody else: the child rules
+  if (!regent) { crown(s, heir); return true; } // nobody else: the child rules
   crown(s, regent, 'chronicle.regency');
   const wait = Math.max(1, (ADULT_AGE - ageYears(heir.birthDay, d)) * DAYS_PER_YEAR);
   s.events.scheduled.push({ day: d + wait, id: 'succession_regency_end', subject: heir.id, neighbor: null });
+  return false;
 }
 
 /** Applies the player's choice once; the result stays on screen until dismiss(). */

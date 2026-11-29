@@ -48,8 +48,9 @@ export function assignWorkers(s: GameState, occ: Int32Array): void {
     if (!adults.has(v) || (v.job !== 'builder' && (!place || !place.built))) clear(v);
   }
   for (const job of JOBS) {
-    const workers = s.villagers.filter((v) => v.job === job);
-    for (let i = workers.length - 1; i >= s.jobTargets[job]; i--) clear(workers[i]);
+    // the ones who walk farthest are let go first
+    const workers = s.villagers.filter((v) => v.job === job).sort((a, b) => b.workDist - a.workDist);
+    for (let i = 0; i < workers.length - s.jobTargets[job]; i++) clear(workers[i]);
   }
 
   for (const job of JOBS) {

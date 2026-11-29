@@ -28,5 +28,6 @@ export function rebuild(s: GameState, id: number): boolean {
   if (half.some(([r, n]) => s.res[r] < n)) return false;
   for (const [r, n] of half) s.res[r] -= n;
   b.ruined = false;
+  b.rebuilt = true; // only half was paid: abandoning it gives back that half
   return true;
 }

@@ -9,6 +9,8 @@ export const frEvents: Record<string, string> = {
   'event.succession.result.regency': '{chief} gouvernera jusqu’à la majorité de l’héritier.',
   'event.succession.kind.heir': 'héritier du chef',
   'event.succession.kind.notable': 'notable du hameau',
+  'event.succession.kind.adult': 'adulte du hameau',
+  'event.succession.result.regency.else': 'Personne pour la régence : {chief} règne seul, si jeune soit-il.',
   'event.succession_regency_end.title': 'La majorité de {subject}',
   'event.succession_regency_end.text': '{subject} a quatorze ans. Selon la coutume, la régence prend fin et le bâton change de mains.',
   'event.succession_regency_end.choice.crown': 'Remettre le bâton à {subject}',

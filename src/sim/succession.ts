@@ -4,7 +4,7 @@ import { ADULT_AGE } from './jobs';
 import { byRole } from './people';
 import type { GameState, Role, Villager } from './types';
 
-export type Candidate = { id: number; kind: 'heir' | 'notable' | 'regency' };
+export type Candidate = { id: number; kind: 'heir' | 'notable' | 'adult' | 'regency' };
 
 const NOTABLE_ORDER: Role[] = ['ambitious', 'carpenter', 'friar', 'elder'];
 
@@ -26,7 +26,7 @@ export function successionCandidates(s: GameState): Candidate[] {
   // No heir and no notable: the eldest adult, or else the eldest child under a regency of their own.
   const eldest = [...s.villagers].sort((a, b) => a.birthDay - b.birthDay)[0];
   if (!eldest) return [];
-  return [{ id: eldest.id, kind: age(eldest) >= ADULT_AGE ? 'notable' : 'regency' }];
+  return [{ id: eldest.id, kind: age(eldest) >= ADULT_AGE ? 'adult' : 'regency' }];
 }
 
 dynamicChoices.succession = (s) =>

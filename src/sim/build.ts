@@ -73,9 +73,9 @@ export function progressConstruction(state: GameState, workDays: number): void {
       b.built = true;
       b.progress = BUILDINGS[b.type].workDays;
       state.alerts.push({ key: 'alert.built', params: { building: b.type }, day: dayOf(state.tick) });
-      const first = state.buildings.filter((x) => x.built && x.type === b.type).length === 1;
-      if (first && (b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well'))
-        state.chronicle.push({ day: dayOf(state.tick), key: `chronicle.built.${b.type}` });
+      const key = `chronicle.built.${b.type}`;
+      if ((b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well') && !state.chronicle.some((e) => e.key === key))
+        state.chronicle.push({ day: dayOf(state.tick), key });
     }
   }
 }
@@ -85,7 +85,7 @@ export function demolish(state: GameState, id: number): boolean {
   if (i < 0 || state.buildings[i].type === 'council' || BUILDINGS[state.buildings[i].type].mark) return false;
   const [b] = state.buildings.splice(i, 1);
   // An unfinished site gives everything back (its cost was only set aside); a finished building, half; a ruin, nothing.
-  if (!b.ruined) for (const [r, n] of Object.entries(BUILDINGS[b.type].cost) as [Resource, number][]) state.res[r] += b.built ? Math.floor(n / 2) : n;
+  if (!b.ruined) for (const [r, n] of Object.entries(BUILDINGS[b.type].cost) as [Resource, number][]) state.res[r] += b.built || b.rebuilt ? Math.floor(n / 2) : n;
   for (const v of state.villagers) {
     if (v.home === id) v.home = null;
     if (v.work === id) { v.job = null; v.work = null; v.workDist = 0; }

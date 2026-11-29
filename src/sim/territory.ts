@@ -47,7 +47,7 @@ export function loseLand(s: GameState, n: number, to: 'common' | number): number
   const c = councilCentre(s);
   let lost = 0;
   while (lost < n) {
-    let best = -1, bestD = -1;
+    let best = -1, bestD = -Infinity;
     for (let y = 0; y < map.size; y++)
       for (let x = 0; x < map.size; x++) {
         const i = idx(map, x, y);
@@ -55,7 +55,9 @@ export function loseLand(s: GameState, n: number, to: 'common' | number): number
         const d = Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y);
         if (d <= HEART_RADIUS) continue;
         const border = D4.some(([dx, dy]) => !inBounds(map, x + dx, y + dy) || map.owner[idx(map, x + dx, y + dy)] !== OWNER_HAMLET);
-        if (border && d > bestD) { bestD = d; best = i; }
+        // toward the neighbour who takes it (its side of the hamlet), else simply the farthest
+        const score = to === 'common' ? d : Math.cos(Math.atan2(y + 0.5 - c.y, x + 0.5 - c.x) - map.neighborDirs[to]) * 100 + d;
+        if (border && score > bestD) { bestD = score; best = i; }
       }
     if (best < 0) break;
     map.owner[best] = target;

@@ -48,9 +48,9 @@ export function killVillager(s: GameState, v: Villager, cause: DeathCause): void
 }
 
 /** Someone leaves the hamlet for good (not a death). */
-export function departVillager(s: GameState, v: Villager): void {
+export function departVillager(s: GameState, v: Villager, key = 'alert.departure', params: Record<string, string> = {}): void {
   remove(s, v);
-  s.alerts.push({ key: 'alert.departure', params: { name: v.name }, day: dayOf(s.tick) });
+  s.alerts.push({ key, params: { name: v.name, ...params }, day: dayOf(s.tick) });
 }
 
 export function dailyPopulation(s: GameState, rng: Rng): void {

@@ -1,3 +1,4 @@
+import { EVENTS } from '../content/events';
 import { foundDiplomacy } from './state';
 import { SAVE_VERSION, type GameState } from './types';
 
@@ -19,7 +20,17 @@ export function deserialize(json: string): GameState {
   // v1 (step 1, never published) is not migrated: the story needs a chief, a family and notables.
   if (s.version < 2) throw new SaveError('outdated');
   if (!Array.isArray(s.map?.terrain) || !Array.isArray(s.villagers) || !Array.isArray(s.buildings)) throw new SaveError('corrupt');
-  return migrate(s as GameState);
+  const g = migrate(s as GameState);
+  const isObj = (o: unknown) => !!o && typeof o === 'object';
+  const whole = isObj(g.res) && ['wood', 'stone', 'food', 'gold'].every((r) => typeof (g.res as Record<string, unknown>)[r] === 'number')
+    && isObj(g.jobTargets) && isObj(g.today) && isObj(g.flags) && isObj(g.events) && Array.isArray(g.events?.scheduled)
+    && Array.isArray(g.chronicle) && isObj(g.tutorial) && isObj(g.lord) && Array.isArray(g.neighbors) && Array.isArray(g.away);
+  if (!whole) throw new SaveError('corrupt');
+  // an event from another version of the content would freeze the game: drop it
+  const known = new Set(EVENTS.map((e) => e.id));
+  if (g.events.pending && !known.has(g.events.pending.id)) g.events.pending = null;
+  g.events.scheduled = g.events.scheduled.filter((e) => known.has(e.id));
+  return g;
 }
 
 /** v2 (step 2) -> v3: the kingdom arrives (lord, neighbours), nothing else changes. */

@@ -6,7 +6,8 @@ import { economyTick } from '../../src/sim/economy';
 import { choiceAllowed, choicesOf, dailyEvents, dismiss, eligible, resolve, trigger } from '../../src/sim/events';
 import { chief } from '../../src/sim/people';
 import { deserialize, serialize } from '../../src/sim/save';
-import { newGame } from '../../src/sim/state';
+import { makeVillager, newGame } from '../../src/sim/state';
+import { createRng } from '../../src/sim/rng';
 import type { GameState } from '../../src/sim/types';
 import { fixedRng } from '../helpers';
 
@@ -126,8 +127,8 @@ describe('choices', () => {
   });
   it('keeps a pending event through a save', () => {
     const s = fresh();
-    trigger(s, 'rich');
-    expect(deserialize(serialize(s)).events.pending).toEqual({ id: 'rich', subject: null, choice: null, outcome: null, neighbor: null });
+    trigger(s, 'merchant'); // a real event: unknown ones are dropped when loading
+    expect(deserialize(serialize(s)).events.pending).toEqual({ id: 'merchant', subject: null, choice: null, outcome: null, neighbor: null });
   });
   it('speeds up building sites with fastBuild', () => {
     const run = (buff: boolean) => {
@@ -216,12 +217,15 @@ describe('diplomatic events', () => {
   });
   it('sends men to war and brings them home', () => {
     const s = fresh();
+    const rng = createRng(3);
+    for (let i = 0; i < 2; i++) s.villagers.push(makeVillager(s, rng, { ageYears: 25, sex: 'm' })); // men to send
     const count = s.villagers.length;
     trigger(s, 'levy');
     resolve(s, fixedRng([0.5]), D, 'go');
     expect(s.villagers.length).toBe(count - 2);
     expect(s.away.filter((v) => v.levy)).toHaveLength(2);
     dismiss(s);
+    s.tick += 8 * TICKS_PER_DAY; // their day home
     trigger(s, 'levy_return');
     resolve(s, fixedRng([0.5]), D, 'back');
     expect(s.villagers.length).toBe(count);

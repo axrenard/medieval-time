@@ -26,15 +26,17 @@ export interface Neighbor {
   cooldowns: Record<string, number>;
 }
 
-export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number; ruined?: boolean }
+export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number; ruined?: boolean; rebuilt?: boolean }
 
 export interface Villager {
   id: number; name: string; sex: 'f' | 'm'; birthDay: number; traits: Trait[];
   sick: boolean; hungerDays: number; happiness: number; home: number | null;
   job: Job | null; work: number | null; workDist: number;
   role: Role | null; spouse: number | null; parents: number[]; educated: boolean;
-  /** away serving the lord's war (comes back with the levy) */
-  levy?: boolean;
+  /** away at war: the day this soldier comes home */
+  levy?: number;
+  /** a notable's role, kept while they hold the chief's staff (a regent) */
+  formerRole?: Role | null;
 }
 
 export interface Alert { key: string; params?: Record<string, string | number>; day: number }

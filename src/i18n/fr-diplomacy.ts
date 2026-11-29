@@ -23,7 +23,7 @@ export const frDiplomacy: Record<string, string> = {
   'chronicle.lord_tax.refuse': '{chief} refuse l’impôt de {lord}.',
 
   'event.lord_levy.title': 'La levée',
-  'event.lord_levy.text': '{lord} part en guerre et convoque deux hommes du hameau pour une saison.',
+  'event.lord_levy.text': '{lord} part en guerre et convoque deux hommes du hameau pour huit jours.',
   'event.lord_levy.choice.send': 'Envoyer deux hommes',
   'event.lord_levy.choice.pay': 'Payer pour s’en dispenser',
   'event.lord_levy.choice.refuse': 'Refuser',
@@ -124,7 +124,7 @@ export const frDiplomacy: Record<string, string> = {
   'event.border_claim.result.negotiate.else': '{neighborChief} refuse tout partage, vexé.',
   'event.border_claim.result.withdraw': '{neighborChief} apprécie le geste.',
   'event.levy_return.title': 'Retour de la guerre',
-  'event.levy_return.text': 'Les hommes partis servir le seigneur reviennent, amaigris, avec des histoires qu’ils ne racontent qu’à moitié.',
+  'event.levy_return.text': 'Les hommes partis à la guerre reviennent, amaigris, avec des histoires qu’ils ne racontent qu’à moitié.',
   'event.levy_return.choice.back': 'Les accueillir',
   'event.levy_return.result.back': 'On fait chauffer la soupe. Ils sont rentrés.',
 };

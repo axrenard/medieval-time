@@ -64,7 +64,9 @@ export type Effect =
   | { tax: 'gold' | 'food'; share?: number }
   /** n ordinary adults go to the lord's war */
   | { levy: number }
-  | { levyReturn: true };
+  | { levyReturn: true }
+  /** every child of the hamlet learns something (the friar's school) */
+  | { teachChildren: Trait };
 
 export interface ChoiceDef {
   id: string;

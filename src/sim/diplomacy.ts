@@ -1,5 +1,6 @@
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { trigger } from './events';
+import { storageCapacity } from './economy';
 import { workforce } from './jobs';
 import { departVillager, killVillager } from './population';
 import type { Rng } from './rng';
@@ -39,6 +40,7 @@ export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, 
   const p = price(s, n, res, side);
   if (side === 'buy') {
     if (s.res.gold < p) return { ok: false, reason: 'gold' };
+    if (s.res[res] + LOT > storageCapacity(s)) return { ok: false, reason: 'storage' };
     s.res.gold -= p;
     s.res[res] += LOT;
   } else {
@@ -92,7 +94,7 @@ export function marry(s: GameState, id: number, rng: Rng): ActionResult {
   const free = s.villagers.filter((v) => v.role === null && v.spouse === null && v.parents.length === 0 && ageYears(v.birthDay, day) >= 16);
   if (!free.length) return { ok: false, reason: 'nobody' };
   const leaving = rng.pick(free);
-  departVillager(s, leaving);
+  departVillager(s, leaving, 'alert.marriage', { neighbor: n.name });
   const newcomer = makeVillager(s, rng, { ageYears: rng.int(17, 30), sex: leaving.sex === 'f' ? 'm' : 'f' });
   s.villagers.push(newcomer);
   addRelation(n, 20);
@@ -114,7 +116,9 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
   const n = neighbor(s, id);
   if (!ready(s, n, 'raid')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'raid');
+  if (n.allied) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // one does not raid an ally
   const won = battle(s, rng, n.strength);
+  let killed = false;
   if (won) {
     s.res.food += 15;
     s.res.gold += 10;
@@ -123,10 +127,10 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
     s.events.scheduled.push({ day: dayOf(s.tick) + 16, id: 'neighbor_raid', subject: null, neighbor: id });
   } else {
     const pool = workforce(s).filter((v) => v.role === null);
-    if (pool.length) killVillager(s, rng.pick(pool), 'misfortune');
+    if (pool.length) { killVillager(s, rng.pick(pool), 'misfortune'); killed = true; }
     addRelation(n, -20);
   }
-  entry(s, won ? 'chronicle.raid.won' : 'chronicle.raid.lost', { neighbor: n.name });
+  entry(s, won ? 'chronicle.raid.won' : killed ? 'chronicle.raid.lost' : 'chronicle.raid.repelled', { neighbor: n.name });
   return { ok: true, won };
 }
 
@@ -157,6 +161,7 @@ export function seasonalDiplomacy(s: GameState, rng: Rng): void {
     // each neighbour drifts toward its nature: the friendly ones warm up, the warlike ones turn hostile
     const target = TEMPER_LEANING[n.temper];
     n.relation += Math.sign(target - n.relation) * Math.min(4, Math.abs(target - n.relation));
+    if (n.allied && n.relation <= -20) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // an ally turned hostile is an ally no more
   }
   if (s.vassalOf === null) return;
   const lord = neighbor(s, s.vassalOf);

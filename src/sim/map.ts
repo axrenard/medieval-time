@@ -155,7 +155,13 @@ function ensureHamletResources(m: GameMap, rng: Rng) {
       if (t === T.forest && d < HAMLET_RADIUS + 7 && d > 7) forestNear = true;
     }
   // Always one fertile patch big enough for a first 3x3 field.
-  stamp(m, ...spotAt(m, rng, 8.5), fertile < 12 ? 3 : 2.6, T.fertile);
-  if (!rockNear) stamp(m, ...spotAt(m, rng, 10), 1.5, T.rock);
+  const field = spotAt(m, rng, 8.5);
+  stamp(m, ...field, fertile < 12 ? 3 : 2.6, T.fertile);
+  // Always a quarry site: a few rocks ringed with buildable grass, away from the field.
+  let quarry = spotAt(m, rng, 9);
+  for (let k = 0; k < 16 && Math.hypot(quarry[0] - field[0], quarry[1] - field[1]) < 8; k++) quarry = spotAt(m, rng, 9);
+  stamp(m, ...quarry, 3.2, T.grass);
+  stamp(m, ...quarry, 1.2, T.rock);
+  void rockNear;
   if (!forestNear) stamp(m, ...spotAt(m, rng, HAMLET_RADIUS + 3), 3, T.forest);
 }

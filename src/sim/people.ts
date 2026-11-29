@@ -22,7 +22,8 @@ export function isFamily(s: GameState, v: Villager): boolean {
 /** Makes v the chief: the former chief (if alive) steps back, v leaves their trade and their notable role. */
 export function crown(s: GameState, v: Villager, chronicleKey = 'chronicle.succession'): void {
   const old = chief(s);
-  if (old && old !== v) old.role = null;
+  if (old && old !== v) { old.role = old.formerRole ?? null; old.formerRole = undefined; } // a regent goes back to who they were
+  if (v.role && v.role !== 'chief') v.formerRole = v.role;
   v.role = 'chief';
   v.job = null;
   v.work = null;

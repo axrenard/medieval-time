@@ -118,7 +118,7 @@ const NOTABLES: EventDef[] = [
   {
     id: 'friar_school', when: [{ alive: 'friar' }, { built: 'chapel' }], weight: 3, once: true,
     choices: [
-      { id: 'accept', effects: [{ flag: 'school', set: true }, { mood: 3 }], chronicle: true },
+      { id: 'accept', effects: [{ flag: 'school', set: true }, { mood: 3 }, { teachChildren: 'curious' }], chronicle: true },
       { id: 'refuse', effects: [{ moodOf: 'friar', add: -10 }] },
     ],
   },
@@ -137,7 +137,7 @@ const VILLAGE: EventDef[] = [
     id: 'wolves', when: [{ season: [3] }], weight: 3, cooldown: 96,
     choices: [
       { id: 'hunt', effects: [{ chance: 0.2, then: [{ kill: 'random' }], otherwise: [{ mood: 4 }] }] },
-      { id: 'palisade', requires: [{ res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }] },
+      { id: 'palisade', requires: [{ res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }, { flag: 'palisade', set: true }] },
       { id: 'ignore', effects: [{ res: 'food', add: -20 }] },
       { id: 'lead', requires: [{ chiefTrait: 'seasoned' }], effects: [{ mood: 6 }] },
     ],

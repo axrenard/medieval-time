@@ -57,7 +57,7 @@ export class Walkers {
   sync(state: GameState, occ: Int32Array): void {
     const byId = new Map(state.buildings.map((b) => [b.id, b]));
     const council = state.buildings.find((b) => b.type === 'council')!;
-    const site = state.buildings.find((b) => !b.built);
+    const site = state.buildings.find((b) => !b.built && !b.ruined);
     const day = dayOf(state.tick);
     this.paths.clear();
     const seen = new Set<number>();
