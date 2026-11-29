@@ -118,7 +118,7 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
     s.alerts.push({ key: 'alert.newcomers', params: { n }, day });
   }
   for (const v of [...s.villagers]) {
-    if (v.role === 'chief' || ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
+    if (v.role === 'chief' || v.role === 'priest' || ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
     if (!rng.chance(DEPARTURE.chance)) continue;
     departVillager(s, v);
   }

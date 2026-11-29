@@ -367,6 +367,7 @@ export const fr: Record<string, string> = {
   'role.friar': 'le frère convers',
   'role.miller': 'le meunier',
   'role.smith': 'la forgeronne',
+  'role.priest': 'le curé',
   'ui.villager.role': 'Rôle',
   'found.title': 'Fonder un hameau',
   'found.intro': 'Une poignée de familles, quelques cabanes, un feu de conseil sur les terres d’un seigneur. Tout reste à faire.',

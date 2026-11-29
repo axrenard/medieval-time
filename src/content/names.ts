@@ -29,9 +29,10 @@ export const NOTABLES: Record<'elder' | 'ambitious' | 'carpenter' | 'friar', Not
   friar: { name: 'Anselme', sex: 'm', age: 38 },
 };
 /** The village's notables: they settle when their workplace is built. */
-export const VILLAGE_NOTABLES: Record<'miller' | 'smith', Notable> = {
+export const VILLAGE_NOTABLES: Record<'miller' | 'smith' | 'priest', Notable> = {
   miller: { name: 'Guérin', sex: 'm', age: 46 },
   smith: { name: 'Ysabeau', sex: 'f', age: 33 },
+  priest: { name: 'Bérenger', sex: 'm', age: 52 },
 };
 export const ALL_NOTABLES: Record<Exclude<Role, 'chief'>, Notable> = { ...NOTABLES, ...VILLAGE_NOTABLES };
 

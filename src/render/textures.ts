@@ -501,6 +501,18 @@ function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {
   return bake(r, g, 3);
 }
 
+/** The priest: a long black cassock, a white collar, a tonsure. */
+function priest(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
+  g.poly([-4, 0, 4, 0, 3, -11, -3, -11]).fill(0x1f1c1e);
+  g.rect(-2.4, -11.4, 4.8, 1.4).fill(0xf4f1ea);
+  g.circle(0, -13.5, 2.8).fill(C.skin);
+  g.poly([-2.9, -14.2, -2.2, -15.8, 2.2, -15.8, 2.9, -14.2]).fill(0x8a8a86);
+  g.moveTo(0, -9).lineTo(0, -5).moveTo(-1.4, -7.8).lineTo(1.4, -7.8).stroke({ width: 0.9, color: 0xd4b04a });
+  return bake(r, g, 3);
+}
+
 function chicken(r: Renderer): Tex {
   const g = new Graphics();
   g.ellipse(0, 0, 3, 1.2).fill({ color: 0x000000, alpha: 0.2 });
@@ -541,6 +553,7 @@ export function createTextures(r: Renderer): Textures {
   const buildings = { 0: spring, 1: forSeason(1, spring), 2: forSeason(2, spring), 3: forSeason(3, spring) } as Textures['buildings'];
   const villagers: Record<string, Tex> = {};
   for (const sex of ['f', 'm'] as const) for (const [job, color] of Object.entries(JOB_COLORS)) villagers[`${sex}:${job}`] = villager(r, sex, color);
+  villagers['m:priest'] = priest(r);
   const sizes = new Set(TYPES.map((t) => BUILDINGS[t].size.join('x')));
   return {
     terrain: terrainSet(r, false),

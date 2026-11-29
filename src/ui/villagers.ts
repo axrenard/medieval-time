@@ -13,7 +13,7 @@ import { h, setText } from './dom';
 import { moodWord } from './hud';
 
 const jobLabel = (v: Villager, s: GameState) =>
-  v.role === 'chief' ? t('role.chief')
+  v.role === 'chief' || v.role === 'priest' ? t(`role.${v.role}`)
     : ageYears(v.birthDay, dayOf(s.tick)) < ADULT_AGE ? t('ui.villager.child') : t(`job.one.${v.job ?? 'idle'}`);
 
 function dl(rows: [string, string][]) {

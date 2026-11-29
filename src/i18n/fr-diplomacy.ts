@@ -1,10 +1,11 @@
 // Texts of the diplomatic events (French).
 export const frDiplomacy: Record<string, string> = {
   'event.lord_letter.title': 'Une lettre scellée',
-  'event.lord_letter.text': 'Un clerc de {lord} apporte une lettre à sceau rouge : vingt âmes, une chapelle, des réserves, un hiver tenu. Le seigneur veut bien inscrire {hamlet} comme village. Les frais de chancellerie sont de 10 écus.',
-  'event.lord_letter.choice.pay': 'Payer les frais et sceller la lettre',
+  'event.lord_letter.text': 'Un clerc de {lord} apporte une lettre à sceau rouge : vingt âmes, une chapelle, des réserves, un hiver tenu. {hamlet} peut devenir paroisse et village, et recevoir un curé. Il faut payer son voyage et sa première année : 10 écus.',
+  'event.lord_letter.choice.pay': 'Faire venir le curé (10 écus)',
   'event.lord_letter.choice.later': 'Le prier de repasser',
-  'event.lord_letter.result.pay': 'Le clerc fait fondre la cire. Vous voilà village, et les voisins l’apprendront vite.',
+  'event.lord_letter.result.pay': 'Le père Bérenger arrive à dos de mule, en soutane poussiéreuse. Vous voilà village, et les voisins l’apprendront vite.',
+  'chronicle.lord_letter.pay': 'Le père Bérenger devient curé de {hamlet}.',
   'event.lord_letter.result.later': 'Le clerc range sa lettre. Il repassera dans une semaine.',
   'event.lord_envoy.title': 'L’envoyé du seigneur',
   'event.lord_envoy.text': 'Un cavalier aux couleurs de {lord} entre au hameau. Il compte les toits, renifle les greniers et rappelle que l’impôt tombe à l’automne.',

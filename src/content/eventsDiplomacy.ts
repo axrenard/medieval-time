@@ -48,7 +48,7 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
     // the hamlet is ready to be a village: the lord makes it official, for a fee
     id: 'lord_letter', when: [], weight: 0, forced: true,
     choices: [
-      { id: 'pay', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { relation: 'lord', add: 5 }, { promote: 'village' }] },
+      { id: 'pay', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { relation: 'lord', add: 5 }, { settle: 'priest' }, { promote: 'village' }], chronicle: true },
       { id: 'later', effects: [] },
     ],
   },

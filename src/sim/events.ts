@@ -18,7 +18,7 @@ export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
 export const DEFAULT_COOLDOWN = 64;
 export const LEVY_DAYS = 8;
-const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith'];
+const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest'];
 
 const day = (s: GameState) => dayOf(s.tick);
 const alive = (s: GameState, id: number | null) => id !== null && (s.villagers.some((v) => v.id === id) || s.away.some((v) => v.id === id));

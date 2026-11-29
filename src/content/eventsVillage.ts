@@ -108,6 +108,44 @@ export const VILLAGE_LIFE: EventDef[] = [
       { id: 'ignore', effects: [{ mood: 2 }, { moodOf: 'friar', add: -15 }] },
     ],
   },
+  // ---- the priest (comes with the lord's letter)
+  {
+    id: 'priest_tithe', when: [V, { alive: 'priest' }], weight: 3, cooldown: 96,
+    choices: [
+      { id: 'pay', requires: [{ res: 'food', gte: 20 }], effects: [{ res: 'food', add: -20 }, { moodOf: 'priest', add: 10 }, { mood: 3 }] },
+      { id: 'half', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }] },
+      { id: 'refuse', effects: [{ moodOf: 'priest', add: -15 }, { mood: -2 }] },
+    ],
+  },
+  {
+    id: 'priest_friar', when: [V, { alive: 'priest' }, { alive: 'friar' }], weight: 3, once: true,
+    choices: [
+      { id: 'priest', effects: [{ moodOf: 'priest', add: 15 }, { moodOf: 'friar', add: -20 }] },
+      { id: 'friar', effects: [{ moodOf: 'friar', add: 15 }, { moodOf: 'priest', add: -20 }] },
+      { id: 'share', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { moodOf: 'priest', add: 5 }, { moodOf: 'friar', add: 5 }] },
+    ],
+  },
+  {
+    id: 'priest_baptisms', when: [V, { alive: 'priest' }, { pop: { gte: 24 } }], weight: 2, cooldown: 128,
+    choices: [
+      { id: 'feast', requires: [{ res: 'food', gte: 15 }], effects: [{ res: 'food', add: -15 }, { mood: 5 }, { moodOf: 'priest', add: 5 }] },
+      { id: 'simple', effects: [{ mood: 1 }] },
+    ],
+  },
+  {
+    id: 'priest_confession', when: [V, { alive: 'priest' }, { alive: 'ambitious' }, { minDay: 60 }], weight: 2, once: true,
+    choices: [
+      { id: 'summon', effects: [{ moodOf: 'ambitious', add: -15 }, { mood: 2 }] },
+      { id: 'trust', effects: [{ moodOf: 'ambitious', add: 10 }, { moodOf: 'priest', add: -10 }] },
+    ],
+  },
+  {
+    id: 'priest_relic', when: [V, { alive: 'priest' }, { flag: 'relic', is: false }], weight: 2, once: true,
+    choices: [
+      { id: 'buy', requires: [{ res: 'gold', gte: 25 }], effects: [{ res: 'gold', add: -25 }, { mood: 8 }, { moodOf: 'priest', add: 10 }, { flag: 'relic', set: true }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'priest', add: -5 }] },
+    ],
+  },
   // ---- the village grows
   {
     id: 'families_come', when: [V, { freeBeds: 4 }, { mood: { gte: 55 } }], weight: 2, cooldown: 128,

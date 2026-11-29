@@ -74,7 +74,7 @@ export type Effect =
   /** the lord's letter: the hamlet becomes a village (and the neighbours take notice) */
   | { promote: 'village' }
   /** a notable of the village settles (miller, smith) */
-  | { settle: 'miller' | 'smith' };
+  | { settle: 'miller' | 'smith' | 'priest' };
 
 export interface ChoiceDef {
   id: string;

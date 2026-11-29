@@ -26,7 +26,9 @@ export type Trait =
 export type Weather = 'normal' | 'rain' | 'drought' | 'good' | 'snow' | 'bitter' | 'mild';
 export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   // the village's notables, who come with the mill and the forge
-  | 'miller' | 'smith';
+  | 'miller' | 'smith'
+  // the village's priest, who comes with the lord's letter
+  | 'priest';
 export type Rank = 'hamlet' | 'village';
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 

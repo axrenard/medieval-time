@@ -4,7 +4,9 @@ import { TRAITS } from '../content/traits';
 import { canPlace } from './build';
 import { JOBS } from './jobs';
 import { placeMark } from './marks';
-import { foundDiplomacy, SQUARE_AT } from './state';
+import { VILLAGE_NOTABLES } from '../content/names';
+import { createRng } from './rng';
+import { foundDiplomacy, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
@@ -51,6 +53,11 @@ function migrate(s: GameState): GameState {
     if (canPlace(s, 'square', x, y).ok) s.buildings.push({ id: s.nextId++, type: 'square', x, y, built: true, progress: 0 });
   }
   if (s.flags?.palisade && placeMark(s, 'palisade')) delete s.flags.palisade;
+  // a village saved before the priest existed gets him
+  if (s.rank === 'village' && !s.villagers.some((v) => v.role === 'priest')) {
+    const n = VILLAGE_NOTABLES.priest;
+    s.villagers.push(makeVillager(s, createRng(s.seed), { ageYears: n.age, sex: n.sex, name: n.name, role: 'priest' }));
+  }
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));
   if (s.version === 2) {

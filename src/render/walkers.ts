@@ -116,6 +116,7 @@ export class Walkers {
     const byId = new Map(state.buildings.map((b) => [b.id, b]));
     const council = state.buildings.find((b) => b.type === 'council')!;
     const square = state.buildings.find((b) => b.type === 'square') ?? council;
+    const chapel = state.buildings.find((b) => b.type === 'chapel' && b.built);
     const site = state.buildings.find((b) => !b.built && !b.ruined);
     const day = dayOf(state.tick);
     this.paths.clear();
@@ -141,7 +142,7 @@ export class Walkers {
       const home = v.home === null ? undefined : byId.get(v.home);
       const child = ageYears(v.birthDay, day) < ADULT_AGE;
       const target = v.job === 'builder' ? site : v.work === null ? undefined : byId.get(v.work);
-      const texKey = `${v.sex}:${v.job ?? 'idle'}`;
+      const texKey = v.role === 'priest' ? 'm:priest' : `${v.sex}:${v.job ?? 'idle'}`;
       let w = this.items.get(v.id);
       if (!w) {
         const start = home ? centerOf(home) : centerOf(council);
@@ -155,7 +156,7 @@ export class Walkers {
       w.child = child;
       w.homeless = !home;
       w.s.scale.set(child ? 0.72 : 1);
-      w.anchor = child && home ? centerOf(home) : centerOf(square);
+      w.anchor = child && home ? centerOf(home) : v.role === 'priest' && chapel ? centerOf(chapel) : centerOf(square);
       w.radius = child ? 1.6 : 3;
       // the worker walks to the tile of its own spot (in front of the building), never through the building;
       // if that tile is taken (water, another building), to the nearest side and stays there

@@ -21,7 +21,7 @@ export function jobCapacity(s: GameState, job: Job): number {
 }
 
 /** Adults who can be given a trade (the chief holds council and never works a trade). */
-export const workforce = (s: GameState) => s.villagers.filter((v) => v.role !== 'chief' && ageYears(v.birthDay, dayOf(s.tick)) >= ADULT_AGE);
+export const workforce = (s: GameState) => s.villagers.filter((v) => v.role !== 'chief' && v.role !== 'priest' && ageYears(v.birthDay, dayOf(s.tick)) >= ADULT_AGE);
 
 export function setJobTarget(s: GameState, job: Job, n: number): number {
   if (job === 'builder') return (s.jobTargets.builder = 0);

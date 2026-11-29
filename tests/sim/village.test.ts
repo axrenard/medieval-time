@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { BUILDINGS } from '../../src/content/buildings';
 import { EVENTS } from '../../src/content/events';
 import { FESTIVALS } from '../../src/content/festivals';
-import { TICKS_PER_DAY } from '../../src/sim/calendar';
+import { ageYears, dayOf, TICKS_PER_DAY } from '../../src/sim/calendar';
+import { VILLAGE_NOTABLES } from '../../src/content/names';
+import { workforce } from '../../src/sim/jobs';
+import { byRole } from '../../src/sim/people';
+import { deserialize, serialize } from '../../src/sim/save';
 import { askHelp, ally, claimLand, gift, intendant, marry, raid, trade } from '../../src/sim/diplomacy';
 import { choiceAllowed, dismiss, eligible, resolve } from '../../src/sim/events';
 import { findSpot, placeBuilding } from '../../src/sim/build';
@@ -119,5 +123,48 @@ describe('the lord’s tax', () => {
     expect(taxAmount(s)).toEqual({ gold: n, food: 3 * n });
     s.rank = 'village';
     expect(taxAmount(s)).toEqual({ gold: 2 * n, food: 3 * n });
+  });
+});
+
+describe('the priest', () => {
+  const ready = () => {
+    const s = newGame(1);
+    rich(s);
+    s.res.tools = 20;
+    for (const type of ['chapel', 'storehouse'] as BuildingType[]) {
+      const p = findSpot(s, type)!;
+      placeBuilding(s, type, p.x, p.y)!.built = true;
+    }
+    s.flags.firstWinter = true;
+    const rng = createRng(3);
+    while (s.villagers.length < 20) s.villagers.push(makeVillager(s, rng, { ageYears: 20 }));
+    return s;
+  };
+  it('comes with the lord’s letter: the 10 écus pay his coming, and he does not work', () => {
+    const s = ready();
+    s.res.gold = 30;
+    checkRank(s);
+    resolve(s, fixedRng([0.5]), EVENTS, 'pay');
+    const priest = byRole(s, 'priest')!;
+    expect(priest.name).toBe(VILLAGE_NOTABLES.priest.name);
+    expect(ageYears(priest.birthDay, dayOf(s.tick))).toBeGreaterThanOrEqual(18);
+    expect(workforce(s)).not.toContain(priest);
+    expect(s.rank).toBe('village');
+  });
+  it('brings events of his own, only once he is there', () => {
+    const s = ready();
+    s.rank = 'village';
+    s.tick = 120 * TICKS_PER_DAY;
+    const tithe = def('priest_tithe');
+    expect(eligible(s, tithe)).toBe(false);
+    s.villagers.push(makeVillager(s, createRng(1), { ageYears: 50, sex: 'm', name: 'Bérenger', role: 'priest' }));
+    expect(eligible(s, tithe)).toBe(true);
+  });
+  it('is given to a village saved before he existed', () => {
+    const g = newGame(1);
+    g.rank = 'village';
+    const back = deserialize(serialize(g));
+    expect(byRole(back, 'priest')?.name).toBe(VILLAGE_NOTABLES.priest.name);
+    expect(byRole(deserialize(serialize(newGame(1))), 'priest')).toBeNull();
   });
 });
