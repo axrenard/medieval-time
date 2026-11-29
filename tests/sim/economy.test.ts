@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PROD } from '../../src/content/balance';
 import { BUILDINGS } from '../../src/content/buildings';
 import { findSpot, placeBuilding } from '../../src/sim/build';
 import { ageYears, dayOf, TICKS_PER_DAY } from '../../src/sim/calendar';
@@ -39,7 +40,7 @@ describe('economyTick', () => {
     day(s);
     expect(s.res.wood - wood).toBeCloseTo(6, 6);
   });
-  it('farmers harvest nothing in spring and 10 a day in summer', () => {
+  it('farmers harvest nothing in spring, and PROD.farmer each a day in summer', () => {
     const s = newGame(1);
     const field: Building = { id: s.nextId++, type: 'field', x: 10, y: 10, built: true, progress: 1 };
     s.buildings.push(field);
@@ -50,7 +51,7 @@ describe('economyTick', () => {
     s.tick = 8 * TICKS_PER_DAY;
     s.res.food = 100;
     day(s);
-    expect(s.res.food).toBeCloseTo(110 - eaten(s), 6);
+    expect(s.res.food).toBeCloseTo(100 + 2 * PROD.farmer - eaten(s), 6);
   });
   it('adults eat 1 a day and children half', () => {
     const s = newGame(1);

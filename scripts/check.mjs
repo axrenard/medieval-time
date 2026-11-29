@@ -11,6 +11,14 @@ const server = await preview({ preview: { port: 4173, strictPort: true }, logLev
 const url = 'http://localhost:4173/?debug';
 const browser = await chromium.launch({ channel: 'msedge' });
 
+async function found(page, name) {
+  await page.waitForSelector('#found-hamlet');
+  await page.fill('#found-hamlet', name);
+  await page.click('[data-action=found]');
+  await page.waitForFunction(() => window.__mt);
+  await page.waitForTimeout(500);
+}
+
 try {
   // ---- desktop ----
   const context = await browser.newContext({ viewport: { width: 1400, height: 900 } });
@@ -18,16 +26,20 @@ try {
   const errors = [];
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(url);
-  await page.waitForFunction(() => window.__mt);
-  await page.waitForTimeout(800);
   const mt = (expr, arg) => page.evaluate(expr, arg);
+  const st = (expr) => page.evaluate(`(() => { const s = window.__mt.state(); return ${expr}; })()`);
 
+  await page.goto(url);
+  await found(page, 'Testville');
   check(await page.locator('canvas').count() === 1, 'une toile de jeu');
+  check((await page.locator('.hud .place').textContent()).includes('Testville'), 'la barre du haut affiche « Hameau de Testville »');
   check((await page.locator('.hud .date').textContent()).includes('Printemps'), 'la barre du haut affiche « Printemps »');
+  check((await page.locator('.tutorial h3').textContent()).includes('cabane'), 'le tutoriel montre le premier objectif');
+  await page.click('[data-action=skip-tutorial]');
+  check(await page.locator('.tutorial').isHidden(), '« Passer le tutoriel » masque la carte');
 
   // build a hut through the interface
-  const wood = await mt(() => window.__mt.state().res.wood);
+  const wood = await st('s.res.wood');
   await page.click('[data-panel=build]');
   await page.click('[data-building=hut]');
   const spot = await mt(() => window.__mt.findSpot('hut'));
@@ -35,41 +47,91 @@ try {
   await page.mouse.move(pt.x, pt.y);
   await page.mouse.click(pt.x, pt.y);
   await page.waitForTimeout(200);
-  const after = await mt(() => window.__mt.state().res.wood);
+  const after = await st('s.res.wood');
   check(Math.abs(wood - after - 20) < 0.5, `poser une cabane coûte 20 bois (${wood} → ${after})`);
-  check(await mt(() => window.__mt.state().buildings.filter((b) => b.type === 'hut').length) === 3, 'la cabane est sur la carte');
+  const huts = () => st("s.buildings.filter((b) => b.type === 'hut').length");
+  check(await huts() === 3, 'la cabane est sur la carte');
 
   // jobs
   await page.click('[data-panel=jobs]');
   await page.click('button[data-job=builder][data-delta="1"]');
-  check(await mt(() => window.__mt.state().jobTargets.builder) === 1, 'Métiers : + bâtisseur donne une cible de 1');
+  check(await st('s.jobTargets.builder') === 1, 'Métiers : + bâtisseur donne une cible de 1');
 
   // speed x3
   await page.click('[aria-label="Vitesse ×3"]');
-  const t0 = await mt(() => window.__mt.state().tick);
+  const t0 = await st('s.tick');
   await page.waitForTimeout(5000);
-  const t1 = await mt(() => window.__mt.state().tick);
+  const t1 = await st('s.tick');
   check(t1 - t0 >= 10, `à ×3, le temps avance (${t1 - t0} pas en 5 s)`);
   await page.screenshot({ path: `${outDir}/check-desktop.png` });
 
-  // save and reload
-  await page.click('[data-panel=menu]');
-  await page.click('[data-action=save]');
-  const saved = await mt(() => window.__mt.state().tick);
+  // an event pauses the game, its choice applies, closing gives the speed back
+  await mt(() => window.__mt.trigger('merchant'));
+  await page.waitForSelector('.modal.event [data-choice=sell]');
+  check(await page.locator('[aria-label="Pause"]').getAttribute('aria-pressed') === 'true', 'un événement met le jeu en pause');
+  const frozen = await st('s.tick');
+  await page.waitForTimeout(1200);
+  check(await st('s.tick') === frozen, 'le temps est arrêté pendant l’événement');
+  await page.screenshot({ path: `${outDir}/check-event.png` });
+  const gold = await st('s.res.gold');
+  await page.click('[data-choice=sell]');
+  check(await st('s.res.gold') === gold + 12, `vendre au colporteur rapporte 12 or (${gold} → ${await st('s.res.gold')})`);
+  await page.click('[data-action=continue]');
+  check(await page.locator('.modal.event').count() === 0, '« Continuer » ferme la fenêtre');
+  check(await page.locator('[aria-label="Vitesse ×3"]').getAttribute('aria-pressed') === 'true', 'la vitesse ×3 revient après l’événement');
+
+  // an event that opens during a placement cancels it: no building put down by mistake
+  await page.click('[data-panel=build]');
+  await page.click('[data-building=hut]');
+  const spot2 = await mt(() => window.__mt.findSpot('hut'));
+  const pt2 = await mt(([x, y]) => window.__mt.tileToClient(x, y), [spot2.x, spot2.y]);
+  await page.mouse.move(pt2.x, pt2.y);
+  await mt(() => window.__mt.trigger('quarrel'));
+  await page.waitForSelector('.modal.event [data-choice=eldest]');
+  check(await page.locator('.placing').isHidden(), 'un événement annule la pose en cours');
+  await page.click('[data-choice=eldest]');
+  await page.click('[data-action=continue]');
+  await page.mouse.click(pt2.x, pt2.y);
+  await page.waitForTimeout(200);
+  check(await huts() === 3, 'aucune cabane posée par erreur après l’événement');
+
+  // the chronicle
+  await page.click('[data-panel=chronicle]');
+  check((await page.locator('.chron').textContent()).includes('Testville'), 'la chronique raconte la fondation de Testville');
+  await page.click('[data-action=copy-chronicle]');
+  await page.waitForTimeout(300);
+  await page.click('[data-panel=chronicle]');
+
+  // a pending event survives a reload, and its choice applies once
+  await mt(() => window.__mt.trigger('merchant'));
+  await page.waitForSelector('.modal.event [data-choice=sell]');
   await page.reload();
   await page.waitForFunction(() => window.__mt);
-  const reloaded = await mt(() => window.__mt.state().tick);
-  check(reloaded >= saved, `la partie se recharge (pas ${saved} → ${reloaded})`);
-  check(await mt(() => window.__mt.state().buildings.filter((b) => b.type === 'hut').length) === 3, 'la cabane est toujours là après rechargement');
-  console.log(`info: ${Math.round(await mt(() => window.__mt.fps()))} images/s (indicatif, navigateur sans fenêtre)`);
+  await page.waitForSelector('.modal.event [data-choice=sell]');
+  check(true, 'l’événement en attente est toujours là après rechargement');
+  const gold2 = await st('s.res.gold');
+  await page.click('[data-choice=sell]');
+  await page.click('[data-action=continue]');
+  check(await st('s.res.gold') === gold2 + 12, `son choix ne s’applique qu’une fois (${gold2} → ${await st('s.res.gold')})`);
 
-  // new game really starts over (the old hamlet must not be saved again while leaving)
+  // the end of the hamlet, then reloading the last save brings it back alive
+  await page.click('[data-panel=menu]');
+  await page.click('[data-action=save]');
+  await mt(() => window.__mt.endNow());
+  await page.waitForSelector('[data-action=reload]');
+  await page.screenshot({ path: `${outDir}/check-end.png` });
+  await Promise.all([page.waitForNavigation(), page.click('[data-action=reload]')]);
+  await page.waitForFunction(() => window.__mt);
+  check(await st('s.villagers.length') > 0 && !(await st('s.ended')), '« Recharger » ramène un hameau vivant');
+
+  // a new game starts over, with a new founding
   await page.click('[data-panel=menu]');
   await page.click('[data-action=new]');
   await Promise.all([page.waitForNavigation(), page.click('.modal .btn.danger')]);
-  await page.waitForFunction(() => window.__mt);
-  const fresh = await mt(() => ({ huts: window.__mt.state().buildings.filter((b) => b.type === 'hut').length, tick: window.__mt.state().tick }));
-  check(fresh.huts === 2 && fresh.tick < 60, `« Nouvelle partie » repart de zéro (${fresh.huts} cabanes, pas ${fresh.tick})`);
+  await found(page, 'Neuville');
+  const fresh = { huts: await huts(), tick: await st('s.tick'), name: await st('s.hamletName') };
+  check(fresh.huts === 2 && fresh.tick < 60 && fresh.name === 'Neuville', `« Nouvelle partie » repart de zéro (${fresh.huts} cabanes, pas ${fresh.tick}, ${fresh.name})`);
+  console.log(`info: ${Math.round(await mt(() => window.__mt.fps()))} images/s (indicatif, navigateur sans fenêtre)`);
   check(errors.length === 0, `aucune erreur dans la console${errors.length ? ' : ' + errors.join(' | ') : ''}`);
   await context.close();
 
@@ -77,15 +139,18 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   const p2 = await phone.newPage();
   await p2.goto(url);
-  await p2.waitForFunction(() => window.__mt);
-  await p2.waitForTimeout(800);
+  await p2.waitForSelector('#found-hamlet');
+  const smallButtons = () => p2.evaluate(() => [...document.querySelectorAll('#ui button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+  check(await smallButtons() === 0, 'mobile : fondation, boutons assez grands');
+  await found(p2, 'Mobilheim');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : pas de défilement horizontal');
-  const small = await p2.evaluate(() => [...document.querySelectorAll('#ui button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
-  check(small === 0, `mobile : boutons assez grands (${small} trop petits)`);
+  check(await smallButtons() === 0, 'mobile : boutons du jeu assez grands');
   await p2.screenshot({ path: `${outDir}/check-phone.png` });
-  await p2.click('[data-panel=jobs]');
-  await p2.waitForTimeout(200);
-  await p2.screenshot({ path: `${outDir}/check-phone-jobs.png` });
+  await p2.evaluate(() => window.__mt.trigger('fever_family'));
+  await p2.waitForSelector('.modal.event');
+  check(await smallButtons() === 0, 'mobile : boutons de l’événement assez grands');
+  check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : l’événement tient en largeur');
+  await p2.screenshot({ path: `${outDir}/check-phone-event.png` });
   await phone.close();
 } finally {
   await browser.close();

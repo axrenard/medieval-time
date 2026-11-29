@@ -54,7 +54,8 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
       setText(weather, WEATHER_ICONS[s.weather]);
       weather.title = t(`weather.${s.weather}`);
       weather.setAttribute('aria-label', t(`weather.${s.weather}`));
-      const sp = ctx.getSpeed();
+      // time is stopped while an event waits for a choice (or after the end): show it at once
+      const sp = s.events.pending || s.ended ? 0 : ctx.getSpeed();
       speedBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(i === sp)));
     },
   };
