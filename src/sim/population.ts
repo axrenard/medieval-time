@@ -1,0 +1,84 @@
+import { BIRTH, DEPARTURE, HAPPY, HUNGER_DEATH, OLD_AGE, SICKNESS } from '../content/balance';
+import { BUILDINGS } from '../content/buildings';
+import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
+import { ADULT_AGE } from './jobs';
+import type { Rng } from './rng';
+import { makeVillager } from './state';
+import type { GameState, Villager } from './types';
+import { WEATHER_EFFECTS } from './weather';
+
+const hasBuilt = (s: GameState, type: string) => s.buildings.some((b) => b.built && b.type === type);
+
+export function happinessTarget(v: Villager, s: GameState): number {
+  const day = dayOf(s.tick);
+  let h = HAPPY.base + (s.today.hungry ? HAPPY.hungry : HAPPY.fed);
+  if (seasonOf(day) === 3 && s.today.cold) h += HAPPY.cold;
+  if (v.home === null) h += HAPPY.homeless;
+  const chapel = hasBuilt(s, 'chapel');
+  if (chapel) h += HAPPY.chapel;
+  if (v.traits.includes('pious')) h += chapel ? HAPPY.pious : -HAPPY.pious;
+  if (hasBuilt(s, 'well')) h += HAPPY.well;
+  h += WEATHER_EFFECTS[s.weather].mood;
+  const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;
+  h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath);
+  return Math.max(0, Math.min(100, h));
+}
+
+export const averageHappiness = (s: GameState) =>
+  s.villagers.length ? s.villagers.reduce((n, v) => n + v.happiness, 0) / s.villagers.length : 0;
+
+function remove(s: GameState, v: Villager) {
+  s.villagers.splice(s.villagers.indexOf(v), 1);
+}
+
+export function dailyPopulation(s: GameState, rng: Rng): void {
+  const day = dayOf(s.tick);
+  const cold = s.today.cold, hungry = s.today.hungry, well = hasBuilt(s, 'well');
+  for (const v of [...s.villagers]) {
+    v.happiness += (happinessTarget(v, s) - v.happiness) * 0.1;
+    v.hungerDays = hungry ? v.hungerDays + 1 : 0;
+    const age = ageYears(v.birthDay, day);
+    let cause: 'age' | 'hunger' | 'sickness' | null = null;
+    if (age >= OLD_AGE.from && rng.chance((age - OLD_AGE.from) * OLD_AGE.perYear)) cause = 'age';
+    else if (v.hungerDays > 0 && rng.chance(Math.min(HUNGER_DEATH.perDay * v.hungerDays, HUNGER_DEATH.max))) cause = 'hunger';
+    else if (v.sick && rng.chance(SICKNESS.death * (cold || hungry ? 2 : 1))) cause = 'sickness';
+    if (cause) {
+      remove(s, v);
+      s.recentDeaths.push(day);
+      s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
+      continue;
+    }
+    if (v.sick) {
+      if (rng.chance(SICKNESS.recover)) v.sick = false;
+    } else {
+      const p = SICKNESS.daily * (cold ? SICKNESS.coldX : 1) * (hungry ? SICKNESS.hungryX : 1) * (well ? SICKNESS.wellX : 1);
+      if (rng.chance(p)) v.sick = true;
+    }
+  }
+}
+
+export function seasonalPopulation(s: GameState, rng: Rng): void {
+  const day = dayOf(s.tick);
+  const occupants = (id: number) => s.villagers.filter((v) => v.home === id).length;
+  const fed = s.res.food > BIRTH.foodPerHead * s.villagers.length;
+  if (fed && averageHappiness(s) > BIRTH.minHappiness) {
+    for (const mother of [...s.villagers]) {
+      const age = ageYears(mother.birthDay, day);
+      if (mother.sex !== 'f' || age < BIRTH.minAge || age > BIRTH.maxAge || mother.home === null) continue;
+      const hut = s.buildings.find((b) => b.id === mother.home);
+      if (!hut || occupants(hut.id) >= (BUILDINGS[hut.type].housing ?? 0)) continue;
+      if (!rng.chance(BIRTH.chance)) continue;
+      const baby = makeVillager(s, rng, { ageYears: 0 });
+      baby.birthDay = day;
+      baby.home = mother.home;
+      s.villagers.push(baby);
+      s.alerts.push({ key: 'alert.birth', params: { name: baby.name }, day });
+    }
+  }
+  for (const v of [...s.villagers]) {
+    if (ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
+    if (!rng.chance(DEPARTURE.chance)) continue;
+    remove(s, v);
+    s.alerts.push({ key: 'alert.departure', params: { name: v.name }, day });
+  }
+}
