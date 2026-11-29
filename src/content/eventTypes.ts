@@ -52,6 +52,7 @@ export type Effect =
   | { sendAway: 'subject' }
   | { comeBack: 'subject' }
   | { relation: 'lord' | 'neighbor'; add: number }
+  | { relation: 'lord' | 'neighbor'; set: number }
   /** > 0: commons join the hamlet; < 0: land goes to the event's neighbour */
   | { land: number }
   | { landFromNeighbor: number }
@@ -59,7 +60,8 @@ export type Effect =
   | { battle: 'neighbor' | 'lord'; then: Effect[]; otherwise?: Effect[] }
   | { vassal: boolean }
   | { ally: boolean }
-  | { tax: 'gold' | 'food' }
+  /** share: part of the tax paid (a plea heard by the lord) */
+  | { tax: 'gold' | 'food'; share?: number }
   /** n ordinary adults go to the lord's war */
   | { levy: number }
   | { levyReturn: true };

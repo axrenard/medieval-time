@@ -23,7 +23,8 @@ const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 64, raid: 32 
 export function price(s: GameState, n: Neighbor, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): number {
   const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
   const greedy = n.temper === 'greedy' ? 0.2 : 0;
-  const k = side === 'buy' ? (1 - n.relation / 300) * (1 + greedy) : (1 + n.relation / 300) * (1 - greedy);
+  // a margin on both sides: buying always costs more than selling brings back, whatever the friendship
+  const k = side === 'buy' ? (1.25 - n.relation / 500) * (1 + greedy) : (0.75 + n.relation / 500) * (1 - greedy);
   return Math.max(1, Math.round(base * k));
 }
 
@@ -105,7 +106,7 @@ export function claimLand(s: GameState, id: number): ActionResult {
   const n = neighbor(s, id);
   if (!ready(s, n, 'claim')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'claim');
-  trigger(s, 'border_dispute', null, id);
+  trigger(s, 'border_claim', null, id);
   return { ok: true };
 }
 
@@ -118,6 +119,7 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
     s.res.food += 15;
     s.res.gold += 10;
     addRelation(n, -40);
+    if (n.relation > -20) n.relation = -20; // whatever they thought of us, now they want revenge
     s.events.scheduled.push({ day: dayOf(s.tick) + 16, id: 'neighbor_raid', subject: null, neighbor: id });
   } else {
     const pool = workforce(s).filter((v) => v.role === null);

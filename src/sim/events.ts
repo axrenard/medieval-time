@@ -180,21 +180,23 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('relation' in e) {
       const target = e.relation === 'lord' ? s.lord : s.neighbors.find((n) => n.id === ev.neighbor);
-      if (target) addRelation(target, e.add);
+      if (target && 'set' in e) target.relation = Math.max(-100, Math.min(100, e.set));
+      else if (target && 'add' in e) addRelation(target, e.add);
     }
     else if ('land' in e) {
       const got = e.land > 0 ? gainLand(s, e.land, 'common') : loseLand(s, -e.land, ev.neighbor ?? 'common');
       if (got) s.chronicle.push({ day: d, key: e.land > 0 ? 'chronicle.land.gained' : 'chronicle.land.lost', params: { n: got } });
     }
     else if ('landFromNeighbor' in e) {
-      const got = ev.neighbor === null ? 0 : gainLand(s, e.landFromNeighbor, ev.neighbor);
+      const got = ev.neighbor === null ? 0 : gainLand(s, e.landFromNeighbor, ev.neighbor) || gainLand(s, e.landFromNeighbor, 'common');
       if (got) s.chronicle.push({ day: d, key: 'chronicle.land.gained', params: { n: got } });
     }
     else if ('pillage' in e) pillage(s, rng, e.pillage);
     else if ('battle' in e) {
       const enemy = e.battle === 'lord' ? LORD_STRENGTH : s.neighbors.find((n) => n.id === ev.neighbor)?.strength ?? 0;
-      outcome = battle(s, rng, enemy) ? 'then' : 'else';
-      outcome = apply(s, rng, outcome === 'then' ? e.then : e.otherwise ?? [], ev) ?? outcome;
+      const won = battle(s, rng, enemy);
+      apply(s, rng, won ? e.then : e.otherwise ?? [], ev);
+      outcome = won ? 'then' : 'else'; // the battle decides what the player reads, not what came after it
     }
     else if ('vassal' in e) {
       const n = s.neighbors.find((x) => x.id === (e.vassal ? ev.neighbor : s.vassalOf));
@@ -206,7 +208,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       if (n && n.allied !== e.ally) { n.allied = e.ally; s.chronicle.push({ day: d, key: e.ally ? 'chronicle.ally' : 'chronicle.ally.broken', params: { neighbor: n.name } }); }
     }
     else if ('tax' in e) {
-      const due = taxAmount(s)[e.tax];
+      const due = Math.floor(taxAmount(s)[e.tax] * (e.share ?? 1));
       if (s.res[e.tax] < due) addRelation(s.lord, -20);
       s.res[e.tax] = Math.max(0, s.res[e.tax] - due);
     }

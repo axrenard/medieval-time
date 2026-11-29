@@ -15,7 +15,7 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
     choices: [
       { id: 'gold', effects: [{ tax: 'gold' }, { relation: 'lord', add: 5 }] },
       { id: 'food', effects: [{ tax: 'food' }] },
-      { id: 'plead', effects: [{ chance: 0.4, then: [{ relation: 'lord', add: -5 }], otherwise: [{ relation: 'lord', add: -15 }] }] },
+      { id: 'plead', effects: [{ chance: 0.4, then: [{ tax: 'gold', share: 0.5 }, { relation: 'lord', add: -5 }], otherwise: [{ tax: 'gold' }, { relation: 'lord', add: -10 }] }] },
       { id: 'refuse', effects: [{ relation: 'lord', add: -30 }], chronicle: true },
     ],
   },
@@ -44,7 +44,7 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
   {
     id: 'lord_punitive', when: [], weight: 0, forced: true,
     choices: [
-      { id: 'submit', effects: [{ res: 'gold', add: -40 }, { relation: 'lord', add: 40 }], chronicle: true },
+      { id: 'submit', effects: [{ res: 'gold', add: -40 }, { relation: 'lord', set: -20 }], chronicle: true },
       {
         id: 'resist', chronicle: true,
         effects: [{ battle: 'lord', then: [{ relation: 'lord', add: -10 }], otherwise: [{ pillage: 2 }, { land: -20 }] }],
@@ -102,6 +102,14 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
     choices: [
       { id: 'rise', effects: [{ battle: 'neighbor', then: [{ vassal: false }], otherwise: [{ pillage: 1 }] }] },
       { id: 'wait', effects: [] },
+    ],
+  },
+  {
+    id: 'border_claim', when: [], weight: 0, forced: true, neighbor: 'random',
+    choices: [
+      { id: 'press', effects: [{ battle: 'neighbor', then: [{ land: 20 }, { relation: 'neighbor', add: -15 }], otherwise: [{ relation: 'neighbor', add: -20 }] }] },
+      { id: 'negotiate', effects: [{ chance: 0.5, then: [{ land: 10 }, { relation: 'neighbor', add: -5 }], otherwise: [{ relation: 'neighbor', add: -10 }] }] },
+      { id: 'withdraw', effects: [{ relation: 'neighbor', add: 5 }] },
     ],
   },
   { id: 'levy_return', when: [], weight: 0, forced: true, choices: [{ id: 'back', effects: [{ levyReturn: true }] }] },
