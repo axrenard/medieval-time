@@ -78,6 +78,21 @@ describe('generateMap', () => {
         expect(rockNear).toBe(true);
       });
 
+      it('has room for a 3x3 field on fertile hamlet land', () => {
+        let fits = false;
+        for (let y = 0; y < m.size - 3 && !fits; y++)
+          for (let x = 0; x < m.size - 3 && !fits; x++) {
+            let ok = true;
+            for (let dy = 0; dy < 3; dy++)
+              for (let dx = 0; dx < 3; dx++) {
+                const i = idx(m, x + dx, y + dy);
+                if (m.terrain[i] !== T.fertile || m.owner[i] !== OWNER_HAMLET) ok = false;
+              }
+            fits = ok;
+          }
+        expect(fits).toBe(true);
+      });
+
       it('lets villagers walk from the centre to every neighbour', () => {
         const owners = reachableOwners(m);
         for (let i = 0; i < 3; i++) expect(owners.has(neighborOwner(i))).toBe(true);

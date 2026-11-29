@@ -154,7 +154,8 @@ function ensureHamletResources(m: GameMap, rng: Rng) {
       if (t === T.rock && d < HAMLET_RADIUS + 1.5 && d > 7) rockNear = true;
       if (t === T.forest && d < HAMLET_RADIUS + 7 && d > 7) forestNear = true;
     }
-  if (fertile < 12) stamp(m, ...spotAt(m, rng, 9), 2.5, T.fertile);
+  // Always one fertile patch big enough for a first 3x3 field.
+  stamp(m, ...spotAt(m, rng, 8.5), fertile < 12 ? 3 : 2.6, T.fertile);
   if (!rockNear) stamp(m, ...spotAt(m, rng, 10), 1.5, T.rock);
   if (!forestNear) stamp(m, ...spotAt(m, rng, HAMLET_RADIUS + 3), 3, T.forest);
 }
