@@ -1,0 +1,311 @@
+import { Graphics, Sprite, type Renderer, type Texture } from 'pixi.js';
+import { BUILDINGS } from '../content/buildings';
+import type { Season } from '../sim/calendar';
+import { T, type Terrain } from '../sim/map';
+import { createRng } from '../sim/rng';
+import type { BuildingType, Job, Point } from '../sim/types';
+import { C } from './palette';
+
+/** A baked texture and the point of it that sits on the object's anchor. */
+export interface Tex { texture: Texture; pivot: Point }
+
+export function sprite(t: Tex): Sprite {
+  const s = new Sprite(t.texture);
+  s.pivot.set(t.pivot.x, t.pivot.y);
+  return s;
+}
+
+function bake(r: Renderer, g: Graphics, resolution = 2): Tex {
+  const b = g.getLocalBounds();
+  const texture = r.generateTexture({ target: g, resolution, antialias: true });
+  g.destroy();
+  return { texture, pivot: { x: -b.minX, y: -b.minY } };
+}
+
+/** Iso point from tile-space coordinates (origin = top corner of the footprint), z = height in px. */
+const P = (ix: number, iy: number, z = 0): [number, number] => [(ix - iy) * 32, (ix + iy) * 16 - z];
+const poly = (...pts: [number, number][]) => pts.flat();
+
+function diamond(g: Graphics, w: number, h: number, color: number, alpha = 1) {
+  g.poly(poly(P(0, 0), P(w, 0), P(w, h), P(0, h))).fill({ color, alpha });
+}
+
+// ---------- terrain ----------
+
+function tile(r: Renderer, base: number, specks: number[], seed: number, extra?: (g: Graphics) => void): Tex {
+  const g = new Graphics();
+  g.poly([0, -0.6, 32.6, 16, 0, 32.6, -32.6, 16]).fill(base);
+  const rng = createRng(seed);
+  for (let i = 0; i < 14; i++) {
+    const u = rng.next(), v = rng.next();
+    const [x, y] = P(0.1 + u * 0.8, 0.1 + v * 0.8);
+    g.ellipse(x, y, 1.6 + rng.next() * 1.6, 0.9 + rng.next() * 0.8).fill({ color: rng.pick(specks), alpha: 0.55 });
+  }
+  extra?.(g);
+  return bake(r, g);
+}
+
+function terrainSet(r: Renderer, winter: boolean): Record<Terrain, Tex[]> {
+  const W = (c: number) => (winter ? C.snow : c);
+  const ws = winter ? [C.snowShade, 0xffffff] : null;
+  const variants = (base: number, specks: number[], seed: number, extra?: (g: Graphics) => void) =>
+    [0, 1, 2].map((k) => tile(r, base, specks, seed * 10 + k, extra));
+  return {
+    [T.grass]: variants(W(C.grass), ws ?? [C.grassDark, C.grassLight], 1),
+    [T.fertile]: variants(winter ? C.snowShade : C.fertile, ws ?? [C.fertileDark, C.grassDark], 2),
+    [T.forest]: variants(W(C.forestFloor), ws ?? [C.leafDark, C.grassDark], 3),
+    [T.rock]: variants(winter ? C.snowShade : C.rockGround, [C.stoneDark, C.stoneLight], 4),
+    [T.water]: variants(winter ? 0x9cc3dc : C.water, [C.waterLight, 0x3f7fb0], 5),
+    [T.ford]: variants(winter ? 0xb7d3e4 : C.ford, [C.stone, C.stoneLight, C.waterLight], 6),
+  } as Record<Terrain, Tex[]>;
+}
+
+// ---------- buildings ----------
+
+interface HouseStyle {
+  inset: number; wallH: number; roofH: number;
+  wall: number; wallDark: number; roof: number; roofDark: number; roofLight?: number;
+  timber?: boolean; door?: boolean; window?: boolean; chimney?: boolean;
+}
+
+/** Hip-roofed box on a w*h footprint. Returns the chimney top (for smoke), if any. */
+function house(g: Graphics, w: number, h: number, s: HouseStyle): Point | null {
+  const i = s.inset, o = 0.14;
+  const D = P(i, h - i), Cc = P(w - i, h - i), B = P(w - i, i);
+  const up = ([x, y]: [number, number], z: number): [number, number] => [x, y - z];
+  // walls (front-left lighter, front-right darker)
+  g.poly(poly(D, Cc, up(Cc, s.wallH), up(D, s.wallH))).fill(s.wall);
+  g.poly(poly(Cc, B, up(B, s.wallH), up(Cc, s.wallH))).fill(s.wallDark);
+  if (s.timber) {
+    const beam = { width: 1.6, color: C.woodDark };
+    for (const p of [D, Cc, B]) g.moveTo(p[0], p[1]).lineTo(p[0], p[1] - s.wallH).stroke(beam);
+    const midL = P((i + w - i) / 2, h - i), midR = P(w - i, (i + h - i) / 2);
+    for (const p of [midL, midR]) g.moveTo(p[0], p[1]).lineTo(p[0], p[1] - s.wallH).stroke(beam);
+    g.moveTo(D[0], D[1] - s.wallH * 0.55).lineTo(Cc[0], Cc[1] - s.wallH * 0.55).lineTo(B[0], B[1] - s.wallH * 0.55).stroke(beam);
+  }
+  if (s.door) {
+    const a = P(w * 0.42, h - i), b = P(w * 0.58, h - i);
+    const dh = Math.min(15, s.wallH * 0.75);
+    g.poly(poly(a, b, up(b, dh), up(a, dh))).fill(C.woodDark);
+  }
+  if (s.window) {
+    const a = P(w - i, h * 0.4), b = P(w - i, h * 0.6);
+    g.poly(poly(up(a, s.wallH * 0.45), up(b, s.wallH * 0.45), up(b, s.wallH * 0.75), up(a, s.wallH * 0.75))).fill(0x3b2f25);
+  }
+  // roof
+  const z = s.wallH;
+  const A2 = P(i - o, i - o, z), B2 = P(w - i + o, i - o, z), C2 = P(w - i + o, h - i + o, z), D2 = P(i - o, h - i + o, z);
+  const apex = P(w / 2, h / 2, z + s.roofH);
+  g.poly(poly(A2, B2, apex)).fill(s.roofDark);
+  g.poly(poly(D2, A2, apex)).fill(s.roofLight ?? s.roof);
+  g.poly(poly(D2, C2, apex)).fill(s.roofLight ?? s.roof);
+  g.poly(poly(C2, B2, apex)).fill(s.roofDark);
+  g.moveTo(...D2).lineTo(...C2).lineTo(...B2).stroke({ width: 1, color: C.outline, alpha: 0.35 });
+  if (!s.chimney) return null;
+  const base = P(w * 0.68, h * 0.42, z + s.roofH * 0.55);
+  g.rect(base[0] - 2.5, base[1] - 9, 5, 9).fill(C.stoneDark);
+  g.rect(base[0] - 3, base[1] - 10, 6, 2).fill(C.stone);
+  return { x: base[0], y: base[1] - 10 };
+}
+
+function logPile(g: Graphics, x: number, y: number) {
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 3 - k; j++) g.circle(x + j * 5 + k * 2.5, y - k * 4, 2.6).fill(j % 2 ? C.woodLight : C.wood).stroke({ width: 0.8, color: C.woodDark });
+}
+
+function fireRing(g: Graphics, x: number, y: number) {
+  for (let a = 0; a < 8; a++) g.circle(x + Math.cos((a / 8) * 6.283) * 7, y + Math.sin((a / 8) * 6.283) * 3.5, 1.8).fill(C.stoneDark);
+  g.ellipse(x, y, 4.5, 2).fill(0x3a2a1a);
+}
+
+function cropRows(g: Graphics, season: Season) {
+  diamond(g, 3, 3, season === 3 ? C.snowShade : C.fertile);
+  for (let k = 0; k < 6; k++) {
+    const iy = 0.25 + k * 0.5;
+    const a = P(0.15, iy), b = P(2.85, iy);
+    g.moveTo(...a).lineTo(...b).stroke({ width: 2.2, color: season === 3 ? C.fertileDark : C.fertileDark });
+    for (let t = 0.05; t < 1; t += 0.09) {
+      const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t;
+      if (season === 0) g.circle(x, y - 1.5, 1.4).fill(C.grassLight);
+      if (season === 1) g.moveTo(x, y).lineTo(x + 0.6, y - 7).stroke({ width: 1.6, color: 0xd9b54a });
+      if (season === 2) g.moveTo(x, y).lineTo(x, y - 2.5).stroke({ width: 1.2, color: 0xb08a3e });
+    }
+  }
+}
+
+type BuildingTex = Tex & { chimney: Point | null };
+
+function building(r: Renderer, type: BuildingType, season: Season): BuildingTex {
+  const [w, h] = BUILDINGS[type].size;
+  const g = new Graphics();
+  let chimney: Point | null = null;
+  const thatched: HouseStyle = { inset: 0.25, wallH: 18, roofH: 20, wall: C.plaster, wallDark: C.plasterDark, roof: C.thatch, roofDark: C.thatchDark, timber: true, door: true, window: true, chimney: true };
+  const slate: HouseStyle = { inset: 0.2, wallH: 22, roofH: 24, wall: C.stone, wallDark: C.stoneDark, roof: C.slate, roofDark: C.slateDark, roofLight: C.slateLight, door: true, window: true };
+  switch (type) {
+    case 'hut': chimney = house(g, w, h, thatched); break;
+    case 'storehouse': house(g, w, h, { ...slate, wall: C.woodLight, wallDark: C.wood, timber: false, wallH: 24 }); break;
+    case 'council': {
+      fireRing(g, ...P(w * 0.95, h + 0.15));
+      chimney = house(g, w, h, { ...slate, wall: C.plaster, wallDark: C.plasterDark, timber: true, chimney: true });
+      const pole = P(0.3, 0.3);
+      g.moveTo(pole[0], pole[1]).lineTo(pole[0], pole[1] - 62).stroke({ width: 2, color: C.woodDark });
+      g.poly([pole[0], pole[1] - 62, pole[0] + 16, pole[1] - 57, pole[0], pole[1] - 50]).fill(0x8e2f2f);
+      break;
+    }
+    case 'chapel': {
+      house(g, w, h, { ...slate, inset: 0.35, wallH: 30, roofH: 30 });
+      const t = P(0.9, 0.9);
+      g.rect(t[0] - 7, t[1] - 58, 14, 40).fill(C.stoneLight);
+      g.poly([t[0] - 9, t[1] - 58, t[0] + 9, t[1] - 58, t[0], t[1] - 80]).fill(C.slateDark);
+      g.moveTo(t[0], t[1] - 80).lineTo(t[0], t[1] - 92).stroke({ width: 2, color: 0x4a3a20 });
+      g.moveTo(t[0] - 4, t[1] - 88).lineTo(t[0] + 4, t[1] - 88).stroke({ width: 2, color: 0x4a3a20 });
+      break;
+    }
+    case 'woodcutter':
+      chimney = house(g, w, h, { ...thatched, inset: 0.35, wallH: 15, roofH: 16 });
+      logPile(g, ...P(w - 0.1, h * 0.75));
+      break;
+    case 'hunter': {
+      chimney = house(g, w, h, { ...thatched, inset: 0.35, wallH: 15, roofH: 16, wall: C.woodLight, wallDark: C.wood, timber: false });
+      const [x, y] = P(w * 0.95, h * 0.5);
+      g.moveTo(x - 6, y).lineTo(x - 6, y - 16).moveTo(x + 6, y + 3).lineTo(x + 6, y - 13).moveTo(x - 6, y - 15).lineTo(x + 6, y - 12).stroke({ width: 1.5, color: C.woodDark });
+      g.rect(x - 4, y - 14, 7, 8).fill(0xb98a5a);
+      break;
+    }
+    case 'quarry': {
+      diamond(g, w, h, C.stoneDark);
+      for (const [ix, iy, s] of [[0.6, 0.7, 7], [1.3, 0.6, 6], [1, 1.3, 8], [1.6, 1.4, 5]] as const) {
+        const [x, y] = P(ix, iy);
+        g.poly([x - s, y, x, y - s * 0.9, x + s, y, x, y + s * 0.5]).fill(C.stone).stroke({ width: 0.8, color: C.stoneDark });
+      }
+      const [x, y] = P(0.2, 0.2);
+      g.moveTo(x, y).lineTo(x + 3, y - 34).lineTo(x + 26, y - 26).stroke({ width: 2, color: C.woodDark });
+      g.moveTo(x + 24, y - 26).lineTo(x + 24, y - 12).stroke({ width: 1, color: 0x333333 });
+      break;
+    }
+    case 'well': {
+      const [x, y] = P(0.5, 0.5);
+      g.ellipse(x, y + 2, 10, 5).fill(C.stoneDark);
+      g.rect(x - 10, y - 6, 20, 8).fill(C.stone);
+      g.ellipse(x, y - 6, 10, 5).fill(C.stoneLight);
+      g.ellipse(x, y - 6, 7, 3.3).fill(0x2b4a66);
+      g.moveTo(x - 9, y - 4).lineTo(x - 9, y - 24).moveTo(x + 9, y - 4).lineTo(x + 9, y - 24).stroke({ width: 2, color: C.woodDark });
+      g.poly([x - 13, y - 22, x, y - 32, x + 13, y - 22]).fill(C.slate);
+      break;
+    }
+    case 'field': cropRows(g, season); break;
+  }
+  return { ...bake(r, g), chimney };
+}
+
+function scaffold(r: Renderer, w: number, h: number): Tex {
+  const g = new Graphics();
+  diamond(g, w, h, C.fertileDark, 0.6);
+  const pole = { width: 2, color: C.woodLight };
+  const corners = [P(0.2, 0.2), P(w - 0.2, 0.2), P(w - 0.2, h - 0.2), P(0.2, h - 0.2)];
+  for (const [x, y] of corners) g.moveTo(x, y).lineTo(x, y - 26).stroke(pole);
+  for (const z of [10, 22]) {
+    const pts = corners.map(([x, y]) => [x, y - z] as [number, number]);
+    g.moveTo(...pts[3]).lineTo(...pts[2]).lineTo(...pts[1]).stroke({ width: 1.6, color: C.wood });
+  }
+  logPile(g, ...P(w * 0.6, h * 0.9));
+  return bake(r, g);
+}
+
+// ---------- nature ----------
+
+function tree(r: Renderer, kind: 'leafy' | 'pine', winter: boolean, seed: number): Tex {
+  const g = new Graphics();
+  const rng = createRng(seed);
+  const s = 0.85 + rng.next() * 0.35;
+  g.ellipse(0, 0, 9 * s, 4 * s).fill({ color: 0x000000, alpha: 0.18 });
+  g.rect(-1.8 * s, -12 * s, 3.6 * s, 12 * s).fill(C.trunk);
+  if (kind === 'pine') {
+    for (let k = 0; k < 3; k++) {
+      const y = -10 * s - k * 9 * s, half = (12 - k * 3) * s;
+      g.poly([-half, y, half, y, 0, y - 15 * s]).fill(k % 2 ? C.leafDark : C.leaf);
+      if (winter) g.poly([-half * 0.45, y - 8 * s, half * 0.45, y - 8 * s, 0, y - 15 * s]).fill(C.snow);
+    }
+  } else if (winter) {
+    for (const [dx, dy] of [[-8, -26], [7, -28], [0, -34], [-4, -20], [5, -19]])
+      g.moveTo(0, -11 * s).lineTo(dx * s, dy * s).stroke({ width: 1.4, color: C.trunk });
+  } else {
+    for (const [dx, dy, rr, c] of [[-5, -20, 8, C.leafDark], [5, -21, 8, C.leaf], [0, -28, 9, C.leaf], [-2, -24, 6, C.leafLight]] as const)
+      g.circle(dx * s, dy * s, rr * s).fill(c);
+  }
+  return bake(r, g);
+}
+
+function rock(r: Renderer, winter: boolean, seed: number): Tex {
+  const g = new Graphics();
+  const rng = createRng(seed);
+  const s = 0.8 + rng.next() * 0.5;
+  g.poly([-13 * s, 2, -9 * s, -9 * s, 1 * s, -14 * s, 12 * s, -6 * s, 13 * s, 3, 0, 7 * s]).fill(C.stoneDark);
+  g.poly([-9 * s, -9 * s, 1 * s, -14 * s, 12 * s, -6 * s, 2 * s, -3 * s]).fill(winter ? C.snow : C.stoneLight);
+  return bake(r, g);
+}
+
+// ---------- people and animals ----------
+
+export const JOB_COLORS: Record<Job | 'idle', number> = {
+  idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96,
+};
+
+function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
+  if (sex === 'f') g.poly([-4.2, 0, 4.2, 0, 2.6, -10, -2.6, -10]).fill(color);
+  else {
+    g.rect(-2.8, -4, 2, 4).fill(0x4a3a2a).rect(0.8, -4, 2, 4).fill(0x4a3a2a);
+    g.roundRect(-3.4, -11, 6.8, 8, 2).fill(color);
+  }
+  g.circle(0, -13.5, 2.8).fill(C.skin);
+  if (sex === 'f') g.poly([-3.2, -13, 0, -17.5, 3.2, -13, 2.6, -11, -2.6, -11]).fill(0xefe6d4);
+  else g.poly([-2.9, -14, 0, -17, 2.9, -14]).fill(0x5a3b22);
+  return bake(r, g, 3);
+}
+
+function chicken(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 3, 1.2).fill({ color: 0x000000, alpha: 0.2 });
+  g.ellipse(0, -3, 3.2, 2.4).fill(0xf6f1e6);
+  g.circle(2.6, -5, 1.4).fill(0xf6f1e6);
+  g.circle(2.9, -6.4, 0.8).fill(0xc0392b);
+  g.poly([3.8, -5, 5, -4.6, 3.8, -4.2]).fill(0xe0a030);
+  return bake(r, g, 3);
+}
+
+export interface Textures {
+  terrain: Record<Terrain, Tex[]>;
+  terrainWinter: Record<Terrain, Tex[]>;
+  buildings: Record<Season, Record<BuildingType, BuildingTex>>;
+  scaffold: Record<string, Tex>;
+  trees: { summer: Tex[]; winter: Tex[] };
+  rocks: { summer: Tex[]; winter: Tex[] };
+  villagers: Record<string, Tex>;
+  chicken: Tex;
+}
+
+const TYPES = Object.keys(BUILDINGS) as BuildingType[];
+
+export function createTextures(r: Renderer): Textures {
+  const forSeason = (season: Season, base?: Record<BuildingType, BuildingTex>) =>
+    Object.fromEntries(TYPES.map((t) => [t, base && t !== 'field' ? base[t] : building(r, t, season)])) as Record<BuildingType, BuildingTex>;
+  const spring = forSeason(0);
+  const buildings = { 0: spring, 1: forSeason(1, spring), 2: forSeason(2, spring), 3: forSeason(3, spring) } as Textures['buildings'];
+  const villagers: Record<string, Tex> = {};
+  for (const sex of ['f', 'm'] as const) for (const [job, color] of Object.entries(JOB_COLORS)) villagers[`${sex}:${job}`] = villager(r, sex, color);
+  const sizes = new Set(TYPES.map((t) => BUILDINGS[t].size.join('x')));
+  return {
+    terrain: terrainSet(r, false),
+    terrainWinter: terrainSet(r, true),
+    buildings,
+    scaffold: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, scaffold(r, w, h)]; })),
+    trees: {
+      summer: [0, 1, 2, 3, 4, 5].map((k) => tree(r, k % 3 === 2 ? 'pine' : 'leafy', false, 100 + k)),
+      winter: [0, 1, 2, 3, 4, 5].map((k) => tree(r, k % 3 === 2 ? 'pine' : 'leafy', true, 100 + k)),
+    },
+    rocks: { summer: [0, 1, 2].map((k) => rock(r, false, 200 + k)), winter: [0, 1, 2].map((k) => rock(r, true, 200 + k)) },
+    villagers,
+    chicken: chicken(r),
+  };
+}

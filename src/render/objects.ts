@@ -1,0 +1,137 @@
+import { Container, type Sprite } from 'pixi.js';
+import { BUILDINGS } from '../content/buildings';
+import type { Season } from '../sim/calendar';
+import { idx, neighborOwner, T } from '../sim/map';
+import { createRng } from '../sim/rng';
+import type { GameState } from '../sim/types';
+import { tileToScreen } from './iso';
+import type { ViewRect } from './terrain';
+import { sprite, type Tex, type Textures } from './textures';
+
+const overlaps = (a: ViewRect, b: ViewRect) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+
+function boundsOf(s: Sprite, t: Tex): ViewRect {
+  const l = s.x - t.pivot.x * s.scale.x, top = s.y - t.pivot.y * s.scale.y;
+  return { l, t: top, r: l + t.texture.width * s.scale.x, b: top + t.texture.height * s.scale.y };
+}
+
+/** Depth for iso sorting: sum of the object's centre coordinates in tile space. */
+export const depthOf = (x: number, y: number) => x + y;
+
+/** Trees, rocks, buildings and neighbours' decor, depth-sorted together (villagers join later). */
+export class ObjectLayer {
+  readonly container = new Container({ sortableChildren: true });
+  private nature: { s: Sprite; kind: 'trees' | 'rocks'; v: number; bounds: ViewRect }[] = [];
+  private decor: { s: Sprite; bounds: ViewRect; field: boolean }[] = [];
+  private buildings = new Map<number, { s: Sprite; key: string }>();
+  readonly chimneys = new Map<number, { x: number; y: number }>();
+  private winter = false;
+  private season: Season = 0;
+
+  constructor(private state: GameState, private tex: Textures) {
+    const { map } = state;
+    const rng = createRng(state.seed + 4242);
+    for (let y = 0; y < map.size; y++)
+      for (let x = 0; x < map.size; x++) {
+        const t = map.terrain[idx(map, x, y)];
+        if (t !== T.forest && t !== T.rock) continue;
+        const kind = t === T.forest ? 'trees' : 'rocks';
+        const list = tex[kind].summer;
+        const v = rng.int(0, list.length);
+        const s = sprite(list[v]);
+        const jx = (rng.next() - 0.5) * 0.4, jy = (rng.next() - 0.5) * 0.4;
+        const p = tileToScreen(x + 0.5 + jx, y + 0.5 + jy);
+        s.position.set(p.x, p.y);
+        s.zIndex = depthOf(x + 0.5 + jx, y + 0.5 + jy);
+        this.container.addChild(s);
+        this.nature.push({ s, kind, v, bounds: boundsOf(s, list[v]) });
+      }
+    this.placeNeighborDecor();
+  }
+
+  /** A few roofs and fields on each neighbour's land, near the map edge (decor only). */
+  private placeNeighborDecor() {
+    const { map } = this.state;
+    const c = map.size / 2;
+    map.neighborDirs.forEach((dir, k) => {
+      const rng = createRng(this.state.seed + 77 + k);
+      let houses = 0, fields = 0;
+      for (let tries = 0; tries < 400 && (houses < 9 || fields < 4); tries++) {
+        const a = dir + (rng.next() - 0.5) * 0.7, d = 53 + rng.next() * 8;
+        const x = Math.floor(c + Math.cos(a) * d), y = Math.floor(c + Math.sin(a) * d);
+        const isField = fields < 4 && rng.chance(0.35);
+        const n = isField ? 3 : 2;
+        let ok = true;
+        for (let dy = 0; dy < n && ok; dy++)
+          for (let dx = 0; dx < n && ok; dx++) {
+            const xx = x + dx, yy = y + dy;
+            if (xx >= map.size || yy >= map.size) { ok = false; break; }
+            const i = idx(map, xx, yy);
+            ok = map.owner[i] === neighborOwner(k) && (map.terrain[i] === T.grass || map.terrain[i] === T.fertile);
+          }
+        if (!ok || this.decor.some((o) => Math.abs(o.s.x - tileToScreen(x, y).x) < 90 && Math.abs(o.s.y - tileToScreen(x, y).y) < 50)) continue;
+        const t = this.tex.buildings[0][isField ? 'field' : 'hut'];
+        const s = sprite(t);
+        const p = tileToScreen(x, y);
+        s.position.set(p.x, p.y);
+        s.zIndex = depthOf(x + n / 2, y + n / 2);
+        s.tint = 0xe2d9c6;
+        this.container.addChild(s);
+        this.decor.push({ s, bounds: boundsOf(s, t), field: isField });
+        if (isField) fields++; else houses++;
+      }
+    });
+  }
+
+  /** Add, update or remove building sprites to match the state. */
+  syncBuildings(state: GameState, season: Season): void {
+    this.state = state;
+    this.season = season;
+    const seen = new Set<number>();
+    for (const b of state.buildings) {
+      seen.add(b.id);
+      const [w, h] = BUILDINGS[b.type].size;
+      const key = b.built ? `${b.type}:${b.type === 'field' ? season : 0}` : `scaffold:${w}x${h}`;
+      const t = b.built ? this.tex.buildings[season][b.type] : this.tex.scaffold[`${w}x${h}`];
+      let e = this.buildings.get(b.id);
+      if (!e) {
+        e = { s: sprite(t), key: '' };
+        const p = tileToScreen(b.x, b.y);
+        e.s.position.set(p.x, p.y);
+        e.s.zIndex = depthOf(b.x + w / 2, b.y + h / 2);
+        this.container.addChild(e.s);
+        this.buildings.set(b.id, e);
+      }
+      if (e.key !== key) {
+        e.s.texture = t.texture;
+        e.s.pivot.set(t.pivot.x, t.pivot.y);
+        e.key = key;
+      }
+      const chimney = b.built ? this.tex.buildings[season][b.type].chimney : null;
+      if (chimney) this.chimneys.set(b.id, { x: e.s.x + chimney.x, y: e.s.y + chimney.y });
+      else this.chimneys.delete(b.id);
+    }
+    for (const [id, e] of this.buildings)
+      if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); }
+    for (const d of this.decor) if (d.field) d.s.texture = this.tex.buildings[season].field.texture;
+  }
+
+  setWinter(winter: boolean): void {
+    if (winter === this.winter) return;
+    this.winter = winter;
+    for (const n of this.nature) n.s.texture = this.tex[n.kind][winter ? 'winter' : 'summer'][n.v].texture;
+  }
+
+  cull(view: ViewRect): void {
+    for (const n of this.nature) n.s.visible = overlaps(view, n.bounds);
+    for (const d of this.decor) d.s.visible = overlaps(view, d.bounds);
+  }
+
+  /** Small sway of the visible trees. */
+  sway(timeMs: number): void {
+    for (const n of this.nature)
+      if (n.kind === 'trees' && n.s.visible) n.s.skew.x = Math.sin(timeMs / 1100 + n.s.x * 0.05) * 0.035;
+  }
+
+  get currentSeason(): Season { return this.season; }
+}

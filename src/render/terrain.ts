@@ -1,0 +1,91 @@
+import { Container, Graphics, type Sprite } from 'pixi.js';
+import { idx, OWNER_COMMON, OWNER_HAMLET, T } from '../sim/map';
+import type { GameState } from '../sim/types';
+import { tileToScreen } from './iso';
+import { C } from './palette';
+import { sprite, type Textures } from './textures';
+
+export type ViewRect = { l: number; t: number; r: number; b: number };
+const CHUNK = 16;
+const NEIGHBOR_TINT = 0xc9c1ae;
+const overlaps = (a: ViewRect, b: ViewRect) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+
+/** Ground tiles in 16x16 chunks (hidden when off screen) plus the hamlet border. */
+export class TerrainLayer {
+  readonly container = new Container();
+  readonly border = new Graphics();
+  private chunks: { c: Container; bounds: ViewRect }[] = [];
+  private tiles: { s: Sprite; i: number; v: number }[] = [];
+  private water: { s: Sprite; phase: number }[] = [];
+  private winter = false;
+
+  constructor(private state: GameState, private tex: Textures) {
+    const { map } = state;
+    for (let cy = 0; cy < map.size; cy += CHUNK)
+      for (let cx = 0; cx < map.size; cx += CHUNK) {
+        const c = new Container();
+        for (let y = cy; y < cy + CHUNK; y++)
+          for (let x = cx; x < cx + CHUNK; x++) {
+            const i = idx(map, x, y);
+            const v = (x * 7 + y * 13) % 3;
+            const s = sprite(tex.terrain[map.terrain[i]][v]);
+            const p = tileToScreen(x, y);
+            s.position.set(p.x, p.y);
+            if (map.owner[i] > OWNER_COMMON) s.tint = NEIGHBOR_TINT;
+            c.addChild(s);
+            this.tiles.push({ s, i, v });
+            if (map.terrain[i] === T.water) this.water.push({ s, phase: (x + y) * 0.35 });
+          }
+        const top = tileToScreen(cx, cy), right = tileToScreen(cx + CHUNK, cy);
+        const bottom = tileToScreen(cx + CHUNK, cy + CHUNK), left = tileToScreen(cx, cy + CHUNK);
+        this.chunks.push({ c, bounds: { l: left.x - 4, r: right.x + 4, t: top.y - 4, b: bottom.y + 4 } });
+        this.container.addChild(c);
+      }
+    this.drawBorder();
+  }
+
+  /** Dashed line with boundary stones around the hamlet's land. */
+  drawBorder(): void {
+    const { map } = this.state;
+    const g = this.border.clear();
+    const own = (x: number, y: number) => x >= 0 && y >= 0 && x < map.size && y < map.size && map.owner[idx(map, x, y)] === OWNER_HAMLET;
+    let n = 0;
+    const stones: { x: number; y: number }[] = [];
+    for (let y = 0; y < map.size; y++)
+      for (let x = 0; x < map.size; x++) {
+        if (!own(x, y)) continue;
+        const top = tileToScreen(x, y), right = tileToScreen(x + 1, y), bottom = tileToScreen(x + 1, y + 1), left = tileToScreen(x, y + 1);
+        const edges: [boolean, typeof top, typeof top][] = [
+          [!own(x + 1, y), right, bottom], [!own(x, y + 1), left, bottom], [!own(x - 1, y), top, left], [!own(x, y - 1), top, right],
+        ];
+        for (const [open, a, b] of edges) {
+          if (!open) continue;
+          const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+          g.moveTo(a.x + (m.x - a.x) * 0.15, a.y + (m.y - a.y) * 0.15).lineTo(m.x - (m.x - a.x) * 0.15, m.y - (m.y - a.y) * 0.15);
+          if (n++ % 5 === 0) stones.push(a);
+        }
+      }
+    g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
+    for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+  }
+
+  setWinter(winter: boolean): void {
+    if (winter === this.winter) return;
+    this.winter = winter;
+    const set = winter ? this.tex.terrainWinter : this.tex.terrain;
+    for (const t of this.tiles) t.s.texture = set[this.state.map.terrain[t.i]][t.v].texture;
+  }
+
+  cull(view: ViewRect): void {
+    for (const ch of this.chunks) ch.c.visible = overlaps(view, ch.bounds);
+  }
+
+  animateWater(timeMs: number): void {
+    if (this.winter) return;
+    for (const w of this.water) {
+      const k = 0.92 + 0.08 * Math.sin(timeMs / 700 + w.phase);
+      const c = Math.round(255 * k);
+      w.s.tint = (c << 16) | (c << 8) | 255;
+    }
+  }
+}
