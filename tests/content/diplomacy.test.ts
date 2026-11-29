@@ -16,10 +16,11 @@ describe('diplomatic content', () => {
   it('has all the diplomatic events', () => {
     for (const id of DIPLOMATIC) expect(EVENTS.some((d) => d.id === id), id).toBe(true);
   });
-  it('brings the envoy and the tax to every hamlet, and some diplomacy', { timeout: 60000 }, () => {
+  it('brings the envoy and the tax, and some diplomacy once a village (a hamlet only hears its lord)', { timeout: 60000 }, () => {
     let distinct = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const s = newGame(seed);
+      s.rank = 'village';
       const rng = createRng(seed);
       const sites = (['field', 'woodcutter', 'hunter'] as BuildingType[]).map((t) => { const p = findSpot(s, t)!; return placeBuilding(s, t, p.x, p.y)!; });
       let staffed = false;
