@@ -3,7 +3,9 @@ import type { GameMap } from './map';
 export const SAVE_VERSION = 2;
 
 export type Resource = 'wood' | 'stone' | 'food' | 'gold';
-export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel';
+export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
+  // marks left by the story, never built by the player
+  | 'cemetery' | 'pillory' | 'gallows';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier';
 export type Trait =
   | 'hardworking' | 'lazy' | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful'
@@ -13,7 +15,7 @@ export type Weather = 'normal' | 'rain' | 'drought' | 'good' | 'snow' | 'bitter'
 export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar';
 export type Rank = 'hamlet' | 'village';
 
-export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number }
+export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number }
 
 export interface Villager {
   id: number; name: string; sex: 'f' | 'm'; birthDay: number; traits: Trait[];

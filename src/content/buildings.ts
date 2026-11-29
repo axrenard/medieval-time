@@ -10,6 +10,8 @@ export interface BuildingDef {
   storage?: number;
   placement: 'any' | 'fertile' | 'nearRock';
   walkable?: boolean;
+  /** placed by the story (cemetery, pillory, gallows): never built nor demolished by the player */
+  mark?: boolean;
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
@@ -22,6 +24,9 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   quarry: { size: [2, 2], cost: { wood: 20 }, workDays: 4, job: 'quarrier', slots: 3, placement: 'nearRock' },
   well: { size: [1, 1], cost: { stone: 15 }, workDays: 2, placement: 'any' },
   chapel: { size: [3, 3], cost: { wood: 40, stone: 40 }, workDays: 10, placement: 'any' },
+  cemetery: { size: [3, 3], cost: {}, workDays: 0, placement: 'any', mark: true },
+  pillory: { size: [1, 1], cost: {}, workDays: 0, placement: 'any', mark: true },
+  gallows: { size: [1, 1], cost: {}, workDays: 0, placement: 'any', mark: true },
 };
 
 /** Order of the build menu (the council is never built by the player). */

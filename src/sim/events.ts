@@ -5,6 +5,7 @@ import { ADULT_AGE, workforce } from './jobs';
 import { byRole, chief, childrenOf, crown } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
+import { placeMark } from './marks';
 import { makeVillager } from './state';
 import type { GameState, PendingEvent, Role, Villager } from './types';
 
@@ -127,7 +128,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('sickenRole' in e) { const v = byRole(s, e.sickenRole); if (v) v.sick = true; }
     else if ('buff' in e) { s.buffs = s.buffs.filter((b) => b.id !== e.buff); s.buffs.push({ id: e.buff, until: d + e.days }); }
-    else if ('mark' in e) s.flags[`mark.${e.mark}`] = true; // placed on the map by marks.ts
+    else if ('mark' in e) placeMark(s, e.mark);
     else if ('chance' in e) {
       outcome = rng.chance(e.chance) ? 'then' : 'else';
       apply(s, rng, outcome === 'then' ? e.then : e.otherwise ?? [], ev);

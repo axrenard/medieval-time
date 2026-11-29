@@ -26,6 +26,13 @@ export const fr: Record<string, string> = {
   'building.chapel.name': 'Chapelle',
   'building.chapel.desc': 'Réconforte les âmes, surtout les plus pieuses.',
 
+  'building.cemetery.name': 'Cimetière',
+  'building.cemetery.desc': 'Ici reposent ceux du hameau. Chaque tombe a son nom dans la chronique.',
+  'building.pillory.name': 'Pilori',
+  'building.pillory.desc': 'La justice du chef, exposée à tous.',
+  'building.gallows.name': 'Gibet',
+  'building.gallows.desc': 'La justice du seigneur. On évite d’y passer le soir.',
+
   // Placement refusals
   'place.reason.bounds': 'Hors de la carte.',
   'place.reason.territory': 'Ces terres ne sont pas à nous.',

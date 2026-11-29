@@ -3,6 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
 import { ADULT_AGE } from './jobs';
 import type { Rng } from './rng';
+import { addGrave } from './marks';
 import { makeVillager } from './state';
 import type { GameState, Villager } from './types';
 import { WEATHER_EFFECTS } from './weather';
@@ -39,6 +40,7 @@ export function killVillager(s: GameState, v: Villager, cause: DeathCause): void
   const day = dayOf(s.tick);
   remove(s, v);
   s.recentDeaths.push(day);
+  addGrave(s);
   if (seasonOf(day) === 3) { s.winterDeaths.total++; if (cause === 'cold') s.winterDeaths.cold++; }
   s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
   if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
@@ -67,6 +69,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
     if (cause) {
       remove(s, v);
       s.recentDeaths.push(day);
+  addGrave(s);
       s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
       if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
       if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });

@@ -58,7 +58,7 @@ export function mountVillagers(ctx: UiContext) {
       if (def.job) rows.push([t('ui.building.workers'), `${names(s.villagers.filter((v) => v.work === b.id))} (${s.villagers.filter((v) => v.work === b.id).length}/${def.slots})`]);
       if (def.housing) rows.push([t('ui.building.residents'), names(s.villagers.filter((v) => v.home === b.id))]);
       const body = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), dl(rows));
-      if (b.type !== 'council') {
+      if (b.type !== 'council' && !def.mark) {
         body.append(h('div', { class: 'actions' }, h('button', {
           class: 'btn danger',
           onclick: async () => {

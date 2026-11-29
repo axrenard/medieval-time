@@ -7,6 +7,7 @@ import { findSpot, placeBuilding } from '../sim/build';
 import { dayFraction } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { assignWorkers, setJobTarget } from '../sim/jobs';
+import { addGrave, placeMark } from '../sim/marks';
 import { createAutosaver, createStore, probeStorage } from '../sim/save';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
@@ -16,7 +17,7 @@ import { advance, type Speed } from './clock';
 
 const UI_EVERY_MS = 150;
 
-/** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo (a fresh game, never the saved one). */
+/** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo ?marks (a fresh game, never the saved one). */
 function debugGame(params: URLSearchParams): GameState {
   const s = newGame(Number(params.get('seed') ?? 1));
   s.tick = Number(params.get('tick') ?? 0);
@@ -28,6 +29,11 @@ function debugGame(params: URLSearchParams): GameState {
     }
     for (const [j, n] of [['farmer', 2], ['woodcutter', 2], ['hunter', 1], ['builder', 1]] as const) setJobTarget(s, j, n);
     assignWorkers(s, occupancy(s));
+  }
+  if (params.has('marks')) {
+    for (let i = 0; i < 7; i++) addGrave(s);
+    placeMark(s, 'pillory');
+    placeMark(s, 'gallows');
   }
   return s;
 }

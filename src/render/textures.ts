@@ -134,6 +134,25 @@ function cropRows(g: Graphics, season: Season) {
 
 type BuildingTex = Tex & { chimney: Point | null; fire: Point | null };
 
+/** Low fence and, by tiers of 3, up to 12 graves. */
+function cemetery(g: Graphics, tier: number) {
+  diamond(g, 3, 3, 0x6f8f45, 0.55);
+  const fence = { width: 1.4, color: C.woodDark };
+  const corners = [P(0.1, 0.1), P(2.9, 0.1), P(2.9, 2.9), P(0.1, 2.9)];
+  for (let i = 0; i < 4; i++) {
+    const [a, b] = [corners[i], corners[(i + 1) % 4]];
+    g.moveTo(a[0], a[1] - 5).lineTo(b[0], b[1] - 5).stroke(fence);
+    for (let k = 0; k <= 4; k++) { const x = a[0] + ((b[0] - a[0]) * k) / 4, y = a[1] + ((b[1] - a[1]) * k) / 4; g.moveTo(x, y).lineTo(x, y - 7).stroke(fence); }
+  }
+  const spots: [number, number][] = [[0.7, 0.7], [1.5, 0.7], [2.3, 0.7], [0.7, 1.5], [1.5, 1.5], [2.3, 1.5], [0.7, 2.3], [1.5, 2.3], [2.3, 2.3], [1.1, 1.1], [1.9, 1.9], [1.1, 1.9]];
+  for (const [ix, iy] of spots.slice(0, tier * 3)) {
+    const [x, y] = P(ix, iy);
+    g.ellipse(x, y + 1, 4.5, 2).fill(0x7a6040);
+    if ((ix + iy) % 0.8 < 0.4) { g.rect(x - 1, y - 10, 2, 10).fill(C.stoneDark); g.rect(x - 4, y - 8, 8, 2).fill(C.stoneDark); }
+    else g.roundRect(x - 3.5, y - 9, 7, 9, 3).fill(C.stone).stroke({ width: 0.8, color: C.stoneDark });
+  }
+}
+
 function building(r: Renderer, type: BuildingType, season: Season): BuildingTex {
   const [w, h] = BUILDINGS[type].size;
   const g = new Graphics();
@@ -196,6 +215,24 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       break;
     }
     case 'field': cropRows(g, season); break;
+    case 'cemetery': cemetery(g, 0); break;
+    case 'pillory': {
+      const [x, y] = P(0.5, 0.5);
+      g.ellipse(x, y, 7, 3.5).fill({ color: 0x000000, alpha: 0.15 });
+      g.rect(x - 1.8, y - 26, 3.6, 26).fill(C.woodDark);
+      g.roundRect(x - 11, y - 24, 22, 6, 1.5).fill(C.wood).stroke({ width: 1, color: C.woodDark });
+      for (const dx of [-6, 0, 6]) g.circle(x + dx, y - 21, dx ? 1.3 : 1.8).fill(0x2b2118);
+      break;
+    }
+    case 'gallows': {
+      const [x, y] = P(0.5, 0.5);
+      g.ellipse(x, y, 9, 4).fill({ color: 0x000000, alpha: 0.15 });
+      g.moveTo(x - 7, y).lineTo(x - 7, y - 40).lineTo(x + 9, y - 40).stroke({ width: 3, color: C.woodDark });
+      g.moveTo(x - 7, y - 30).lineTo(x + 1, y - 40).stroke({ width: 2, color: C.woodDark });
+      g.moveTo(x + 7, y - 40).lineTo(x + 7, y - 30).stroke({ width: 1, color: 0x8a7a5a });
+      g.circle(x + 7, y - 28.5, 2).stroke({ width: 1, color: 0x8a7a5a });
+      break;
+    }
   }
   const baked = bake(r, g);
   // chimney and fire points are in footprint coordinates (origin = top corner of the footprint)
@@ -288,6 +325,8 @@ export interface Textures {
   rocks: { summer: Tex[]; winter: Tex[] };
   villagers: Record<string, Tex>;
   chicken: Tex;
+  /** by tier: 0 (fenced, empty) to 4 (12 graves) */
+  cemetery: Tex[];
   puff: Tex;
   flake: Tex;
   drop: Tex;
@@ -315,6 +354,7 @@ export function createTextures(r: Renderer): Textures {
     rocks: { summer: [0, 1, 2].map((k) => rock(r, false, 200 + k)), winter: [0, 1, 2].map((k) => rock(r, true, 200 + k)) },
     villagers,
     chicken: chicken(r),
+    cemetery: [0, 1, 2, 3, 4].map((tier) => { const g = new Graphics(); cemetery(g, tier); return bake(r, g); }),
     puff: bake(r, new Graphics().circle(0, 0, 6).fill(0xffffff)),
     flake: bake(r, new Graphics().circle(0, 0, 1.6).fill(0xffffff)),
     drop: bake(r, new Graphics().moveTo(0, 0).lineTo(-1.5, 9).stroke({ width: 1.2, color: 0xcfe3f2 })),

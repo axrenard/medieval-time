@@ -82,7 +82,7 @@ export function progressConstruction(state: GameState, workDays: number): void {
 
 export function demolish(state: GameState, id: number): boolean {
   const i = state.buildings.findIndex((b) => b.id === id);
-  if (i < 0 || state.buildings[i].type === 'council') return false;
+  if (i < 0 || state.buildings[i].type === 'council' || BUILDINGS[state.buildings[i].type].mark) return false;
   const [b] = state.buildings.splice(i, 1);
   // An unfinished site gives everything back (its cost was only set aside); a finished building, half.
   for (const [r, n] of Object.entries(BUILDINGS[b.type].cost) as [Resource, number][]) state.res[r] += b.built ? Math.floor(n / 2) : n;

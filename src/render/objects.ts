@@ -92,8 +92,9 @@ export class ObjectLayer {
     for (const b of state.buildings) {
       seen.add(b.id);
       const [w, h] = BUILDINGS[b.type].size;
-      const key = b.built ? `${b.type}:${b.type === 'field' ? season : 0}` : `scaffold:${w}x${h}`;
-      const t = b.built ? this.tex.buildings[season][b.type] : this.tex.scaffold[`${w}x${h}`];
+      const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
+      const key = !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}`;
+      const t = !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {
         e = { s: sprite(t), key: '' };
