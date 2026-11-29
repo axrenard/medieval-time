@@ -124,6 +124,7 @@ try {
   check(await st('s.res.gold') === g0 - 10 && (await st('s.neighbors[0].relation')) > r0, 'un présent coûte 10 or et améliore la relation');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click();
   check(await st('s.res.gold') === g0 - 10, 'un second présent aussitôt est refusé (délai)');
+  await page.evaluate(() => { window.__mt.state().res.food = 100; }); // room in the stores (a full store refuses purchases)
   const f0 = await st('s.res.food'), g1 = await st('s.res.gold');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Acheter 10' }).click();
   check(await st('s.res.food') === f0 + 10 && (await st('s.res.gold')) < g1, 'acheter 10 de nourriture à un voisin');
