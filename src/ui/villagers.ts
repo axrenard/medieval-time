@@ -3,13 +3,15 @@ import { t } from '../i18n/t';
 import { demolish } from '../sim/build';
 import { ageYears, dayOf } from '../sim/calendar';
 import { ADULT_AGE } from '../sim/jobs';
+import { chief, isFamily } from '../sim/people';
 import type { GameState, Villager } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { moodWord } from './hud';
 
 const jobLabel = (v: Villager, s: GameState) =>
-  ageYears(v.birthDay, dayOf(s.tick)) < ADULT_AGE ? t('ui.villager.child') : t(`job.one.${v.job ?? 'idle'}`);
+  v.role === 'chief' ? t('role.chief')
+    : ageYears(v.birthDay, dayOf(s.tick)) < ADULT_AGE ? t('ui.villager.child') : t(`job.one.${v.job ?? 'idle'}`);
 
 function dl(rows: [string, string][]) {
   return h('dl', {}, ...rows.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));
@@ -34,6 +36,7 @@ export function mountVillagers(ctx: UiContext) {
       if (!v) return { sig: 'gone', title: t('ui.villagers'), body: h('p', {}, t('ui.none')) };
       const home = s.buildings.find((b) => b.id === v.home);
       const rows: [string, string][] = [
+        ...(v.role ? [[t('ui.villager.role'), t(`role.${v.role}`)] as [string, string]] : []),
         [t('ui.villager.age'), t('ui.villager.years', { n: ageYears(v.birthDay, dayOf(s.tick)) })],
         [t('ui.villager.traits'), v.traits.map((tr) => t(`trait.${tr}`)).join(', ')],
         [t('ui.villager.job'), jobLabel(v, s)],
@@ -75,20 +78,26 @@ export function mountVillagers(ctx: UiContext) {
     };
   }
 
+  let familyOnly = false;
   function listView() {
     const s = ctx.getState();
     const day = dayOf(s.tick);
-    const sorted = [...s.villagers].sort((a, b) => a.birthDay - b.birthDay);
+    const sorted = [...s.villagers].filter((v) => !familyOnly || isFamily(s, v)).sort((a, b) => a.birthDay - b.birthDay);
     const rows = sorted.map((v) => h('li', {}, h('button', { class: 'item', onclick: () => show(`villager:${v.id}`, villagerCard(v.id)) },
-      h('span', { class: 'name' }, v.name),
+      h('span', { class: 'name' }, v.role && v.role !== 'chief' ? `${v.name}, ${t(`role.${v.role}`)}` : v.name),
       h('span', { class: 'cost' }, t('ui.villager.years', { n: ageYears(v.birthDay, day) })),
       h('span', { class: 'sub' }, `${jobLabel(v, s)} · ${moodWord(v.happiness)}${v.sick ? ' · ' + t('ui.villager.sick') : ''}`))));
-    const sig = sorted.map((v) => `${v.id}:${v.job}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
-    return { sig, title: t('ui.villagers'), body: h('ul', { class: 'list' }, ...rows) };
+    const sig = familyOnly + sorted.map((v) => `${v.id}:${v.job}:${v.role}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
+    const head = chief(s);
+    const top = h('div', { class: 'actions' },
+      h('p', { class: 'note' }, head ? t('ui.chief', { name: head.name, age: ageYears(head.birthDay, day) }) : ''),
+      h('button', { class: 'btn ghost', 'data-action': 'family', onclick: () => { familyOnly = !familyOnly; show('villagers', listView); } },
+        familyOnly ? t('ui.everyone') : t('ui.family')));
+    return { sig, title: familyOnly ? t('ui.family') : t('ui.villagers'), body: h('div', {}, top, h('ul', { class: 'list' }, ...rows)) };
   }
 
   return {
-    openList: () => show('villagers', listView),
+    openList: () => { familyOnly = false; show('villagers', listView); },
     showVillager: (id: number) => show(`villager:${id}`, villagerCard(id)),
     showBuilding: (id: number) => show(`building:${id}`, buildingCard(id)),
     update() {

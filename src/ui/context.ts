@@ -13,6 +13,12 @@ export interface UiContext {
   /** Forces the view to resync after the player changed buildings or jobs. */
   onStateChanged(): void;
   storageAvailable: boolean;
+  /** applies a choice of the pending event (the game owns the random generator) */
+  chooseEvent(choiceId: string): void;
+  /** closes the event's result and gives back the speed the player had */
+  closeEvent(): void;
+  /** reloads the last save (after the hamlet's end); false if there is none */
+  reloadLastSave(): boolean;
   panel: PanelApi;
   toast(message: string): void;
   confirm(message: string, okLabel: string, danger?: boolean): Promise<boolean>;

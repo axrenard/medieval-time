@@ -8,6 +8,10 @@ import { dayFraction } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { assignWorkers, setJobTarget } from '../sim/jobs';
 import { addGrave, placeMark } from '../sim/marks';
+import { EVENTS } from '../content/events';
+import { endChronicle } from '../sim/chronicle';
+import { dismiss, resolve, trigger } from '../sim/events';
+import { createRng } from '../sim/rng';
 import { createAutosaver, createStore, probeStorage } from '../sim/save';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
@@ -54,6 +58,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   let speed: Speed = 1;
   let acc = 0;
   let leaving = false;
+  let pausedBy: Speed | null = null; // the speed the player had when an event paused the game
   let sinceUi = UI_EVERY_MS;
   const view: GameView = createView(app, state);
   if (params.has('zoom')) view.camera.setZoom(Number(params.get('zoom')));
@@ -70,17 +75,40 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     },
     onStateChanged: () => { view.sync(state); ui.update(state); },
     storageAvailable: store.available,
+    chooseEvent: (id) => {
+      const rng = createRng(state.rng);
+      resolve(state, rng, EVENTS, id);
+      state.rng = rng.state();
+      view.sync(state);
+      ui.update(state);
+    },
+    closeEvent: () => {
+      dismiss(state);
+      if (pausedBy !== null && !state.events.pending) { speed = pausedBy; pausedBy = null; }
+      view.sync(state);
+      ui.update(state);
+    },
+    reloadLastSave: () => {
+      const saved = store.load();
+      if (!saved || typeof saved === 'string') return false;
+      leaving = true;
+      location.reload();
+      return true;
+    },
   }, view);
   view.camera.onTap((tile, world) => ui.handleTap(tile, world));
   if (unusable) ui.toast(t(!backupKept ? 'ui.autosaveFailed' : loaded === 'outdated' ? 'ui.outdatedSave' : 'ui.corruptSave'));
   const autosaver = createAutosaver(store, () => ui.toast(t('ui.autosaveFailed')));
-  const autosave = () => { if (store.available) autosaver(state); };
+  // A hamlet that has ended is never saved: the last save where it lived stays there to reload.
+  const autosave = () => { if (store.available && !state.ended) autosaver(state); };
 
   app.ticker.add((tk) => {
     const r = advance(acc, tk.deltaMS, speed);
     acc = r.acc;
     let changed = false;
-    for (let i = 0; i < r.ticks; i++) {
+    // An open event (or the end) stops time: the player has to choose first.
+    if (state.events.pending && pausedBy === null) { pausedBy = speed; speed = 0; }
+    for (let i = 0; i < r.ticks && !state.events.pending && !state.ended; i++) {
       const res = step(state);
       if (res.newDay) changed = true;
       if (res.newSeason) autosave();
@@ -114,6 +142,8 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       },
       setSpeed: (s: Speed) => { speed = s; },
       fps: () => app.ticker.FPS,
+      trigger: (id: string) => { trigger(state, id); ui.update(state); },
+      endNow: () => { state.villagers = []; endChronicle(state); ui.update(state); },
     };
   }
 }

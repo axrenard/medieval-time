@@ -24,13 +24,14 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
   const res = Object.fromEntries(resources.map((r) => [r, chip(RES_ICONS[r], t(`res.${r}`))])) as Record<Resource, ReturnType<typeof chip>>;
   const pop = chip('👥', t('res.population'));
   const mood = chip('🙂', t('res.happiness'));
+  const place = h('span', { class: 'place' });
   const date = h('span', { class: 'date' });
   const weather = h('span', { class: 'chip', role: 'img' });
   const speedBtns = SPEED_ICONS.map((ico, i) =>
     h('button', { 'aria-label': t(`ui.speed.${i}`), title: t(`ui.speed.${i}`), onclick: () => ctx.setSpeed(i as Speed) }, ico));
   root.append(h('div', { class: 'hud frame' },
     h('div', { class: 'res' }, ...resources.map((r) => res[r].el), pop.el, mood.el),
-    h('div', { class: 'time' }, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns))));
+    h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns))));
 
   return {
     update(s: GameState) {
@@ -47,6 +48,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
       setText(mood.value, moodWord(avg));
       mood.el.classList.toggle('low', avg < 30);
       mood.el.title = t('ui.happiness', { mood: moodWord(avg) });
+      setText(place, t(s.rank === 'village' ? 'ui.place.village' : 'ui.place', { name: s.hamletName }));
       const day = dayOf(s.tick);
       setText(date, t('date.full', { season: t(`season.${seasonOf(day)}`), year: yearOf(day), day: dayInSeason(day) }));
       setText(weather, WEATHER_ICONS[s.weather]);

@@ -4,6 +4,10 @@ import type { GameView } from '../render/view';
 import { occupancy } from '../sim/grid';
 import type { GameState, Point } from '../sim/types';
 import { mountBuildMenu } from './buildMenu';
+import { mountChronicle } from './chronicle';
+import { mountEndModal } from './endModal';
+import { mountEventModal } from './eventModal';
+import { mountTutorialCard } from './tutorialCard';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { mountHud } from './hud';
@@ -41,6 +45,10 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const villagers = mountVillagers(ctx);
   const menu = mountMenu(ctx);
   const placement = mountPlacement(root, ctx, view);
+  const chronicle = mountChronicle(ctx);
+  const tutorial = mountTutorialCard(root, ctx);
+  const events = mountEventModal(root, ctx);
+  const end = mountEndModal(root, ctx);
 
   const toggle = (id: string, open: () => void) => () => (panel.current() === id ? panel.close() : open());
   const btn = (id: string, ico: string, label: string, open: () => void) =>
@@ -50,6 +58,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('build', '🔨', t('ui.build'), build.open),
     btn('jobs', '⚒️', t('ui.jobs'), jobs.open),
     btn('villagers', '👥', t('ui.villagers'), villagers.openList),
+    btn('chronicle', '📜', t('ui.chronicle'), chronicle.open),
     btn('menu', '☰', t('ui.menu'), menu.open)));
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
 
@@ -62,9 +71,14 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       jobs.update(s);
       villagers.update();
       placement.update(s);
+      chronicle.update(s);
+      tutorial.update(s);
       toasts.update(s);
+      events.update(s);
+      end.update(s);
     },
     handleTap(tile, world) {
+      if (events.isOpen() || ctx.getState().ended) return;
       if (placement.handleTap(tile)) return;
       const villager = view.pickVillager(world);
       if (villager !== null) return villagers.showVillager(villager);
