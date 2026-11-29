@@ -1,5 +1,5 @@
 // Balancing numbers (tune here, not in tests).
-export const START_RESOURCES = { wood: 80, stone: 30, food: 150, gold: 30, tools: 6 };
+export const START_RESOURCES = { wood: 80, stone: 30, food: 150, gold: 30, tools: 15 };
 
 /** Production per worker per day (farmers: see FARM_SEASON). Builders: work-days per day. */
 /** Share of a farmer's yield by season (spring, summer, autumn, winter): early greens and beans in spring, nothing in winter. */

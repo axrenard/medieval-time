@@ -3,6 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf } from '../sim/calendar';
 import { rectOf } from '../sim/grid';
 import { ADULT_AGE } from '../sim/jobs';
+import { isWalkableTerrain } from '../sim/map';
 import { findPath } from '../sim/path';
 import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
@@ -49,12 +50,47 @@ export function workSpot(b: Building, k: number): Point {
   return { x: p.x + lap, y: p.y + lap };
 }
 
-function stepWander(w: Wanderer, anchor: Point, radius: number, dtS: number, rnd: () => number) {
+/** What stands on a tile one cannot walk through: 0 if nothing, else the same number for the same building. */
+type Blocked = (x: number, y: number) => number;
+
+/**
+ * Every tile a straight segment crosses is free (grid traversal, exact).
+ * Starting inside a building, the first tiles may be taken (walking out of it), but none once outside.
+ */
+function lineClear(a: Point, b: Point, blocked: Blocked): boolean {
+  const home = blocked(Math.floor(a.x), Math.floor(a.y));
+  let leaving = home !== 0;
+  let x = Math.floor(a.x), y = Math.floor(a.y);
+  const ex = Math.floor(b.x), ey = Math.floor(b.y), dx = b.x - a.x, dy = b.y - a.y;
+  const sx = Math.sign(dx), sy = Math.sign(dy);
+  const tdx = dx ? Math.abs(1 / dx) : Infinity, tdy = dy ? Math.abs(1 / dy) : Infinity;
+  let tx = dx ? (sx > 0 ? x + 1 - a.x : a.x - x) * tdx : Infinity;
+  let ty = dy ? (sy > 0 ? y + 1 - a.y : a.y - y) * tdy : Infinity;
+  for (let n = 0; n < 64; n++) {
+    const here = blocked(x, y);
+    if (!here) leaving = false;
+    else if (!leaving || here !== home) return false;
+    if (x === ex && y === ey) return !leaving;
+    if (tx < ty) { x += sx; tx += tdx; } else { y += sy; ty += tdy; }
+  }
+  return false;
+}
+
+/** A spot to stroll to near the anchor, along a straight line that crosses no building (null: stay put a while). */
+export function wanderTarget(from: Point, anchor: Point, radius: number, rnd: () => number, blocked: Blocked): Point | null {
+  for (let tries = 0; tries < 6; tries++) {
+    const to = { x: anchor.x + (rnd() - 0.5) * 2 * radius, y: anchor.y + (rnd() - 0.5) * 2 * radius };
+    if (lineClear(from, to, blocked)) return to;
+  }
+  return null;
+}
+
+function stepWander(w: Wanderer, anchor: Point, radius: number, dtS: number, rnd: () => number, blocked: Blocked) {
   if (w.wait > 0) { w.wait -= dtS; return; }
   const dx = w.tx - w.x, dy = w.ty - w.y, d = Math.hypot(dx, dy);
   if (d < 0.05) {
-    w.tx = anchor.x + (rnd() - 0.5) * 2 * radius;
-    w.ty = anchor.y + (rnd() - 0.5) * 2 * radius;
+    const to = wanderTarget(w, anchor, radius, rnd, blocked);
+    if (to) { w.tx = to.x; w.ty = to.y; }
     w.wait = 0.5 + rnd() * 2.5;
     return;
   }
@@ -69,6 +105,8 @@ export class Walkers {
   private chickens: (Wanderer & { s: Sprite })[] = [];
   private paths = new Map<string, Point[] | null>();
   private seed = 1;
+  /** Tiles under a building one cannot walk through (the square and fields are open ground). */
+  private blocked: Blocked = () => 0;
   private rnd = () => ((this.seed = (this.seed * 16807) % 2147483647) / 2147483647);
 
   constructor(private layer: Container, private tex: Textures) {}
@@ -81,6 +119,13 @@ export class Walkers {
     const site = state.buildings.find((b) => !b.built && !b.ruined);
     const day = dayOf(state.tick);
     this.paths.clear();
+    const size = state.map.size;
+    const solid = new Int32Array(size * size);
+    for (let i = 0; i < occ.length; i++) {
+      const b = occ[i] >= 0 ? byId.get(occ[i]) : undefined;
+      if (b && !BUILDINGS[b.type].walkable) solid[i] = b.id + 1;
+    }
+    this.blocked = (x, y) => (x < 0 || y < 0 || x >= size || y >= size ? -1 : solid[y * size + x]);
     const seen = new Set<number>();
     // each worker's place in the crew of its building (by id, so it stays put from day to day)
     const crew = new Map<number, number>(), crews = new Map<number, number>();
@@ -112,13 +157,20 @@ export class Walkers {
       w.s.scale.set(child ? 0.72 : 1);
       w.anchor = child && home ? centerOf(home) : centerOf(square);
       w.radius = child ? 1.6 : 3;
-      const route = home && target && !v.sick ? `${home.id}>${target.id}` : '';
+      // the worker walks to the tile of its own spot (in front of the building), never through the building;
+      // if that tile is taken (water, another building), to the nearest side and stays there
+      const spot = target ? workSpot(target, crew.get(v.id) ?? 0) : null;
+      const sx = spot ? Math.floor(spot.x) : 0, sy = spot ? Math.floor(spot.y) : 0, si = sy * size + sx;
+      const open = !!target && BUILDINGS[target.type].walkable;
+      const spotFree = !!spot && !open && sx >= 0 && sy >= 0 && sx < size && sy < size && occ[si] === -1 && isWalkableTerrain(state.map.terrain[si]);
+      const goal = spotFree ? { x: sx, y: sy, w: 1, h: 1 } : target ? rectOf(target) : null;
+      const route = home && target && !v.sick ? `${home.id}>${spotFree ? `${sx},${sy}` : target.id}` : '';
       const pathKey = route && `${route}#${crew.get(v.id) ?? 0}`;
       if (pathKey !== w.pathKey) {
-        if (!this.paths.has(route)) this.paths.set(route, route ? findPath(state, occ, rectOf(home!), rectOf(target!)) : null);
+        if (!this.paths.has(route)) this.paths.set(route, route ? findPath(state, occ, rectOf(home!), goal!) : null);
         const path = this.paths.get(route);
-        // tile centres, then the worker's own spot at the building
-        w.path = path ? [...path.map((q) => ({ x: q.x + 0.5, y: q.y + 0.5 })), workSpot(target!, crew.get(v.id) ?? 0)] : null;
+        // tile centres, then the worker's own spot
+        w.path = path ? [...path.map((q) => ({ x: q.x + 0.5, y: q.y + 0.5 })), ...(open || spotFree ? [spot!] : [])] : null;
         w.pathKey = pathKey;
       }
       w.sick = v.sick;
@@ -157,7 +209,7 @@ export class Walkers {
         if (p === 1) w.s.pivot.y = this.tex.villagers[w.texKey].pivot.y + Math.abs(Math.sin(performance.now() / 180 + w.id)) * 1.5;
       } else {
         if (night && !w.homeless) { w.s.visible = false; continue; }
-        stepWander(w, w.anchor, w.radius, dtS, this.rnd);
+        stepWander(w, w.anchor, w.radius, dtS, this.rnd, this.blocked);
         pos = { x: w.x, y: w.y };
         w.s.visible = true;
       }
@@ -169,7 +221,7 @@ export class Walkers {
     for (const ch of this.chickens) {
       ch.s.visible = !night;
       if (night) continue;
-      stepWander(ch, { x: c.x + 0.8, y: c.y + 0.8 }, 1.6, dtS * 0.6, this.rnd);
+      stepWander(ch, { x: c.x + 0.8, y: c.y + 0.8 }, 1.6, dtS * 0.6, this.rnd, this.blocked);
       const sp = tileToScreen(ch.x, ch.y);
       ch.s.position.set(sp.x, sp.y);
       setDepth(ch.s, ch.x, ch.y);

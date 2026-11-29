@@ -32,7 +32,7 @@ const ids = (s: GameState, id: string) => choicesOf(s, EVENTS.find((e) => e.id =
 
 describe('tools', () => {
   it('a new hamlet starts with 6 tools', () => {
-    expect(newGame(1).res.tools).toBe(6);
+    expect(newGame(1).res.tools).toBe(15);
   });
   it('are paid when a building is placed (4 for a chapel); the workshop needs none', () => {
     const s = newGame(1);
@@ -103,7 +103,7 @@ describe('tools', () => {
     delete raw.res.tools;
     delete raw.jobTargets.artisan;
     const g = deserialize(JSON.stringify(raw));
-    expect(g.res.tools).toBe(6);
+    expect(g.res.tools).toBe(15);
     expect(g.jobTargets.artisan).toBe(0);
   });
 });

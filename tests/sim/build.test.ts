@@ -27,7 +27,7 @@ describe('newGame', () => {
     expect(s.villagers).toHaveLength(12);
     expect(s.villagers.every((v) => v.home !== null)).toBe(true);
     expect(s.villagers.filter((v) => ageYears(v.birthDay, dayOf(s.tick)) >= 14)).toHaveLength(8);
-    expect(s.res).toEqual({ wood: 80, stone: 30, food: 150, gold: 30, tools: 6 });
+    expect(s.res).toEqual({ wood: 80, stone: 30, food: 150, gold: 30, tools: 15 });
     expect(isNight(dayFraction(s.tick))).toBe(false);
   });
 });
