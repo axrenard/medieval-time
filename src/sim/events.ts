@@ -6,6 +6,9 @@ import { byRole, chief, childrenOf, crown } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { placeMark } from './marks';
+import { pillage } from './ruins';
+import { addRelation, battle, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
+import { gainLand, loseLand } from './territory';
 import { makeVillager } from './state';
 import type { GameState, PendingEvent, Role, Villager } from './types';
 
@@ -29,6 +32,11 @@ function subjects(s: GameState, kind: SubjectKind): Villager[] {
   return c ? childrenOf(s, c.id).filter((v) => !v.educated && age(v) >= 7 && age(v) <= 9) : [];
 }
 
+export function neighborsFor(s: GameState, kind: NonNullable<EventDef['neighbor']>) {
+  return s.neighbors.filter((n) => kind === 'random' || (kind === 'hostile' && n.relation <= -20) || (kind === 'friendly' && n.relation >= 20)
+    || (kind === 'ally' && n.allied) || (kind === 'overlord' && n.id === s.vassalOf));
+}
+
 function holds(s: GameState, c: Cond): boolean {
   const d = day(s);
   if ('season' in c) return c.season.includes(seasonOf(d));
@@ -43,6 +51,10 @@ function holds(s: GameState, c: Cond): boolean {
   if ('rank' in c) return s.rank === c.rank;
   if ('chiefTrait' in c) return !!chief(s)?.traits.includes(c.chiefTrait);
   if ('sickAny' in c) return s.villagers.some((v) => v.sick) === c.sickAny;
+  if ('lordRelation' in c) return (c.lordRelation.gte === undefined || s.lord.relation >= c.lordRelation.gte) && (c.lordRelation.lte === undefined || s.lord.relation <= c.lordRelation.lte);
+  if ('vassal' in c) return (s.vassalOf !== null) === c.vassal;
+  if ('lordTemper' in c) return s.lord.temper === c.lordTemper;
+  if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
   return c.weather.includes(s.weather);
 }
 
@@ -51,6 +63,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
   const last = s.events.history[def.id];
   if (last !== undefined && (def.once || day(s) - last < (def.cooldown ?? DEFAULT_COOLDOWN))) return false;
   if (def.subject && !subjects(s, def.subject).length) return false;
+  if (def.neighbor && !neighborsFor(s, def.neighbor).length) return false;
   return def.when.every((c) => holds(s, c));
 }
 
@@ -66,6 +79,11 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   const p: Record<string, string> = { hamlet: s.hamletName, subject: '' };
   for (const r of ROLES) p[r] = byRole(s, r)?.name ?? '';
   if (ev.subject !== null) p.subject = findAnywhere(s, ev.subject)?.name ?? '';
+  p.lord = s.lord.name;
+  const n = s.neighbors.find((x) => x.id === ev.neighbor);
+  p.neighbor = n?.name ?? '';
+  p.neighborChief = n?.chief ?? '';
+  p.tax = String(taxAmount(s).gold);
   return p;
 }
 
@@ -83,7 +101,13 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
     if (e.subject !== null && !alive(s, e.subject)) continue; // its subject is gone: the story moves on
     const def = defs.find((d) => d.id === e.id);
     if (def && !def.when.every((c) => holds(s, c))) continue; // no longer makes sense (someone died, things changed)
-    open(s, e.id, e.subject, e.neighbor);
+    let neighbor = e.neighbor;
+    if (def?.neighbor) {
+      const fits = neighborsFor(s, def.neighbor);
+      if (neighbor !== null && !fits.some((n) => n.id === neighbor)) continue; // that neighbour is no longer the right one
+      if (neighbor === null) { if (!fits.length) continue; neighbor = rng.pick(fits).id; }
+    }
+    open(s, e.id, e.subject, neighbor);
     return;
   }
   if (buffActive(s, 'chiefRest') || d - s.events.lastRandomDay < MIN_GAP_DAYS || !rng.chance(DAILY_CHANCE)) return;
@@ -92,7 +116,8 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
   let r = rng.next() * pool.reduce((n, def) => n + def.weight, 0);
   const def = pool.find((x) => (r -= x.weight) < 0) ?? pool[pool.length - 1];
   const subject = def.subject ? rng.pick(subjects(s, def.subject)).id : null;
-  open(s, def.id, subject);
+  const neighbor = def.neighbor ? rng.pick(neighborsFor(s, def.neighbor)).id : null;
+  open(s, def.id, subject, neighbor);
   s.events.lastRandomDay = d;
 }
 
@@ -152,6 +177,46 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('sendAway' in e) {
       const v = s.villagers.find((x) => x.id === ev.subject);
       if (v) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.job = null; v.work = null; s.away.push(v); }
+    }
+    else if ('relation' in e) {
+      const target = e.relation === 'lord' ? s.lord : s.neighbors.find((n) => n.id === ev.neighbor);
+      if (target) addRelation(target, e.add);
+    }
+    else if ('land' in e) {
+      const got = e.land > 0 ? gainLand(s, e.land, 'common') : loseLand(s, -e.land, ev.neighbor ?? 'common');
+      if (got) s.chronicle.push({ day: d, key: e.land > 0 ? 'chronicle.land.gained' : 'chronicle.land.lost', params: { n: got } });
+    }
+    else if ('landFromNeighbor' in e) {
+      const got = ev.neighbor === null ? 0 : gainLand(s, e.landFromNeighbor, ev.neighbor);
+      if (got) s.chronicle.push({ day: d, key: 'chronicle.land.gained', params: { n: got } });
+    }
+    else if ('pillage' in e) pillage(s, rng, e.pillage);
+    else if ('battle' in e) {
+      const enemy = e.battle === 'lord' ? LORD_STRENGTH : s.neighbors.find((n) => n.id === ev.neighbor)?.strength ?? 0;
+      outcome = battle(s, rng, enemy) ? 'then' : 'else';
+      outcome = apply(s, rng, outcome === 'then' ? e.then : e.otherwise ?? [], ev) ?? outcome;
+    }
+    else if ('vassal' in e) {
+      const n = s.neighbors.find((x) => x.id === (e.vassal ? ev.neighbor : s.vassalOf));
+      if (e.vassal && n && s.vassalOf === null) { s.vassalOf = n.id; s.chronicle.push({ day: d, key: 'chronicle.vassal', params: { neighbor: n.name } }); }
+      if (!e.vassal && n) { s.vassalOf = null; s.chronicle.push({ day: d, key: 'chronicle.freedom', params: { neighbor: n.name } }); }
+    }
+    else if ('ally' in e) {
+      const n = s.neighbors.find((x) => x.id === ev.neighbor);
+      if (n && n.allied !== e.ally) { n.allied = e.ally; s.chronicle.push({ day: d, key: e.ally ? 'chronicle.ally' : 'chronicle.ally.broken', params: { neighbor: n.name } }); }
+    }
+    else if ('tax' in e) {
+      const due = taxAmount(s)[e.tax];
+      if (s.res[e.tax] < due) addRelation(s.lord, -20);
+      s.res[e.tax] = Math.max(0, s.res[e.tax] - due);
+    }
+    else if ('levy' in e) {
+      const men = workforce(s).filter((v) => v.role === null).slice(0, e.levy);
+      for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.job = null; v.work = null; v.levy = true; s.away.push(v); }
+      if (men.length) s.events.scheduled.push({ day: d + 16, id: 'levy_return', subject: null, neighbor: null });
+    }
+    else if ('levyReturn' in e) {
+      for (const v of s.away.filter((x) => x.levy)) { s.away.splice(s.away.indexOf(v), 1); v.levy = false; s.villagers.push(v); }
     }
     else if ('comeBack' in e) {
       const v = s.away.find((x) => x.id === ev.subject);

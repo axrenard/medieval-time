@@ -33,6 +33,8 @@ export interface Villager {
   sick: boolean; hungerDays: number; happiness: number; home: number | null;
   job: Job | null; work: number | null; workDist: number;
   role: Role | null; spouse: number | null; parents: number[]; educated: boolean;
+  /** away serving the lord's war (comes back with the levy) */
+  levy?: boolean;
 }
 
 export interface Alert { key: string; params?: Record<string, string | number>; day: number }

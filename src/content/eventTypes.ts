@@ -1,5 +1,5 @@
 import type { Season } from '../sim/calendar';
-import type { BuildingType, Rank, Resource, Role, Trait, Weather } from '../sim/types';
+import type { BuildingType, Rank, Resource, Role, Temper, Trait, Weather } from '../sim/types';
 
 export type Cond =
   | { season: Season[] }
@@ -15,7 +15,12 @@ export type Cond =
   | { rank: Rank }
   | { chiefTrait: Trait }
   | { sickAny: boolean }
-  | { weather: Weather[] };
+  | { weather: Weather[] }
+  | { lordRelation: { gte?: number; lte?: number } }
+  | { vassal: boolean }
+  | { lordTemper: Temper }
+  /** our strength is at least the overlord's */
+  | { outmatchOverlord: true };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -45,7 +50,19 @@ export type Effect =
   /** the subject's education: a trait, once */
   | { educate: Trait }
   | { sendAway: 'subject' }
-  | { comeBack: 'subject' };
+  | { comeBack: 'subject' }
+  | { relation: 'lord' | 'neighbor'; add: number }
+  /** > 0: commons join the hamlet; < 0: land goes to the event's neighbour */
+  | { land: number }
+  | { landFromNeighbor: number }
+  | { pillage: number }
+  | { battle: 'neighbor' | 'lord'; then: Effect[]; otherwise?: Effect[] }
+  | { vassal: boolean }
+  | { ally: boolean }
+  | { tax: 'gold' | 'food' }
+  /** n ordinary adults go to the lord's war */
+  | { levy: number }
+  | { levyReturn: true };
 
 export interface ChoiceDef {
   id: string;
@@ -69,6 +86,8 @@ export interface EventDef {
   forced?: boolean;
   moral?: boolean;
   subject?: SubjectKind;
+  /** the neighbouring village the event is about (drawn when it fires) */
+  neighbor?: 'random' | 'hostile' | 'friendly' | 'ally' | 'overlord';
   /** choices built from the state (succession) instead of `choices` */
   dynamic?: 'succession';
   choices: ChoiceDef[];

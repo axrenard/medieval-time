@@ -1,0 +1,35 @@
+import { workforce } from './jobs';
+import { chief } from './people';
+import type { Rng } from './rng';
+import type { GameState, Lord, Neighbor } from './types';
+
+export type RelationLabel = 'scorn' | 'displeased' | 'neutral' | 'kind' | 'protects';
+export const LORD_STRENGTH = 40;
+
+export function relationLabel(r: number): RelationLabel {
+  if (r <= -50) return 'scorn';
+  if (r <= -15) return 'displeased';
+  if (r >= 50) return 'protects';
+  if (r >= 15) return 'kind';
+  return 'neutral';
+}
+
+export function addRelation(target: Lord | Neighbor, n: number): void {
+  target.relation = Math.max(-100, Math.min(100, target.relation + n));
+}
+
+/** Our men at arms: the adults (not the chief), a seasoned chief, a palisade, and half of each ally. */
+export function ourStrength(s: GameState): number {
+  const c = chief(s);
+  return workforce(s).length + (c?.traits.includes('seasoned') ? 3 : 0) + (s.flags.palisade ? 4 : 0)
+    + s.neighbors.filter((n) => n.allied).reduce((sum, n) => sum + n.strength / 2, 0);
+}
+
+/** A fight told, not shown: some luck on both sides. */
+export const battle = (s: GameState, rng: Rng, enemy: number) => ourStrength(s) * (0.8 + 0.4 * rng.next()) > enemy * (0.8 + 0.4 * rng.next());
+
+/** What the lord asks each year: 2 gold or 5 food a head (half again for a greedy lord). */
+export function taxAmount(s: GameState): { gold: number; food: number } {
+  const k = s.lord.temper === 'greedy' ? 1.5 : 1;
+  return { gold: Math.round(2 * s.villagers.length * k), food: Math.round(5 * s.villagers.length * k) };
+}

@@ -156,3 +156,75 @@ describe('result texts', () => {
     expect(s.events.pending?.params?.carpenter).toBe('Mahaut');
   });
 });
+
+describe('diplomatic events', () => {
+  const D: EventDef[] = [
+    { id: 'hostile_one', when: [], weight: 1, neighbor: 'hostile', choices: ok },
+    { id: 'rel', when: [], weight: 1, forced: true, choices: [{ id: 'go', effects: [{ relation: 'neighbor', add: 10 }] }] },
+    { id: 'fight', when: [], weight: 1, forced: true, choices: [{ id: 'go', effects: [{ battle: 'neighbor', then: [{ res: 'gold', add: 1 }], otherwise: [{ res: 'gold', add: -1 }] }] }] },
+    { id: 'yoke', when: [], weight: 1, forced: true, choices: [{ id: 'on', effects: [{ vassal: true }] }, { id: 'off', effects: [{ vassal: false }] }] },
+    { id: 'tax', when: [], weight: 1, forced: true, choices: [{ id: 'gold', effects: [{ tax: 'gold' }] }] },
+    { id: 'levy', when: [], weight: 1, forced: true, choices: [{ id: 'go', effects: [{ levy: 2 }] }] },
+    { id: 'levy_return', when: [], weight: 1, forced: true, choices: [{ id: 'back', effects: [{ levyReturn: true }] }] },
+  ];
+  const dd = (id: string) => D.find((d) => d.id === id)!;
+  it('needs a hostile neighbour for a hostile event, and picks it', () => {
+    const s = fresh();
+    expect(eligible(s, dd('hostile_one'))).toBe(false);
+    s.neighbors[1].relation = -40;
+    expect(eligible(s, dd('hostile_one'))).toBe(true);
+    s.events.lastRandomDay = -10;
+    dailyEvents(s, fixedRng([0]), [dd('hostile_one')]);
+    expect(s.events.pending?.neighbor).toBe(1);
+  });
+  it('changes the relation of the neighbour concerned', () => {
+    const s = fresh();
+    const r = s.neighbors[2].relation;
+    trigger(s, 'rel', null, 2);
+    resolve(s, fixedRng([0.5]), D, 'go');
+    expect(s.neighbors[2].relation).toBe(r + 10);
+  });
+  it('wins or loses a battle, and says which', () => {
+    const s = fresh();
+    s.neighbors[0].strength = 1;
+    trigger(s, 'fight', null, 0);
+    resolve(s, fixedRng([0.99, 0]), D, 'go');
+    expect(s.events.pending?.outcome).toBe('then');
+    const t = fresh();
+    t.neighbors[0].strength = 500;
+    trigger(t, 'fight', null, 0);
+    resolve(t, fixedRng([0, 0.99]), D, 'go');
+    expect(t.events.pending?.outcome).toBe('else');
+  });
+  it('makes the hamlet a vassal of that neighbour, and frees it', () => {
+    const s = fresh();
+    trigger(s, 'yoke', null, 1);
+    resolve(s, fixedRng([0.5]), D, 'on');
+    expect(s.vassalOf).toBe(1);
+    dismiss(s);
+    trigger(s, 'yoke', null, 1);
+    resolve(s, fixedRng([0.5]), D, 'off');
+    expect(s.vassalOf).toBeNull();
+  });
+  it('takes what it can of a tax too heavy, and the lord frowns', () => {
+    const s = fresh();
+    s.res.gold = 3;
+    trigger(s, 'tax');
+    resolve(s, fixedRng([0.5]), D, 'gold');
+    expect(s.res.gold).toBe(0);
+    expect(s.lord.relation).toBe(-20);
+  });
+  it('sends men to war and brings them home', () => {
+    const s = fresh();
+    const count = s.villagers.length;
+    trigger(s, 'levy');
+    resolve(s, fixedRng([0.5]), D, 'go');
+    expect(s.villagers.length).toBe(count - 2);
+    expect(s.away.filter((v) => v.levy)).toHaveLength(2);
+    dismiss(s);
+    trigger(s, 'levy_return');
+    resolve(s, fixedRng([0.5]), D, 'back');
+    expect(s.villagers.length).toBe(count);
+    expect(s.away).toHaveLength(0);
+  });
+});
