@@ -34,5 +34,7 @@ export const battle = (s: GameState, rng: Rng, enemy: number) => ourStrength(s) 
 /** What the lord asks each year: 2 gold or 3 food a head (half again for a greedy lord). */
 export function taxAmount(s: GameState): { gold: number; food: number } {
   const k = s.lord.temper === 'greedy' ? 1.5 : 1;
-  return { gold: Math.round(2 * s.villagers.length * k), food: Math.round(3 * s.villagers.length * k) };
+  // a hamlet pays half the écus (it has few ways to earn them)
+  const perHead = s.rank === 'hamlet' ? 1 : 2;
+  return { gold: Math.round(perHead * s.villagers.length * k), food: Math.round(3 * s.villagers.length * k) };
 }

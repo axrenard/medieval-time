@@ -7,6 +7,7 @@ import { askHelp, ally, claimLand, gift, intendant, marry, raid, trade } from '.
 import { choiceAllowed, dismiss, eligible, resolve } from '../../src/sim/events';
 import { findSpot, placeBuilding } from '../../src/sim/build';
 import { checkRank } from '../../src/sim/rank';
+import { taxAmount } from '../../src/sim/strength';
 import { createRng } from '../../src/sim/rng';
 import { makeVillager, newGame } from '../../src/sim/state';
 import type { BuildingType, GameState } from '../../src/sim/types';
@@ -107,5 +108,16 @@ describe('great feasts', () => {
     expect(choiceAllowed(s, feast, grand)).toBe(false);
     s.rank = 'village';
     expect(choiceAllowed(s, feast, grand)).toBe(true);
+  });
+});
+
+describe('the lord’s tax', () => {
+  it('asks a hamlet half as many écus as a village (grain unchanged)', () => {
+    const s = newGame(1);
+    s.lord.temper = 'fair';
+    const n = s.villagers.length;
+    expect(taxAmount(s)).toEqual({ gold: n, food: 3 * n });
+    s.rank = 'village';
+    expect(taxAmount(s)).toEqual({ gold: 2 * n, food: 3 * n });
   });
 });
