@@ -14,7 +14,7 @@ import type { BuildingType, GameState } from '../../src/sim/types';
 import { fixedRng } from '../helpers';
 
 const def = (id: string) => [...EVENTS, ...FESTIVALS].find((d) => d.id === id)!;
-const rich = (s: GameState) => { s.res = { wood: 100, stone: 100, food: 100, gold: 200, tools: 0 }; };
+const rich = (s: GameState) => { s.res = { wood: 100, stone: 100, food: 100, gold: 200, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0 }; };
 
 describe('a hamlet deals with its lord only', () => {
   it('cannot deal with the neighbours before it is a village', () => {

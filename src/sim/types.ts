@@ -2,16 +2,24 @@ import type { GameMap } from './map';
 
 export const SAVE_VERSION = 3;
 
-export type Resource = 'wood' | 'stone' | 'food' | 'gold' | 'tools';
-export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools'];
+export type Resource = 'wood' | 'stone' | 'food' | 'gold' | 'tools'
+  // the village's goods
+  | 'wool' | 'cloth' | 'beer' | 'iron';
+export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools', 'wool', 'cloth', 'beer', 'iron'];
+/** Shown in the top bar; the goods are in the Village page. */
+export const MAIN_RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools'];
+export const GOODS: Resource[] = ['wool', 'cloth', 'beer', 'iron'];
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
   // marks left by the story, never built by the player
   | 'cemetery' | 'pillory' | 'gallows'
   // fertilising a patch of grass (the site disappears once the soil is turned), a watchtower for guards
   | 'fertilize' | 'tower'
   // the workshop (tools), the palisade (once), the village square in front of the town hall (never built by the player)
-  | 'workshop' | 'palisade' | 'square';
-export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard';
+  | 'workshop' | 'palisade' | 'square'
+  // the village: pasture, weaver, brewery, mine, forge, mill, and the house (a hut enlarged)
+  | 'pasture' | 'weaver' | 'brewery' | 'mine' | 'forge' | 'mill' | 'house';
+export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
+  | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller';
 export type Trait =
   // from the education of the chief's children (no character traits)
   | 'lettered' | 'seasoned' | 'courtly' | 'woodwise';
@@ -63,7 +71,7 @@ export interface ChronicleEntry { day: number; key: string; params?: Record<stri
 export interface GameState {
   version: number; seed: number; rng: number; tick: number; map: GameMap;
   res: Record<Resource, number>; buildings: Building[]; villagers: Villager[]; nextId: number;
-  jobTargets: Record<Job, number>; weather: Weather; today: { hungry: boolean; cold: boolean };
+  jobTargets: Record<Job, number>; weather: Weather; today: { hungry: boolean; cold: boolean; unclothed?: boolean; thirsty?: boolean };
   /** days on which villagers died (kept for 8 days) */
   recentDeaths: number[];
   alerts: Alert[];

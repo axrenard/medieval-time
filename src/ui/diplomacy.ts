@@ -10,7 +10,7 @@ import type { UiContext } from './context';
 import { h } from './dom';
 
 type Goods = Exclude<Resource, 'gold'>;
-const GOODS: Goods[] = ['food', 'wood', 'stone', 'tools'];
+const GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron'];
 
 /** The lord, the neighbours and what can be done with each. Redrawn only when something it shows has changed. */
 export function mountDiplomacy(ctx: UiContext) {

@@ -4,7 +4,7 @@ import { dayInSeason, dayOf, seasonOf, yearOf } from '../sim/calendar';
 import { dailyBalance, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
 import { averageHappiness } from '../sim/population';
-import { RESOURCES, type GameState, type Resource } from '../sim/types';
+import { MAIN_RESOURCES as RESOURCES, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { num, signed } from './format';

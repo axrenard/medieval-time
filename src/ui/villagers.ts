@@ -1,6 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
-import { demolish } from '../sim/build';
+import { HOUSE_COST } from '../content/balance';
+import { demolish, upgradeHut } from '../sim/build';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { ADULT_AGE, assignWorkers } from '../sim/jobs';
@@ -94,6 +95,16 @@ export function mountVillagers(ctx: UiContext) {
               },
             }, t('ui.building.clear'))));
         } else if (b.type !== 'council' && !def.mark && !b.graves) {
+          // a village's hut can become a house (cloth and beer in store)
+          if (b.type === 'hut' && b.built && ctx.getState().rank !== 'hamlet')
+            card.append(h('div', { class: 'actions' }, h('button', {
+              class: 'btn', 'data-upgrade': '',
+              onclick: () => {
+                const r = upgradeHut(ctx.getState(), b.id);
+                ctx.toast(r.ok ? t('ui.building.upgraded') : t(`ui.building.upgrade.${r.reason}`));
+                if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
+              },
+            }, t('ui.building.upgrade', HOUSE_COST))));
           card.append(h('div', { class: 'actions' }, h('button', {
             class: 'btn danger',
             onclick: async () => {

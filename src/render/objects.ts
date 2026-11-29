@@ -95,7 +95,7 @@ export class ObjectLayer {
       seen.add(b.id);
       const [w, h] = BUILDINGS[b.type].size;
       const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
-      const key = b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' || b.type === 'square' ? season : 0}`;
+      const key = b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' || b.type === 'square' || b.type === 'pasture' ? season : 0}`;
       const t = b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {

@@ -1,3 +1,4 @@
+import { HOUSE_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
@@ -6,13 +7,14 @@ import type { Building, BuildingType, GameState, Point, Resource } from './types
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
   const { map } = state;
   const [w, h] = def.size;
   if (def.unique && state.buildings.some((b) => b.type === type)) return { ok: false, reason: 'unique' };
+  if (def.village && state.rank === 'hamlet') return { ok: false, reason: 'rank' };
   if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
   let allFertile = true;
   for (let ty = y; ty < y + h; ty++)
@@ -106,3 +108,15 @@ export function demolish(state: GameState, id: number): boolean {
 }
 
 export { rectOf };
+
+/** A hut becomes a house of 6 beds: a village's comfort, with cloth and beer in store. */
+export function upgradeHut(state: GameState, id: number): { ok: boolean; reason?: string } {
+  const b = state.buildings.find((x) => x.id === id);
+  if (!b || b.type !== 'hut' || !b.built) return { ok: false, reason: 'notHut' };
+  if (state.rank === 'hamlet') return { ok: false, reason: 'rank' };
+  if (state.res.cloth < 1 || state.res.beer < 1) return { ok: false, reason: 'needs' };
+  if ((Object.entries(HOUSE_COST) as [Resource, number][]).some(([r, n]) => state.res[r] < n)) return { ok: false, reason: 'cost' };
+  for (const [r, n] of Object.entries(HOUSE_COST) as [Resource, number][]) state.res[r] -= n;
+  b.type = 'house';
+  return { ok: true };
+}

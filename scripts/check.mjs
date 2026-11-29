@@ -157,7 +157,7 @@ try {
   // the Village page: stocks and daily balance, output per job, people
   check(/^[+−]\d/.test(await page.locator('.hud [data-rate=food]').textContent()), 'la barre du haut montre le bilan de nourriture par jour');
   await page.click('[data-panel=village]');
-  check(await page.locator('.village [data-table=stocks] tbody tr').count() === 5 && await page.locator('.village [data-table=jobs] tbody tr').count() === 5, 'la page Village montre les 5 ressources et les 5 métiers producteurs');
+  check(await page.locator('.village [data-table=stocks] tbody tr').count() === 9 && await page.locator('.village [data-table=jobs] tbody tr').count() === 10, 'village : la page Village montre les 9 ressources et les 10 métiers producteurs');
   check(/adultes × 1 \+ \d+ enfants × 0,5/.test(await page.locator('.village').textContent()), 'la page Village détaille la nourriture mangée (enfants : moitié)');
   await page.screenshot({ path: `${outDir}/check-village.png` });
   await page.click('[data-panel=village]');

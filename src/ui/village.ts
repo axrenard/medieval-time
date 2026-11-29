@@ -3,18 +3,19 @@ import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
 import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
-import { workforce } from '../sim/jobs';
+import { VILLAGE_JOBS, workforce } from '../sim/jobs';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
-import { RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
+import { GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { num, signed } from './format';
 import { icon, RES_ICON } from './icons';
 
-const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools']];
-const STORED: Resource[] = ['wood', 'stone', 'food'];
+const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools'],
+  ['shepherd', 'wool'], ['weaver', 'cloth'], ['brewer', 'beer'], ['miner', 'iron'], ['smith', 'tools']];
+const STORED: Resource[] = ['wood', 'stone', 'food', 'wool', 'cloth', 'beer', 'iron'];
 
 /** The village's figures: stocks, what is made and used each day, output per worker, people. */
 export function mountVillage(ctx: UiContext) {
@@ -34,13 +35,14 @@ export function mountVillage(ctx: UiContext) {
       t('info.fields', { pct: Math.round(FARM_SEASON[season] * WEATHER_EFFECTS[s.weather].farm * 100) }),
       season === 3 ? t('info.heat', { homes, n: num(heatPerDay(s)) }) : t('info.heatLater', { homes, n: num(homes * HEAT_PER_HUT) }),
       t('info.storage', { n: cap }),
+      ...(s.rank === 'hamlet' ? [] : [t('info.needs', { cloth: num(used.cloth), beer: num(used.beer), state: t(s.today.unclothed || s.today.thirsty ? 'info.needs.short' : 'info.needs.met') })]),
     ];
-    const resRows = RESOURCES.map((r) => {
+    const resRows = RESOURCES.filter((r) => s.rank !== 'hamlet' || !GOODS.includes(r)).map((r) => {
       const stock = STORED.includes(r) ? `${Math.floor(s.res[r])} / ${cap}` : String(Math.floor(s.res[r]));
       const flows = r === 'gold' ? ['—', '—', '—'] : [num(made[r]), num(used[r]), signed(made[r] - used[r])];
       return [r, stock, ...flows];
     });
-    const jobRows = MAKERS.map(([job, r]) => {
+    const jobRows = MAKERS.filter(([job]) => s.rank !== 'hamlet' || !VILLAGE_JOBS.includes(job)).map(([job, r]) => {
       const j = byJob[job];
       return [job, r, String(j?.workers ?? 0), j?.workers ? num(j.made / j.workers) : '—', num(j?.made ?? 0)];
     });

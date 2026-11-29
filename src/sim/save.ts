@@ -5,7 +5,7 @@ import { canPlace } from './build';
 import { JOBS } from './jobs';
 import { placeMark } from './marks';
 import { foundDiplomacy, SQUARE_AT } from './state';
-import { RESOURCES, SAVE_VERSION, type GameState } from './types';
+import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
 export const SAVE_KEY = 'medieval-time/save';
@@ -43,6 +43,7 @@ function migrate(s: GameState): GameState {
   // what came after the first saves: new trades, tools, the square, the palisade as a building
   if (s.jobTargets) for (const j of JOBS) s.jobTargets[j] ??= 0;
   if (s.res && typeof s.res.tools !== 'number') s.res.tools = START_RESOURCES.tools;
+  if (s.res) for (const r of GOODS) if (typeof s.res[r] !== 'number') s.res[r] = 0;
   const council = s.buildings.find((b) => b.type === 'council');
   if (council && !s.buildings.some((b) => b.type === 'square')) {
     const c = council.x + 1, x = SQUARE_AT.x(c), y = SQUARE_AT.y(c);

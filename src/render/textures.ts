@@ -261,6 +261,92 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       g.moveTo(g1[0], g1[1] - 24).lineTo(g2[0], g2[1] - 24).stroke({ width: 2.4, color: C.woodDark });
       break;
     }
+    case 'house': {
+      // a hut enlarged: taller, a storey of timber, a tiled roof
+      chimney = house(g, w, h, { ...thatched, inset: 0.15, wallH: 26, roofH: 22, roof: 0xb5653d, roofDark: 0x8e4a2c, roofLight: 0xc77a4e });
+      break;
+    }
+    case 'pasture': {
+      // a fenced meadow with a few sheep
+      diamond(g, w, h, season === 3 ? C.snowShade : C.grassLight, 0.9);
+      const [A, B, Cc, D] = [P(0.1, 0.1), P(w - 0.1, 0.1), P(w - 0.1, h - 0.1), P(0.1, h - 0.1)];
+      const rail = { width: 1.4, color: C.woodDark };
+      for (const [a, b] of [[A, B], [B, Cc], [Cc, D], [D, A]] as const) {
+        g.moveTo(a[0], a[1] - 6).lineTo(b[0], b[1] - 6).stroke(rail);
+        for (let k = 0; k <= 4; k++) { const x = a[0] + (b[0] - a[0]) * k / 4, y = a[1] + (b[1] - a[1]) * k / 4; g.moveTo(x, y).lineTo(x, y - 8).stroke(rail); }
+      }
+      for (const [ix, iy] of [[0.9, 1.1], [1.8, 1.0], [1.3, 1.9], [2.2, 2.1]] as const) {
+        const [x, y] = P(ix, iy);
+        g.ellipse(x, y + 1, 6, 2.5).fill({ color: 0x000000, alpha: 0.15 });
+        g.ellipse(x, y - 4, 6, 4.2).fill(0xf2ecdc).stroke({ width: 0.8, color: 0x8a7e66 });
+        g.circle(x + 5.5, y - 5.5, 2.2).fill(0x3a3430);
+      }
+      break;
+    }
+    case 'weaver': {
+      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 17, roofH: 18 });
+      // bolts of dyed cloth drying on a line
+      const [x, y] = P(w * 0.95, h * 0.55);
+      g.moveTo(x - 10, y - 18).lineTo(x + 10, y - 13).stroke({ width: 1, color: C.woodDark });
+      g.rect(x - 8, y - 17, 6, 10).fill(0x6f4a86);
+      g.rect(x + 1, y - 15, 6, 10).fill(0x3f6fa0);
+      break;
+    }
+    case 'brewery': {
+      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 17, roofH: 18, wall: C.woodLight, wallDark: C.wood, timber: false });
+      for (const [ix, iy] of [[w * 0.95, h * 0.45], [w * 0.98, h * 0.75]] as const) {
+        const [x, y] = P(ix, iy);
+        g.ellipse(x, y - 1, 5, 2.4).fill(C.woodDark);
+        g.rect(x - 5, y - 10, 10, 9).fill(0x9a6a36).stroke({ width: 0.8, color: C.woodDark });
+        g.moveTo(x - 5, y - 6).lineTo(x + 5, y - 6).stroke({ width: 1, color: 0x4a4f55 });
+      }
+      break;
+    }
+    case 'mine': {
+      // a gallery mouth in the rock, propped with beams, a cart of ore
+      diamond(g, w, h, C.rockGround);
+      const [x, y] = P(w * 0.45, h * 0.45);
+      g.poly([x - 18, y + 4, x - 12, y - 20, x + 12, y - 22, x + 18, y + 4]).fill(C.stoneDark);
+      g.poly([x - 8, y + 2, x - 8, y - 12, x + 8, y - 12, x + 8, y + 2]).fill(0x1d1a18);
+      g.moveTo(x - 9, y + 2).lineTo(x - 9, y - 13).lineTo(x + 9, y - 13).lineTo(x + 9, y + 2).stroke({ width: 2.2, color: C.wood });
+      const [cx, cy] = P(w * 0.85, h * 0.9);
+      g.rect(cx - 7, cy - 8, 14, 7).fill(C.woodDark);
+      g.circle(cx - 4, cy - 0.5, 2).fill(0x333333);
+      g.circle(cx + 4, cy - 0.5, 2).fill(0x333333);
+      g.poly([cx - 6, cy - 8, cx - 2, cy - 12, cx + 3, cy - 11, cx + 6, cy - 8]).fill(0x6f7a84);
+      break;
+    }
+    case 'forge': {
+      chimney = house(g, w, h, { ...slate, inset: 0.3, wallH: 17, roofH: 16, chimney: true });
+      // anvil and a glowing hearth
+      const [x, y] = P(w * 0.95, h * 0.6);
+      g.ellipse(x, y, 7, 3).fill({ color: 0x000000, alpha: 0.2 });
+      g.rect(x - 2, y - 7, 4, 7).fill(0x3a3d42);
+      g.poly([x - 8, y - 11, x + 8, y - 11, x + 5, y - 7, x - 5, y - 7]).fill(0x4a4f55);
+      const [hx, hy] = P(w * 0.6, h * 0.98);
+      g.ellipse(hx, hy - 3, 5, 2.5).fill(C.fire);
+      g.ellipse(hx, hy - 3, 2.5, 1.2).fill(C.fireCore);
+      break;
+    }
+    case 'mill': {
+      // a windmill: a round stone tower and four sails
+      const [x, y] = P(w / 2, h / 2);
+      g.ellipse(x, y + 2, 16, 8).fill({ color: 0x000000, alpha: 0.18 });
+      g.poly([x - 13, y, x - 9, y - 40, x + 9, y - 40, x + 13, y]).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+      g.poly([x + 2, y, x + 3, y - 40, x + 9, y - 40, x + 13, y]).fill(C.stone);
+      g.poly([x - 11, y - 40, x, y - 54, x + 11, y - 40]).fill(C.thatch).stroke({ width: 0.8, color: C.thatchDark });
+      g.rect(x - 3, y - 12, 6, 12).fill(C.woodDark);
+      const hub = { x: x, y: y - 42 };
+      for (const a of [0.6, 2.17, 3.74, 5.31]) {
+        const ex = hub.x + Math.cos(a) * 26, ey = hub.y + Math.sin(a) * 26;
+        const nx = -Math.sin(a) * 4, ny = Math.cos(a) * 4;
+        g.moveTo(hub.x, hub.y).lineTo(ex, ey).stroke({ width: 1.6, color: C.woodDark });
+        g.poly([hub.x + (ex - hub.x) * 0.3, hub.y + (ey - hub.y) * 0.3, ex, ey, ex + nx, ey + ny, hub.x + (ex - hub.x) * 0.3 + nx, hub.y + (ey - hub.y) * 0.3 + ny])
+          .fill({ color: 0xf1ead6, alpha: 0.9 }).stroke({ width: 0.6, color: C.woodDark });
+      }
+      g.circle(hub.x, hub.y, 2.4).fill(C.woodDark);
+      break;
+    }
     case 'cemetery': cemetery(g, 0); break;
     case 'fertilize': cropRows(g, 3); break; // only seen for an instant: the site turns into fertile land
     case 'tower': {
@@ -398,6 +484,7 @@ function rock(r: Renderer, winter: boolean, seed: number): Tex {
 
 export const JOB_COLORS: Record<Job | 'idle', number> = {
   idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96, artisan: 0x3f6f6a, guard: 0x7a2f3a,
+  shepherd: 0xd8cfb8, weaver: 0x7a4f8a, brewer: 0xc28a2e, miner: 0x4d4a48, smith: 0x2f2f33, miller: 0xe3dcc8,
 };
 
 function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {

@@ -1,4 +1,4 @@
-import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, NEWCOMERS, OLD_AGE, SICKNESS } from '../content/balance';
+import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, NEEDS, NEWCOMERS, OLD_AGE, SICKNESS } from '../content/balance';
 import { housingCapacity } from './housing';
 import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
@@ -14,7 +14,10 @@ const hasBuilt = (s: GameState, type: string) => s.buildings.some((b) => b.built
 export function happinessTarget(v: Villager, s: GameState): number {
   const day = dayOf(s.tick);
   let h = HAPPY.base + (s.today.hungry ? HAPPY.hungry : HAPPY.fed);
-  if (seasonOf(day) === 3 && s.today.cold) h += HAPPY.cold;
+  const clothed = s.rank !== 'hamlet' && !s.today.unclothed;
+  // cloth keeps the winter out
+  if (seasonOf(day) === 3 && s.today.cold) h += clothed ? HAPPY.cold / 2 : HAPPY.cold;
+  if (s.rank !== 'hamlet') h += (clothed ? NEEDS.happy : -NEEDS.happy) + (s.today.thirsty ? -NEEDS.happy : NEEDS.happy);
   if (v.home === null) h += HAPPY.homeless;
   const chapel = hasBuilt(s, 'chapel');
   if (chapel) h += HAPPY.chapel;

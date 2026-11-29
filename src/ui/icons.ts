@@ -57,6 +57,29 @@ const FILLED = {
     '<path d="M10.5 18.5c0-4 2.2-6.3 5-6.3s5 2.3 5 6.3z" fill="#6f8f9a" stroke="#4a3a2a" stroke-width="1.2" stroke-linejoin="round"/>' +
     '<circle cx="8.5" cy="9" r="3.3" fill="#d1a77a" stroke="#4a3a2a" stroke-width="1.2"/>' +
     '<path d="M2.5 21c0-4.4 2.7-7.2 6-7.2s6 2.8 6 7.2z" fill="#9a5a3a" stroke="#4a3a2a" stroke-width="1.2" stroke-linejoin="round"/>',
+  // a ball of wool
+  wool:
+    '<circle cx="12" cy="12.5" r="8.5" fill="#efe4c8" stroke="#6e5c3e" stroke-width="1.4"/>' +
+    '<path d="M5 10q7-3 14 1M4.5 14q8-2 14.5 2M8 5.5q-1 7 3 14.5M13.5 4.5q-3 8 1 15.5" fill="none" stroke="#b59f72" stroke-width="1.1"/>' +
+    '<path d="M18 18.5q3 1 3.5 3" fill="none" stroke="#6e5c3e" stroke-width="1.3" stroke-linecap="round"/>',
+  // two folded bolts of cloth
+  cloth:
+    '<path d="M3 15.5 12 12l9 3.5-9 3.5z" fill="#6f4a86" stroke="#3a2448" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M3 15.5v3l9 3.5 9-3.5v-3l-9 3.5z" fill="#55366a" stroke="#3a2448" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M3 8.5 12 5l9 3.5-9 3.5z" fill="#3f6fa0" stroke="#1f3a58" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M3 8.5v3l9 3.5 9-3.5v-3l-9 3.5z" fill="#2f5682" stroke="#1f3a58" stroke-width="1.2" stroke-linejoin="round"/>',
+  // a mug of beer
+  beer:
+    '<path d="M16.5 9.5h2.2a2.3 2.3 0 0 1 2.3 2.3v3a2.3 2.3 0 0 1-2.3 2.3h-2.2" fill="none" stroke="#6b4a1e" stroke-width="1.8"/>' +
+    '<rect x="5" y="7.5" width="11.5" height="13.5" rx="1.5" fill="#d99a2b" stroke="#6b4a1e" stroke-width="1.4"/>' +
+    '<path d="M4.5 8.5c0-2.5 2-3.8 4-3.2 1-1.6 4.2-1.6 5 0 2-.6 3.6.8 3.4 3.2z" fill="#fbf4e2" stroke="#9c8a6a" stroke-width="1.1"/>' +
+    '<path d="M8.5 11v7M12.5 11v7" stroke="#b77c1c" stroke-width="1.2" stroke-linecap="round"/>',
+  // two iron ingots
+  iron:
+    '<path d="M2.5 17.5 5 13h9.5l2.5 4.5z" fill="#7f8b96" stroke="#2f363d" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M5 13h9.5l-1-1.6H6z" fill="#b4bec7"/>' +
+    '<path d="M7 11.5 9.5 7H19l2.5 4.5z" fill="#94a0ab" stroke="#2f363d" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M9.5 7H19l-.8-1.4H10.3z" fill="#c9d1d8"/>',
   happy: face('#a9cf72', 'M8 14q4 4 8 0'),
   calm: face('#ecc95e', 'M8.5 15h7'),
   sad: face('#e0957a', 'M8 16.8q4-4 8 0'),
@@ -79,7 +102,7 @@ export function icon(name: IconName, extraClass = ''): SVGElement {
   return el;
 }
 
-export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools' };
+export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools', wool: 'wool', cloth: 'cloth', beer: 'beer', iron: 'iron' };
 export const WEATHER_ICON: Record<Weather, IconName> = { normal: 'normal', rain: 'rain', drought: 'drought', good: 'good', snow: 'snow', bitter: 'bitter', mild: 'mild' };
 
 /** A cost as small icons: "20 [wood]  10 [stone]" (sign '−' for what is paid). */

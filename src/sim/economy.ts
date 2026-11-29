@@ -1,4 +1,4 @@
-import { BLESSED_FIELDS, FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, HEAT_PER_HUT, PROD, TOOL_COST } from '../content/balance';
+import { BLESSED_FIELDS, FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, HEAT_PER_HUT, INPUTS, MILL, NEEDS, PROD, TOOL_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { buffActive } from './buffs';
 import { progressConstruction } from './build';
@@ -36,16 +36,35 @@ export function productivity(v: Villager, _s: GameState): number {
 
 
 export type Flow = Record<Resource, number>;
-const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0 });
+const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0 });
+
+/** A staffed mill near the field: its grain goes further. */
+function milled(s: GameState, field: Building | undefined): boolean {
+  if (!field) return false;
+  const fx = field.x + 1.5, fy = field.y + 1.5;
+  return s.buildings.some((m) => m.type === 'mill' && m.built && Math.hypot(m.x + 1 - fx, m.y + 1 - fy) <= MILL.radius
+    && s.villagers.some((v) => v.job === 'miller' && v.work === m.id && !v.sick));
+}
+/** A workshop's output, and what it uses for it (negative). */
+const convert = (made: Partial<Flow>, n: number, inputs: Partial<Record<Resource, number>>): Partial<Flow> => {
+  const out: Partial<Flow> = { ...made };
+  for (const [r, k] of Object.entries(inputs) as [Resource, number][]) out[r] = (out[r] ?? 0) - k * n;
+  return out;
+};
 
 /** What one worker of a job makes (+) and uses (−) in a day at full pace, at that workplace. Builders and guards make none. */
 export function workerYield(s: GameState, job: Job, place: Building | undefined): Partial<Flow> {
   switch (job) {
-    case 'farmer': return { food: PROD.farmer * FARM_SEASON[seasonOf(dayOf(s.tick))] * WEATHER_EFFECTS[s.weather].farm * (buffActive(s, 'blessedFields') ? BLESSED_FIELDS : 1) };
+    case 'farmer': return { food: PROD.farmer * FARM_SEASON[seasonOf(dayOf(s.tick))] * WEATHER_EFFECTS[s.weather].farm * (buffActive(s, 'blessedFields') ? BLESSED_FIELDS : 1) * (milled(s, place) ? MILL.bonus : 1) };
     case 'hunter': return place ? { food: PROD.hunter * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1) } : {};
     case 'woodcutter': return place ? { wood: PROD.woodcutter * forestFactor(s, place) } : {};
     case 'quarrier': return { stone: PROD.quarrier };
     case 'artisan': return place ? { tools: PROD.artisan, wood: -PROD.artisan * TOOL_COST.wood, stone: -PROD.artisan * TOOL_COST.stone } : {};
+    case 'shepherd': return place ? { wool: PROD.shepherd } : {};
+    case 'weaver': return place ? convert({ cloth: PROD.weaver }, PROD.weaver, INPUTS.weaver) : {};
+    case 'brewer': return place ? convert({ beer: PROD.brewer }, PROD.brewer, INPUTS.brewer) : {};
+    case 'miner': return place ? { iron: PROD.miner } : {};
+    case 'smith': return place ? convert({ tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
     default: return {};
   }
 }
@@ -85,6 +104,7 @@ export function dailyBalance(s: GameState): { made: Flow; used: Flow; byJob: Par
   }
   used.food += foodEaten(s);
   used.wood += heatPerDay(s);
+  if (s.rank !== 'hamlet') { used.cloth += NEEDS.cloth * s.villagers.length; used.beer += NEEDS.beer * s.villagers.length; }
   return { made, used, byJob };
 }
 
@@ -99,19 +119,27 @@ export function economyTick(s: GameState): void {
     const p = productivity(v, s) * per;
     const place = v.work === null ? undefined : byId.get(v.work);
     if (v.job === 'builder') builderWork += PROD.builder * p;
-    else if (v.job === 'artisan') {
-      if (!place) continue;
-      // as many tools as the wood and stone in store allow
-      const made = Math.min(PROD.artisan * p, s.res.wood / TOOL_COST.wood, s.res.stone / TOOL_COST.stone);
-      s.res.wood -= made * TOOL_COST.wood;
-      s.res.stone -= made * TOOL_COST.stone;
-      s.res.tools += made;
-    } else for (const [r, n] of Object.entries(workerYield(s, v.job, place)) as [Resource, number][]) s.res[r] += n * p;
+    else {
+      // a workshop works as far as its inputs in store allow
+      const y = Object.entries(workerYield(s, v.job, place)) as [Resource, number][];
+      let k = 1;
+      for (const [r, n] of y) if (n < 0) k = Math.min(k, s.res[r] / (-n * p));
+      for (const [r, n] of y) s.res[r] = Math.max(0, s.res[r] + n * p * k);
+    }
   }
   if (builderWork > 0) progressConstruction(s, builderWork * (buffActive(s, 'fastBuild') ? 1.25 : 1));
 
   s.res.food -= foodEaten(s) * per;
   if (s.res.food < 0) { s.res.food = 0; s.today.hungry = true; }
+
+  // a village's needs: cloth and beer for everyone
+  if (s.rank !== 'hamlet') {
+    const n = s.villagers.length * per;
+    if (s.res.cloth < NEEDS.cloth * n) s.today.unclothed = true;
+    if (s.res.beer < NEEDS.beer * n) s.today.thirsty = true;
+    s.res.cloth = Math.max(0, s.res.cloth - NEEDS.cloth * n);
+    s.res.beer = Math.max(0, s.res.beer - NEEDS.beer * n);
+  }
 
   const heat = heatPerDay(s);
   if (heat > 0) {
@@ -120,7 +148,7 @@ export function economyTick(s: GameState): void {
   }
 
   const cap = storageCapacity(s);
-  for (const r of ['wood', 'stone', 'food'] as Resource[]) {
+  for (const r of ['wood', 'stone', 'food', 'wool', 'cloth', 'beer', 'iron'] as Resource[]) {
     if (s.res[r] <= cap) continue;
     s.res[r] = cap;
     if (!s.alerts.some((a) => a.key === 'alert.storageFull' && a.day === day))

@@ -4,12 +4,14 @@ import { rectOf } from './grid';
 import { findPath } from './path';
 import type { Building, GameState, Job, Villager } from './types';
 
-export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard'];
+export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard', 'shepherd', 'weaver', 'brewer', 'miner', 'smith', 'miller'];
+/** The village's trades (hidden in the jobs panel of a hamlet). */
+export const VILLAGE_JOBS: readonly Job[] = ['shepherd', 'weaver', 'brewer', 'miner', 'smith', 'miller'];
 export const ADULT_AGE = 14;
 /** The trades the player staffs. Builders are not one: adults without a trade build while there is a site. */
 export const TRADES: readonly Job[] = JOBS.filter((j) => j !== 'builder');
 /** When adults run short, food and firewood keep their hands first. */
-const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard'];
+const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'miller', 'quarrier', 'shepherd', 'weaver', 'brewer', 'miner', 'smith', 'artisan', 'guard'];
 
 const workplaces = (s: GameState, job: Job) => s.buildings.filter((b) => b.built && BUILDINGS[b.type].job === job);
 

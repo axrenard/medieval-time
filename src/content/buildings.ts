@@ -14,6 +14,8 @@ export interface BuildingDef {
   mark?: boolean;
   /** only one in the hamlet */
   unique?: boolean;
+  /** from the rank of village only */
+  village?: boolean;
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
@@ -34,7 +36,16 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   cemetery: { size: [3, 3], cost: { wood: 10, stone: 10, tools: 1 }, workDays: 2, placement: 'any' },
   pillory: { size: [1, 1], cost: {}, workDays: 0, placement: 'any', mark: true },
   gallows: { size: [1, 1], cost: {}, workDays: 0, placement: 'any', mark: true },
+  pasture: { size: [3, 3], cost: { wood: 20, tools: 1 }, workDays: 2, job: 'shepherd', slots: 2, placement: 'any', walkable: true, village: true },
+  weaver: { size: [2, 2], cost: { wood: 25, stone: 5, tools: 2 }, workDays: 4, job: 'weaver', slots: 2, placement: 'any', village: true },
+  brewery: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 2 }, workDays: 4, job: 'brewer', slots: 2, placement: 'any', village: true },
+  mine: { size: [2, 2], cost: { wood: 30, tools: 3 }, workDays: 5, job: 'miner', slots: 3, placement: 'nearRock', village: true },
+  forge: { size: [2, 2], cost: { wood: 30, stone: 20, tools: 2 }, workDays: 5, job: 'smith', slots: 2, placement: 'any', village: true },
+  mill: { size: [2, 2], cost: { wood: 40, stone: 20, tools: 3 }, workDays: 6, job: 'miller', slots: 1, placement: 'any', village: true },
+  // a hut enlarged (never placed directly)
+  house: { size: [2, 2], cost: {}, workDays: 0, housing: 6, placement: 'any' },
 };
 
 /** Order of the build menu (the council is never built by the player). */
-export const BUILDABLE: BuildingType[] = ['hut', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade'];
+export const BUILDABLE: BuildingType[] = ['hut', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade',
+  'pasture', 'weaver', 'brewery', 'mine', 'forge', 'mill'];

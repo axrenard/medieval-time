@@ -1,7 +1,7 @@
 import { t } from '../i18n/t';
 import { dailyBalance } from '../sim/economy';
 import { occupancy } from '../sim/grid';
-import { assignWorkers, jobCapacity, setJobTarget, TRADES, workforce } from '../sim/jobs';
+import { assignWorkers, jobCapacity, setJobTarget, TRADES, VILLAGE_JOBS, workforce } from '../sim/jobs';
 import type { GameState, Job } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
@@ -34,10 +34,11 @@ export function mountJobsPanel(ctx: UiContext) {
   const idle = h('p', { class: 'note' });
   const body = h('div', {}, ...rows.map((r) => r.el), builderRow, idle, h('p', { class: 'note' }, t('ui.jobs.help')));
 
-  const MAKES: Partial<Record<Job, string>> = { farmer: 'food', hunter: 'food', woodcutter: 'wood', quarrier: 'stone', artisan: 'tools' };
+  const MAKES: Partial<Record<Job, string>> = { farmer: 'food', hunter: 'food', woodcutter: 'wood', quarrier: 'stone', artisan: 'tools', shepherd: 'wool', weaver: 'cloth', brewer: 'beer', miner: 'iron', smith: 'tools' };
   function refresh(s: GameState) {
     const { byJob } = dailyBalance(s);
     for (const r of rows) {
+      r.el.hidden = s.rank === 'hamlet' && VILLAGE_JOBS.includes(r.job);
       const assigned = s.villagers.filter((v) => v.job === r.job).length;
       setText(r.count, t('ui.jobs.count', { assigned, target: s.jobTargets[r.job] }));
       const cap = jobCapacity(s, r.job);
