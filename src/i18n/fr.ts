@@ -103,6 +103,7 @@ export const fr: Record<string, string> = {
   'alert.death.misfortune': '{name} a péri.',
   'alert.arrival': '{n} nouveaux venus s’installent au hameau.',
   'alert.tribute': 'Tribut versé à {neighbor} : un dixième de tout.',
+  'alert.pillage': 'Le hameau a été pillé !',
   'alert.departure': '{name} a quitté le hameau, lassé·e de sa misère.',
   'alert.weather.normal': 'La saison s’annonce ordinaire.',
   'alert.weather.rain': 'La saison sera pluvieuse.',

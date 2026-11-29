@@ -7,6 +7,9 @@ export const housingCapacity = (s: GameState) => homes(s).reduce((n, b) => n + B
 
 /** Homeless villagers move into built huts that have room. */
 export function assignHomes(s: GameState): void {
+  // a home that is gone or in ruins shelters nobody
+  const standing = new Set(homes(s).map((b) => b.id));
+  for (const v of s.villagers) if (v.home !== null && !standing.has(v.home)) v.home = null;
   const count = new Map<number, number>();
   for (const v of s.villagers) if (v.home !== null) count.set(v.home, (count.get(v.home) ?? 0) + 1);
   for (const v of s.villagers) {
