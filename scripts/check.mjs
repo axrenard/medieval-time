@@ -146,6 +146,21 @@ try {
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : pas de défilement horizontal');
   check(await smallButtons() === 0, 'mobile : boutons du jeu assez grands');
   await p2.screenshot({ path: `${outDir}/check-phone.png` });
+  // the tutorial card must not cover an open panel (the Trades panel is the tutorial's own step 2)
+  const overlap = async (sel) => p2.evaluate((q) => {
+    const a = document.querySelector('.tutorial'), b = document.querySelector(q);
+    if (!a || !b || a.offsetParent === null || b.offsetParent === null) return false;
+    const r = a.getBoundingClientRect(), o = b.getBoundingClientRect();
+    return r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+  }, sel);
+  await p2.click('[data-panel=jobs]');
+  check(!(await overlap('.panel')), 'mobile : le tutoriel ne cache pas le panneau Métiers');
+  await p2.screenshot({ path: `${outDir}/check-phone-jobs.png` });
+  await p2.click('[data-panel=jobs]');
+  await p2.click('[data-panel=build]');
+  await p2.click('[data-building=hut]');
+  check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
+  await p2.click('.placing .btn');
   await p2.evaluate(() => window.__mt.trigger('fever_family'));
   await p2.waitForSelector('.modal.event');
   check(await smallButtons() === 0, 'mobile : boutons de l’événement assez grands');

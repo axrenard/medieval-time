@@ -153,3 +153,9 @@
 .found .sex .btn { flex: 1; }
 .found .sex .btn[aria-pressed='true'] { background: var(--green); color: #f6efd9 !important; border-color: #1f3d27; }
 .found .actions { margin-top: 10px; display: flex; justify-content: flex-end; }
+
+/* on phones the tutorial card steps aside while a panel or a placement is open (they share the bottom) */
+@media (max-width: 700px) {
+  .panel:not([hidden]) ~ .tutorial,
+  .placing:not([hidden]) ~ .tutorial { display: none; }
+}

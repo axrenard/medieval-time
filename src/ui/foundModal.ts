@@ -1,4 +1,8 @@
-import { HAMLET_NAMES, NAMES_F, NAMES_M } from '../content/names';
+import { HAMLET_NAMES, NAMES_F as ALL_F, NAMES_M as ALL_M, NOTABLES } from '../content/names';
+
+const taken = new Set(Object.values(NOTABLES).map((n) => n.name));
+const NAMES_F = ALL_F.filter((n) => !taken.has(n));
+const NAMES_M = ALL_M.filter((n) => !taken.has(n));
 import { t } from '../i18n/t';
 import type { FoundingOptions } from '../sim/state';
 import { h } from './dom';

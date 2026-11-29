@@ -67,12 +67,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
     else if (cold && rng.chance(COLD_DEATH.perDay * (frail ? COLD_DEATH.frailX : 1))) cause = 'cold';
     else if (v.sick && rng.chance(SICKNESS.death * (cold || hungry ? 2 : 1))) cause = 'sickness';
     if (cause) {
-      remove(s, v);
-      s.recentDeaths.push(day);
-  addGrave(s);
-      s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
-      if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
-      if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });
+      killVillager(s, v, cause);
       continue;
     }
     if (v.sick) {

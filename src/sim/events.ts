@@ -24,7 +24,7 @@ function subjects(s: GameState, kind: SubjectKind): Villager[] {
   const d = day(s);
   const age = (v: Villager) => ageYears(v.birthDay, d);
   if (kind === 'randomChild') return s.villagers.filter((v) => age(v) < ADULT_AGE);
-  if (kind === 'randomAdult') return workforce(s);
+  if (kind === 'randomAdult') return workforce(s).filter((v) => v.role === null);
   const c = chief(s);
   return c ? childrenOf(s, c.id).filter((v) => !v.educated && age(v) >= 7 && age(v) <= 9) : [];
 }
@@ -57,7 +57,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
 /** The choices the player sees: dynamic ones, and those not reserved to another kind of chief. */
 export function choicesOf(s: GameState, def: EventDef): ChoiceDef[] {
   const all = def.dynamic ? dynamicChoices[def.dynamic]?.(s) ?? [] : def.choices;
-  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r) || holds(s, r)));
+  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r) || holds(s, r)));
 }
 
 export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) => (choice.requires ?? []).every((r) => holds(s, r));
@@ -79,6 +79,8 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
   for (const e of due) {
     s.events.scheduled.splice(s.events.scheduled.indexOf(e), 1);
     if (e.subject !== null && !alive(s, e.subject)) continue; // its subject is gone: the story moves on
+    const def = defs.find((d) => d.id === e.id);
+    if (def && !def.when.every((c) => holds(s, c))) continue; // no longer makes sense (someone died, things changed)
     open(s, e.id, e.subject);
     return;
   }
@@ -131,12 +133,12 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('mark' in e) placeMark(s, e.mark);
     else if ('chance' in e) {
       outcome = rng.chance(e.chance) ? 'then' : 'else';
-      apply(s, rng, outcome === 'then' ? e.then : e.otherwise ?? [], ev);
+      outcome = apply(s, rng, outcome === 'then' ? e.then : e.otherwise ?? [], ev) ?? outcome;
     }
     else if ('when' in e) {
       const ok = e.when.every((c) => holds(s, c));
       outcome = ok ? 'then' : 'else';
-      apply(s, rng, ok ? e.then : e.otherwise ?? [], ev);
+      outcome = apply(s, rng, ok ? e.then : e.otherwise ?? [], ev) ?? outcome;
     }
     else if ('crown' in e) { const v = target(s, rng, e.crown, ev); if (v) crown(s, v); }
     else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) crown(s, v); }

@@ -8,7 +8,7 @@ const FORCED: EventDef[] = [
     choices: [{ id: 'crown', effects: [{ crown: 'subject' }] }],
   },
   {
-    id: 'revolt', when: [], weight: 0, forced: true,
+    id: 'revolt', when: [{ alive: 'ambitious' }], weight: 0, forced: true,
     choices: [
       { id: 'yield', effects: [{ crown: 'ambitious' }], chronicle: true },
       {
@@ -138,6 +138,7 @@ const VILLAGE: EventDef[] = [
       { id: 'hunt', effects: [{ chance: 0.2, then: [{ kill: 'random' }], otherwise: [{ mood: 4 }] }] },
       { id: 'palisade', requires: [{ res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }] },
       { id: 'ignore', effects: [{ res: 'food', add: -20 }] },
+      { id: 'lead', requires: [{ chiefTrait: 'seasoned' }], effects: [{ mood: 6 }] },
     ],
   },
   {
@@ -152,6 +153,7 @@ const VILLAGE: EventDef[] = [
     choices: [
       { id: 'search', effects: [{ res: 'food', add: -10 }] },
       { id: 'pray', effects: [{ chance: 0.5, then: [], otherwise: [{ kill: 'subject' }] }] },
+      { id: 'track', requires: [{ chiefTrait: 'woodwise' }], effects: [] },
     ],
   },
   {
@@ -166,6 +168,7 @@ const VILLAGE: EventDef[] = [
     choices: [
       { id: 'accept', effects: [{ arrive: 3 }, { res: 'food', add: -10 }], chronicle: true },
       { id: 'refuse', effects: [{ mood: -4 }, { moodOf: 'friar', add: -10 }] },
+      { id: 'letter', requires: [{ chiefTrait: 'courtly' }], effects: [{ arrive: 3 }], chronicle: true },
     ],
   },
   {
@@ -174,6 +177,7 @@ const VILLAGE: EventDef[] = [
       { id: 'sell', requires: [{ res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 12 }] },
       { id: 'tools', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { buff: 'tools', days: 32 }] },
       { id: 'away', effects: [] },
+      { id: 'haggle', requires: [{ chiefTrait: 'lettered' }, { res: 'food', gte: 30 }], effects: [{ res: 'food', add: -30 }, { res: 'gold', add: 18 }] },
     ],
   },
   {

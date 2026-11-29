@@ -12,10 +12,12 @@ function pickTraits(rng: Rng): Trait[] {
   return [a, rng.pick(ok)];
 }
 
+const NOTABLE_NAMES = Object.values(NOTABLES).map((n) => n.name);
+
 export function makeVillager(state: GameState, rng: Rng, o: { ageYears: number; sex?: 'f' | 'm'; name?: string; traits?: Trait[]; role?: Role }): Villager {
   const sex = o.sex ?? (rng.chance(0.5) ? 'f' : 'm');
   const names = sex === 'f' ? NAMES_F : NAMES_M;
-  const used = new Set(state.villagers.map((v) => v.name));
+  const used = new Set([...state.villagers.map((v) => v.name), ...NOTABLE_NAMES]);
   const free = names.filter((n) => !used.has(n));
   return {
     id: state.nextId++,
