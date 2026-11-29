@@ -40,7 +40,7 @@ export function killVillager(s: GameState, v: Villager, cause: DeathCause): void
   remove(s, v);
   s.recentDeaths.push(day);
   s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
-  if (v.role === 'chief') s.flags.chiefDied = true;
+  if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
   if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });
 }
 
@@ -67,7 +67,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
       remove(s, v);
       s.recentDeaths.push(day);
       s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
-      if (v.role === 'chief') s.flags.chiefDied = true;
+      if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
       if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });
       continue;
     }

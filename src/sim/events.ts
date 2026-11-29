@@ -1,8 +1,8 @@
 import type { ChoiceDef, Cond, Effect, EventDef, SubjectKind } from '../content/eventTypes';
 import { buffActive } from './buffs';
-import { ageYears, dayOf, seasonOf } from './calendar';
+import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
-import { byRole, chief, childrenOf } from './people';
+import { byRole, chief, childrenOf, crown } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { makeVillager } from './state';
@@ -14,7 +14,7 @@ export const DEFAULT_COOLDOWN = 64;
 const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar'];
 
 const day = (s: GameState) => dayOf(s.tick);
-const alive = (s: GameState, id: number | null) => id !== null && s.villagers.some((v) => v.id === id);
+const alive = (s: GameState, id: number | null) => id !== null && (s.villagers.some((v) => v.id === id) || s.away.some((v) => v.id === id));
 
 /** Hook for choices built from the state (the succession), set by succession.ts. */
 export const dynamicChoices: { succession?: (s: GameState) => ChoiceDef[] } = {};
@@ -64,7 +64,7 @@ export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) =
 export function textParams(s: GameState, ev: PendingEvent): Record<string, string> {
   const p: Record<string, string> = { hamlet: s.hamletName, subject: '' };
   for (const r of ROLES) p[r] = byRole(s, r)?.name ?? '';
-  if (ev.subject !== null) p.subject = s.villagers.find((v) => v.id === ev.subject)?.name ?? '';
+  if (ev.subject !== null) p.subject = findAnywhere(s, ev.subject)?.name ?? '';
   return p;
 }
 
@@ -132,8 +132,47 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       outcome = rng.chance(e.chance) ? 'then' : 'else';
       apply(s, rng, outcome === 'then' ? e.then : e.otherwise ?? [], ev);
     }
+    else if ('when' in e) {
+      const ok = e.when.every((c) => holds(s, c));
+      outcome = ok ? 'then' : 'else';
+      apply(s, rng, ok ? e.then : e.otherwise ?? [], ev);
+    }
+    else if ('crown' in e) { const v = target(s, rng, e.crown, ev); if (v) crown(s, v); }
+    else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) crown(s, v); }
+    else if ('regencyFor' in e) openRegency(s, e.regencyFor);
+    else if ('educate' in e) {
+      const v = findAnywhere(s, ev.subject);
+      if (v) { if (!v.traits.includes(e.educate)) v.traits.push(e.educate); v.educated = true; }
+    }
+    else if ('sendAway' in e) {
+      const v = s.villagers.find((x) => x.id === ev.subject);
+      if (v) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.job = null; v.work = null; s.away.push(v); }
+    }
+    else if ('comeBack' in e) {
+      const v = s.away.find((x) => x.id === ev.subject);
+      if (v) { s.away.splice(s.away.indexOf(v), 1); s.villagers.push(v); }
+    }
   }
   return outcome;
+}
+
+const findAnywhere = (s: GameState, id: number | null) =>
+  id === null ? undefined : s.villagers.find((v) => v.id === id) ?? s.away.find((v) => v.id === id);
+
+/** A regent (the late chief's spouse, else Ermengarde, else Anselme, else the eldest adult) rules until the heir is 14. */
+function openRegency(s: GameState, heirId: number): void {
+  const heir = s.villagers.find((v) => v.id === heirId);
+  if (!heir) return;
+  const d = day(s);
+  const adult = (v: Villager | null | undefined) => !!v && v.id !== heir.id && ageYears(v.birthDay, d) >= ADULT_AGE;
+  const late = s.lateChief;
+  const spouse = s.villagers.find((v) => late !== null && v.spouse === late);
+  const regent = [spouse, byRole(s, 'elder'), byRole(s, 'friar')].find(adult)
+    ?? s.villagers.filter(adult).sort((a, b) => a.birthDay - b.birthDay)[0];
+  if (!regent) { crown(s, heir); return; } // nobody else: the child rules
+  crown(s, regent, 'chronicle.regency');
+  const wait = Math.max(1, (ADULT_AGE - ageYears(heir.birthDay, d)) * DAYS_PER_YEAR);
+  s.events.scheduled.push({ day: d + wait, id: 'succession_regency_end', subject: heir.id });
 }
 
 /** Applies the player's choice once; the result stays on screen until dismiss(). */

@@ -35,7 +35,17 @@ export type Effect =
   | { sickenRole: Role }
   | { buff: 'fastBuild' | 'tools' | 'chiefRest'; days: number }
   | { mark: 'pillory' | 'gallows' }
-  | { chance: number; then: Effect[]; otherwise?: Effect[] };
+  | { chance: number; then: Effect[]; otherwise?: Effect[] }
+  /** effects depending on the state when the choice is made */
+  | { when: Cond[]; then: Effect[]; otherwise?: Effect[] }
+  | { crown: Role | 'subject' }
+  | { crownId: number }
+  /** the regent rules until this child is 14 */
+  | { regencyFor: number }
+  /** the subject's education: a trait, once */
+  | { educate: Trait }
+  | { sendAway: 'subject' }
+  | { comeBack: 'subject' };
 
 export interface ChoiceDef {
   id: string;

@@ -1,14 +1,34 @@
-import { dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
+import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
+import { ADULT_AGE } from './jobs';
 import { EVENTS } from '../content/events';
 import { economyTick } from './economy';
-import { dailyEvents } from './events';
+import { dailyEvents, trigger } from './events';
 import { occupancy } from './grid';
 import { assignHomes } from './housing';
 import { assignWorkers } from './jobs';
-import { dailyPopulation, seasonalPopulation } from './population';
+import { byRole } from './people';
+import { averageHappiness, dailyPopulation, seasonalPopulation } from './population';
+import { successionCandidates } from './succession';
 import { createRng } from './rng';
 import type { GameState } from './types';
 import { drawWeather } from './weather';
+
+export const REVOLT = { below: 25, days: 8 };
+
+/** The chief's death and the people's anger: events the game must open. */
+function dailyStory(s: GameState): void {
+  if (s.flags.chiefDied) {
+    delete s.flags.chiefDied;
+    if (successionCandidates(s).length) trigger(s, 'succession');
+    else s.ended = true;
+  }
+  s.lowMoodDays = averageHappiness(s) < REVOLT.below ? s.lowMoodDays + 1 : 0;
+  const aldric = byRole(s, 'ambitious');
+  if (s.lowMoodDays >= REVOLT.days && aldric && ageYears(aldric.birthDay, dayOf(s.tick)) >= ADULT_AGE) {
+    s.lowMoodDays = 0;
+    trigger(s, 'revolt');
+  }
+}
 
 /** Advance the simulation by one tick (1 s of real time at x1). */
 export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
@@ -29,6 +49,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       s.alerts.push({ key: `alert.weather.${s.weather}`, day });
       seasonalPopulation(s, rng);
     }
+    dailyStory(s);
     dailyEvents(s, rng, EVENTS);
     assignHomes(s);
     assignWorkers(s, occupancy(s));

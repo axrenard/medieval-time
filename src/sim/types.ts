@@ -56,6 +56,10 @@ export interface GameState {
   tutorial: { step: number; skipped: boolean };
   lowMoodDays: number;
   ended: boolean;
+  /** the chief who just died, until the succession is settled */
+  lateChief: number | null;
+  /** villagers away for a while (a page at the lord's court) */
+  away: Villager[];
 }
 
 export type Point = { x: number; y: number };

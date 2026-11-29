@@ -18,3 +18,15 @@ export function isFamily(s: GameState, v: Villager): boolean {
   const c = chief(s);
   return !!c && (v.id === c.id || v.id === c.spouse || v.parents.includes(c.id));
 }
+
+/** Makes v the chief: the former chief (if alive) steps back, v leaves their trade and their notable role. */
+export function crown(s: GameState, v: Villager, chronicleKey = 'chronicle.succession'): void {
+  const old = chief(s);
+  if (old && old !== v) old.role = null;
+  v.role = 'chief';
+  v.job = null;
+  v.work = null;
+  v.workDist = 0;
+  s.lateChief = null;
+  s.chronicle.push({ day: dayOf(s.tick), key: chronicleKey, params: { name: v.name } });
+}
