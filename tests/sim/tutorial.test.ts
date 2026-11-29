@@ -56,3 +56,16 @@ describe('rank', () => {
     expect(s.chronicle.filter((e) => e.key === 'chronicle.rank.village')).toHaveLength(1);
   });
 });
+
+describe('tutorial and the lord', () => {
+  it('asks to receive the envoy after the storehouse, before winter', () => {
+    const ids = TUTORIAL.map((o) => o.id);
+    expect(ids.indexOf('envoy')).toBe(ids.indexOf('storehouse') + 1);
+    expect(ids.indexOf('winter')).toBe(ids.indexOf('envoy') + 1);
+    const s = newGame(1);
+    const envoy = TUTORIAL.find((o) => o.id === 'envoy')!;
+    expect(envoy.done(s)).toBe(false);
+    s.flags.envoyMet = true;
+    expect(envoy.done(s)).toBe(true);
+  });
+});

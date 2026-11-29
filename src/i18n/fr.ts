@@ -156,6 +156,8 @@ export const fr: Record<string, string> = {
   'tutorial.field.hint': 'Posez un champ sur une terre fertile, la terre brune. Il nourrit le hameau l’été et l’automne.',
   'tutorial.storehouse.title': 'Bâtir un entrepôt',
   'tutorial.storehouse.hint': 'Les réserves débordent vite. Un entrepôt garde ce que le feu du conseil ne peut plus garder.',
+  'tutorial.envoy.title': 'Recevoir l’envoyé du seigneur',
+  'tutorial.envoy.hint': 'Le hameau vit sur les terres d’un seigneur. Son envoyé passera bientôt : soignez l’accueil, l’impôt suivra à l’automne.',
   'tutorial.winter.title': 'Passer l’hiver',
   'tutorial.winter.hint': 'L’hiver ne produit rien et réclame du bois pour chaque foyer. Remplissez les réserves avant qu’il n’arrive.',
 

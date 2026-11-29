@@ -8,6 +8,7 @@ export const TUTORIAL: { id: string; done(s: GameState): boolean }[] = [
   { id: 'woodcutters', done: (s) => s.villagers.filter((v) => v.job === 'woodcutter').length >= 2 },
   { id: 'field', done: (s) => built(s, 'field') >= 1 },
   { id: 'storehouse', done: (s) => built(s, 'storehouse') >= 1 },
+  { id: 'envoy', done: (s) => !!s.flags.envoyMet },
   { id: 'winter', done: (s) => !!s.flags.firstWinter },
 ];
 
