@@ -30,7 +30,7 @@ const DEFS: EventDef[] = [
 const def = (id: string) => DEFS.find((d) => d.id === id)!;
 const day = (s: GameState) => dayOf(s.tick);
 const toDay = (s: GameState, d: number) => { s.tick = d * TICKS_PER_DAY + 6; };
-const fresh = () => { const s = newGame(1); toDay(s, 10); return s; };
+const fresh = () => { const s = newGame(1); s.rank = 'village'; toDay(s, 10); return s; };
 
 describe('eligibility', () => {
   it('respects season conditions', () => {

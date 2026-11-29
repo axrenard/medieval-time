@@ -75,6 +75,7 @@ describe('tools', () => {
   });
   it('are traded with neighbours by lots of 5, even when the stores are full', () => {
     const s = newGame(1);
+    s.rank = 'village';
     stock(s, { wood: 150, stone: 150, food: 150, tools: 0 });
     const n = s.neighbors[0];
     const cost = price(s, n, 'tools', 'buy');
@@ -120,6 +121,7 @@ describe('tools', () => {
 describe('waiting between dealings', () => {
   it('counts the days left before trading again, village by village', () => {
     const s = newGame(1);
+    s.rank = 'village';
     stock(s);
     const [a, b] = s.neighbors;
     expect(waitDays(s, a, 'trade')).toBe(0);
@@ -251,6 +253,7 @@ describe('festivals', () => {
   });
   it('a great feast may keep newcomers when beds are free, pleases a neighbour and decks out the square', () => {
     const s = newGame(1);
+    s.rank = 'village';
     stock(s);
     put(s, 'hut');
     put(s, 'hut');

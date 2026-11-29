@@ -24,6 +24,7 @@ function neighbourAtTheGate(s: GameState) {
 describe('step 3 review fixes', () => {
   it('tells a lost defence as a defeat, even when worse follows', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.neighbors[0].strength = 500;
     trigger(s, 'neighbor_raid', null, 0);
     resolve(s, fixedRng([0, 0.99, 0, 0, 0, 0]), EVENTS, 'defend');
@@ -32,6 +33,7 @@ describe('step 3 review fixes', () => {
   });
   it('brings reprisals after a raid, even on a neighbour who liked us', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.neighbors[0].relation = 25;
     s.neighbors[0].strength = 1;
     raid(s, 0, fixedRng([0.99, 0]));
@@ -42,6 +44,7 @@ describe('step 3 review fixes', () => {
   });
   it('gives land as a dowry', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     const before = hamletSize(s);
     trigger(s, 'wedding_offer', null, 0);
     resolve(s, fixedRng([0.5]), EVENTS, 'accept');
@@ -49,6 +52,7 @@ describe('step 3 review fixes', () => {
   });
   it('takes from a neighbour only its own land, when it lies at the gate', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     neighbourAtTheGate(s);
     const theirs = s.map.owner.filter((o) => o === neighborOwner(0)).length;
     const commons = s.map.owner.filter((o) => o === OWNER_COMMON).length;
@@ -59,6 +63,7 @@ describe('step 3 review fixes', () => {
   });
   it('never sells cheaper than it buys back (no gold out of thin air)', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     const n = s.neighbors[0];
     for (const temper of ['greedy', 'pious', 'warlike', 'friendly', 'fair'] as Temper[])
       for (let r = -100; r <= 100; r += 10)
@@ -69,6 +74,7 @@ describe('step 3 review fixes', () => {
   });
   it('tells the hamlet’s own claim as its own, and a good bargain brings land', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     claimLand(s, 0);
     expect(s.events.pending?.id).toBe('border_claim');
     const before = hamletSize(s);
@@ -77,6 +83,7 @@ describe('step 3 review fixes', () => {
   });
   it('makes pleading lighten the tax, not cancel it', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.res.gold = 100;
     const due = taxAmount(s).gold;
     trigger(s, 'lord_tax');
@@ -86,6 +93,7 @@ describe('step 3 review fixes', () => {
   });
   it('settles the lord’s anger when the hamlet submits', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.lord.relation = -100;
     s.res.gold = 100;
     trigger(s, 'lord_punitive');

@@ -46,14 +46,13 @@ describe('rank', () => {
     checkRank(s);
     expect(s.rank).toBe('hamlet');
   });
-  it('becomes a village once, with its announcement', () => {
+  it('receives the lord’s letter once (it becomes a village by paying its fees)', () => {
     const s = ready(20);
     checkRank(s);
     checkRank(s);
-    expect(s.rank).toBe('village');
-    expect(s.events.pending?.id).toBe('rank_village');
-    expect(s.events.scheduled.filter((e) => e.id === 'rank_village')).toHaveLength(0);
-    expect(s.chronicle.filter((e) => e.key === 'chronicle.rank.village')).toHaveLength(1);
+    expect(s.rank).toBe('hamlet');
+    expect(s.events.pending?.id).toBe('lord_letter');
+    expect(s.events.scheduled.filter((e) => e.id === 'lord_letter')).toHaveLength(0);
   });
 });
 

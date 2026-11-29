@@ -115,7 +115,17 @@ try {
   await page.waitForTimeout(300);
   await page.click('[data-panel=chronicle]');
 
-  // diplomacy: the lord and the neighbours, a gift (then a refusal), a purchase, the tax
+  // diplomacy at the hamlet: the lord and his steward only
+  await page.click('[data-panel=diplomacy]');
+  check(await page.locator('.dip .card.neighbor').count() === 0 && await page.locator('.dip [data-closed]').count() === 1, 'hameau : les voisins ne traitent pas encore (message)');
+  const gs = await st('s.res.gold'), ws = await st('s.res.wood');
+  await page.locator('.dip [data-steward] select').selectOption('wood');
+  await page.locator('.dip [data-steward] button', { hasText: 'Lui vendre' }).click();
+  check(await st('s.res.gold') === gs + 5 && (await st('s.res.wood')) < ws, 'hameau : l’intendant rachète 10 bois pour 5 écus');
+  await page.click('[data-panel=diplomacy]');
+
+  // diplomacy at the village: the lord and the neighbours, a gift (then a refusal), a purchase, the tax
+  await page.evaluate(() => { window.__mt.state().rank = 'village'; });
   await page.click('[data-panel=diplomacy]');
   const cards = await page.locator('.dip .card.lord, .dip .card.neighbor').count();
   check(cards === 1 + (await st('s.neighbors.length')), `le panneau Diplomatie montre le seigneur et les voisins (${cards})`);

@@ -20,7 +20,8 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar';
 export type Rank = 'hamlet' | 'village';
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
-export interface Lord { name: string; temper: Temper; relation: number }
+/** steward: first day the lord's steward deals again (once a season). */
+export interface Lord { name: string; temper: Temper; relation: number; steward?: number }
 
 /** A neighbouring village, summed up (no economy of its own). */
 export interface Neighbor {

@@ -2,7 +2,7 @@ import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
 import { workforce } from '../sim/jobs';
 import {
-  ally, askHelp, buyFreedom, claimLand, COOLDOWN, FREEDOM_PRICE, gift, lotOf, marry, ourStrength, price, raid, relationLabel, taxAmount, trade, waitDays,
+  ally, askHelp, buyFreedom, claimLand, COOLDOWN, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
   type ActionResult, type Dealing,
 } from '../sim/diplomacy';
 import type { GameState, Neighbor, Resource } from '../sim/types';
@@ -65,6 +65,22 @@ export function mountDiplomacy(ctx: UiContext) {
           () => ctx.confirm(t('dip.raid.confirm', { neighbor: n.name }), t('dip.raid'), true))));
   }
 
+  /** The lord's steward: one deal a season, surplus bought cheap, tools sold dear. */
+  function steward(s: GameState): HTMLElement {
+    const g = goods[-1] ?? 'food';
+    const left = stewardWait(s);
+    const select = h('select', { 'aria-label': t('dip.goods'), onchange: (e) => { goods[-1] = (e.target as HTMLSelectElement).value as Goods; render(ctx.getState()); } },
+      ...GOODS.map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === g) o.selected = true; return o; }));
+    const deal = (label: string, fn: () => ActionResult) =>
+      h('button', { class: 'btn ghost', 'aria-disabled': String(left > 0), onclick: () => act(fn, 'dip.ok.steward') }, left ? t('dip.wait', { label, n: left }) : label);
+    return h('div', { class: 'steward', 'data-steward': '' },
+      h('h4', {}, t('dip.steward')),
+      h('div', { class: 'trade' }, select,
+        deal(t('dip.steward.sell', { n: lotOf(g), res: t(`res.${g}`).toLowerCase(), price: stewardPrice(g, 'sell') }), () => intendant(s, g, 'sell')),
+        deal(t('dip.steward.buy', { price: stewardPrice('tools', 'buy') }), () => intendant(s, 'tools', 'buy'))),
+      h('p', { class: 'note' }, left ? t('dip.steward.next', { n: left }) : t('dip.steward.rule')));
+  }
+
   function render(s: GameState) {
     const tax = taxAmount(s);
     const lord = h('section', { class: 'card lord' },
@@ -72,7 +88,8 @@ export function mountDiplomacy(ctx: UiContext) {
       h('p', { class: 'note' }, t('dip.lord.line', { temper: t(`temper.${s.lord.temper}`) })),
       h('dl', {},
         h('dt', {}, t('dip.relation')), h('dd', {}, t(`relation.${relationLabel(s.lord.relation)}`)),
-        h('dt', {}, t('dip.tax')), h('dd', {}, t('dip.tax.amount', { gold: tax.gold, food: tax.food }))));
+        h('dt', {}, t('dip.tax')), h('dd', {}, t('dip.tax.amount', { gold: tax.gold, food: tax.food }))),
+      steward(s));
     const adults = workforce(s).length, guards = 2 * s.villagers.filter((v) => v.job === 'guard').length;
     const total = Math.floor(ourStrength(s));
     const ours = h('section', { class: 'card ours' },
@@ -86,12 +103,14 @@ export function mountDiplomacy(ctx: UiContext) {
         h('p', {}, t('dip.vassalOf', { neighbor: o.name })),
         h('button', { class: 'btn', onclick: () => act(() => buyFreedom(s), 'dip.ok.freedom') }, t('dip.freedom', { price: FREEDOM_PRICE }))));
     }
-    parts.push(...s.neighbors.map((n) => neighborCard(s, n)));
+    // a hamlet only deals with its lord: the neighbours open up at the rank of village
+    if (s.rank === 'hamlet') parts.push(h('section', { class: 'card closed', 'data-closed': '' }, h('p', { class: 'note' }, t('dip.neighbors.closed'))));
+    else parts.push(...s.neighbors.map((n) => neighborCard(s, n)));
     body.replaceChildren(...parts);
     signature = sig(s);
   }
 
-  const sig = (s: GameState) => JSON.stringify([s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength]),
+  const sig = (s: GameState) => JSON.stringify([s.rank, s.lord.steward, s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength]),
     Math.floor(ourStrength(s)), s.villagers.length, dayOf(s.tick), goods]);
 
   return {

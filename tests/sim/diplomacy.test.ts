@@ -4,6 +4,7 @@ import { newGame } from '../../src/sim/state';
 describe('founding diplomacy', () => {
   it('gives the hamlet a lord and one neighbour per direction', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     expect(s.lord.name.length).toBeGreaterThan(0);
     expect(s.lord.relation).toBe(0);
     expect(s.neighbors).toHaveLength(s.map.neighborDirs.length);
@@ -30,11 +31,13 @@ describe('relations', () => {
     expect(relationLabel(15)).toBe('kind');
     expect(relationLabel(50)).toBe('protects');
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     addRelation(s.lord, 500);
     expect(s.lord.relation).toBe(100);
   });
   it('grows stronger with a palisade and an ally', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     const base = ourStrength(s);
     s.flags.palisade = true;
     expect(ourStrength(s)).toBe(base + 4);
@@ -46,6 +49,7 @@ describe('relations', () => {
 describe('trade', () => {
   it('sells cheaper to the hamlet as the neighbour grows fond of it', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     const n = s.neighbors[0];
     n.temper = 'friendly';
     n.relation = 0;
@@ -55,6 +59,7 @@ describe('trade', () => {
   });
   it('needs the gold, and waits between deals', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.res.gold = 0;
     expect(trade(s, 0, 'food', 'buy')).toEqual({ ok: false, reason: 'gold' });
     s.res.gold = 100;
@@ -68,6 +73,7 @@ describe('trade', () => {
 describe('actions', () => {
   it('cannot buy friendship with gift after gift', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     const r = s.neighbors[0].relation;
     expect(gift(s, 0).ok).toBe(true);
     expect(s.neighbors[0].relation).toBeGreaterThan(r);
@@ -75,6 +81,7 @@ describe('actions', () => {
   });
   it('allies only with a good friend', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.neighbors[0].relation = 30;
     expect(ally(s, 0)).toEqual({ ok: false, reason: 'relation' });
     s.neighbors[0].relation = 45;
@@ -84,6 +91,7 @@ describe('actions', () => {
   });
   it('marries one of ours away and welcomes one of theirs', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.neighbors[1].relation = 25;
     const count = s.villagers.length;
     const ordinary = s.villagers.filter((v) => v.role === null && v.spouse === null && v.parents.length === 0 && s.tick - v.birthDay > 0);
@@ -94,6 +102,7 @@ describe('actions', () => {
   });
   it('helps only in a crisis', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     expect(askHelp(s, 0, fixedRng([0]))).toEqual({ ok: false, reason: 'noNeed' });
     s.res.food = 5;
     s.neighbors[0].relation = 60;
@@ -102,6 +111,7 @@ describe('actions', () => {
   });
   it('raids, wins and brings reprisals', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.neighbors[0].strength = 5;
     const food = s.res.food = 100;
     expect(raid(s, 0, fixedRng([0.99, 0])).ok).toBe(true);
@@ -110,6 +120,7 @@ describe('actions', () => {
   });
   it('makes a vassal pay a tenth, never below zero', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.vassalOf = 0;
     s.res = { wood: 55, stone: 0, food: 100, gold: 9, tools: 0 };
     s.tick = 8 * TICKS_PER_DAY;
@@ -118,6 +129,7 @@ describe('actions', () => {
   });
   it('buys freedom only with sixty gold', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.vassalOf = 1;
     s.res.gold = 59;
     expect(buyFreedom(s)).toEqual({ ok: false, reason: 'gold' });
@@ -130,6 +142,7 @@ describe('actions', () => {
 describe('neighbours have a nature', () => {
   it('drift toward friendship or hostility according to their temper', () => {
     const s = newGame(1);
+    s.rank = 'village'; // neighbours deal with villages only
     s.neighbors[0].temper = 'friendly'; s.neighbors[0].relation = 0;
     s.neighbors[1].temper = 'warlike'; s.neighbors[1].relation = 0;
     for (let season = 0; season < 8; season++) seasonalDiplomacy(s, fixedRng([0.5]));

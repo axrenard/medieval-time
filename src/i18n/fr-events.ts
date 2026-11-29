@@ -256,7 +256,7 @@ export const frEvents: Record<string, string> = {
 
   // ---- rank
   'event.rank_village.title': 'Le hameau devient village',
-  'event.rank_village.text': '{hamlet} compte vingt âmes, une chapelle et des réserves. Le seigneur l’inscrit désormais comme village. La suite de son histoire viendra dans une prochaine version.',
+  'event.rank_village.text': 'La nouvelle court les chemins : {hamlet} est un village. Les villages voisins vous remarquent enfin : on peut désormais commercer, s’allier, marier… ou se quereller avec eux (Diplomatie). Les grandes fêtes sont possibles.',
   'event.rank_village.choice.continue': 'Continuer',
   'event.rank_village.result.continue': 'Les cloches sonnent pour le nouveau village.',
   'chronicle.rank.village': '{hamlet} devient un village.',

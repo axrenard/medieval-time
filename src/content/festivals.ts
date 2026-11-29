@@ -21,7 +21,8 @@ export const FESTIVALS: EventDef[] = [
     choices: [
       { id: 'modest', requires: [{ res: 'food', gte: 20 }], effects: [{ res: 'food', add: -20 }, { mood: 6 }, { buff: 'feast', days: 8 }] },
       {
-        id: 'grand', requires: [{ res: 'food', gte: 40 }, { res: 'gold', gte: 10 }],
+        // a great feast brings in the neighbours: for villages only
+        id: 'grand', requires: [{ rank: 'village' }, { res: 'food', gte: 40 }, { res: 'gold', gte: 10 }],
         effects: [{ res: 'food', add: -40 }, { res: 'gold', add: -10 }, { mood: 12 }, { buff: 'feast', days: 8 }, { relation: 'neighbor', add: 8 },
           // a few young people of the neighbourhood may stay, if there are beds for them
           { when: [{ freeBeds: 2 }], then: [{ chance: 0.5, then: [{ arrive: 2 }] }] }],

@@ -33,6 +33,32 @@ export function price(s: GameState, n: Neighbor, res: Exclude<Resource, 'gold'>,
   return Math.max(1, Math.round(base * k));
 }
 
+/** Neighbours do not deal with a mere hamlet: only the lord does (decision of 29/11). */
+const HAMLET: ActionResult = { ok: false, reason: 'hamlet' };
+
+/** The lord's steward, once a season: buys a lot of our surplus at half price, sells tools dearly. */
+export const STEWARD = { days: 8, sell: 0.5, toolsBuy: 1.5 };
+export const stewardPrice = (res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell') =>
+  Math.round(BASE_PRICE[res] * (side === 'sell' ? STEWARD.sell : STEWARD.toolsBuy));
+export const stewardWait = (s: GameState) => Math.max(0, (s.lord.steward ?? 0) - dayOf(s.tick));
+
+export function intendant(s: GameState, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): ActionResult {
+  if (side === 'buy' && res !== 'tools') return { ok: false, reason: 'stewardTools' };
+  if (stewardWait(s)) return { ok: false, reason: 'cooldown' };
+  const p = stewardPrice(res, side), lot = lotOf(res);
+  if (side === 'buy') {
+    if (s.res.gold < p) return { ok: false, reason: 'gold' };
+    s.res.gold -= p;
+    s.res.tools += lot;
+  } else {
+    if (s.res[res] < lot) return { ok: false, reason: 'stock' };
+    s.res[res] -= lot;
+    s.res.gold += p;
+  }
+  s.lord.steward = dayOf(s.tick) + STEWARD.days;
+  return { ok: true };
+}
+
 const neighbor = (s: GameState, id: number) => s.neighbors.find((n) => n.id === id)!;
 /** Days before that dealing with that village is possible again (0: now). */
 export const waitDays = (s: GameState, n: Neighbor, action: Dealing) => Math.max(0, (n.cooldowns[action] ?? 0) - dayOf(s.tick));
@@ -41,6 +67,7 @@ const wait = (s: GameState, n: Neighbor, action: Dealing) => { n.cooldowns[actio
 const entry = (s: GameState, key: string, params: Record<string, string | number>) => s.chronicle.push({ day: dayOf(s.tick), key, params });
 
 export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (!ready(s, n, 'trade')) return { ok: false, reason: 'cooldown' };
   const p = price(s, n, res, side), lot = lotOf(res);
@@ -60,6 +87,7 @@ export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, 
 }
 
 export function gift(s: GameState, id: number): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (!ready(s, n, 'gift')) return { ok: false, reason: 'cooldown' };
   if (s.res.gold < 10) return { ok: false, reason: 'gold' };
@@ -71,6 +99,7 @@ export function gift(s: GameState, id: number): ActionResult {
 
 /** Only in a crisis (food short, or firewood short in winter); the answer depends on friendship and temper. */
 export function askHelp(s: GameState, id: number, rng: Rng): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   const hungry = s.res.food < 20, cold = seasonOf(dayOf(s.tick)) === 3 && s.res.wood < 15;
   if (!hungry && !cold) return { ok: false, reason: 'noNeed' };
@@ -84,6 +113,7 @@ export function askHelp(s: GameState, id: number, rng: Rng): ActionResult {
 }
 
 export function ally(s: GameState, id: number): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (n.allied) return { ok: false, reason: 'already' };
   if (n.relation < 40) return { ok: false, reason: 'relation' };
@@ -94,6 +124,7 @@ export function ally(s: GameState, id: number): ActionResult {
 
 /** One of ours marries over there, one of theirs comes to live here: a lasting bond. */
 export function marry(s: GameState, id: number, rng: Rng): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (!ready(s, n, 'marry')) return { ok: false, reason: 'cooldown' };
   if (n.relation < 20) return { ok: false, reason: 'relation' };
@@ -112,6 +143,7 @@ export function marry(s: GameState, id: number, rng: Rng): ActionResult {
 
 /** Claim the common forest: the neighbour answers through an event. */
 export function claimLand(s: GameState, id: number): ActionResult {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (!ready(s, n, 'claim')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'claim');
@@ -120,6 +152,7 @@ export function claimLand(s: GameState, id: number): ActionResult {
 }
 
 export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?: boolean } {
+  if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (!ready(s, n, 'raid')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'raid');

@@ -69,6 +69,8 @@ export function eligible(s: GameState, def: EventDef): boolean {
   if (last !== undefined && (def.once || day(s) - last < (def.cooldown ?? DEFAULT_COOLDOWN))) return false;
   if (def.subject && !subjects(s, def.subject).length) return false;
   if (def.neighbor && !neighborsFor(s, def.neighbor).length) return false;
+  // a hamlet only hears from its lord (an overlord, after a lost war, still makes demands)
+  if (def.neighbor && def.neighbor !== 'overlord' && s.rank === 'hamlet') return false;
   return def.when.every((c) => holds(s, c));
 }
 
@@ -148,6 +150,12 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('mood' in e) s.villagers.forEach((v) => clampMood(v, e.mood));
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
+    else if ('promote' in e) {
+      if (s.rank !== 'hamlet') continue;
+      s.rank = 'village';
+      s.chronicle.push({ day: d, key: 'chronicle.rank.village', params: { hamlet: s.hamletName } });
+      s.events.scheduled.push({ day: d, id: 'rank_village', subject: null, neighbor: null });
+    }
     else if ('later' in e) s.events.scheduled.push({ day: d + e.days, id: e.later, subject: ev.subject, neighbor: ev.neighbor });
     else if ('kill' in e) { const v = target(s, rng, e.kill, ev); if (v) killVillager(s, v, 'misfortune'); }
     else if ('arrive' in e) {

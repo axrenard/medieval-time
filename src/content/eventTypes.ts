@@ -70,7 +70,9 @@ export type Effect =
   | { levy: number }
   | { levyReturn: true }
   /** every child of the hamlet learns something (the friar's school) */
-  | { teachChildren: Trait };
+  | { teachChildren: Trait }
+  /** the lord's letter: the hamlet becomes a village (and the neighbours take notice) */
+  | { promote: 'village' };
 
 export interface ChoiceDef {
   id: string;

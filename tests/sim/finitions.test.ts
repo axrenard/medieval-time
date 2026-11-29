@@ -47,12 +47,14 @@ describe('A. things that could break a game', () => {
   });
   it('refuses to buy what the stores cannot hold', () => {
     const s = newGame(1);
+    s.rank = 'village';
     s.res.gold = 100;
     s.res.food = storageCapacity(s) - 5;
     expect(trade(s, 0, 'food', 'buy')).toEqual({ ok: false, reason: 'storage' });
   });
   it('breaks an alliance with a raid on the ally', () => {
     const s = newGame(1);
+    s.rank = 'village';
     s.neighbors[0].allied = true;
     s.neighbors[0].strength = 1;
     raid(s, 0, fixedRng([0.99, 0]));
@@ -79,6 +81,7 @@ describe('A. things that could break a game', () => {
 describe('B. what the player reads', () => {
   it('announces a wedding, not a weary departure', () => {
     const s = newGame(1);
+    s.rank = 'village';
     s.neighbors[1].relation = 30;
     marry(s, 1, fixedRng([0.1]));
     expect(s.alerts.some((a) => a.key === 'alert.marriage')).toBe(true);
@@ -94,6 +97,7 @@ describe('B. what the player reads', () => {
   });
   it('says a raid was repelled when nobody died', () => {
     const s = newGame(1);
+    s.rank = 'village';
     s.neighbors[0].strength = 500;
     s.villagers = s.villagers.filter((v) => v.role !== null || v.parents.length > 0); // no ordinary adult to lose
     raid(s, 0, fixedRng([0, 0.99]));
