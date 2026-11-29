@@ -272,7 +272,7 @@ export const fr: Record<string, string> = {
   'ui.place.village': 'Village de {name}',
   'ui.chief': 'Chef : {name}, {age} ans',
   'ui.chief.none': 'Le hameau attend son nouveau chef.',
-  'ui.grow': 'Pour grandir : des cabanes libres, des réserves (12 de nourriture par habitant) et un hameau content attirent des familles ; une femme de 18 à 40 ans peut avoir un enfant s’il reste de la place dans sa cabane.',
+  'ui.grow': 'Pour grandir : des cabanes libres, des réserves (12 de nourriture par habitant) et un hameau content attirent des familles, d’autant plus nombreuses que le bonheur est haut (jusqu’à 5 par saison) ; une femme de 18 à 40 ans peut avoir un enfant s’il reste de la place dans sa cabane.',
   'ui.family': 'Famille du chef',
   'ui.everyone': 'Tout le hameau',
   'role.chief': 'chef du hameau',

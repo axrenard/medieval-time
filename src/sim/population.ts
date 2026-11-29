@@ -102,8 +102,10 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
     }
   }
   const free = housingCapacity(s) - s.villagers.length;
-  if (free >= NEWCOMERS.freeBeds && averageHappiness(s) >= NEWCOMERS.minHappiness && s.res.food >= NEWCOMERS.foodPerHead * s.villagers.length) {
-    const n = Math.min(free, rng.int(1, NEWCOMERS.max + 1));
+  const mood = averageHappiness(s);
+  if (free >= NEWCOMERS.freeBeds && mood >= NEWCOMERS.minHappiness && s.res.food >= NEWCOMERS.foodPerHead * s.villagers.length) {
+    const cap = Math.min(NEWCOMERS.max, Math.floor((mood - NEWCOMERS.minHappiness) / NEWCOMERS.perPoints) + 1);
+    const n = Math.min(free, rng.int(1, cap + 1));
     for (let i = 0; i < n; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
     s.alerts.push({ key: 'alert.newcomers', params: { n }, day });
   }

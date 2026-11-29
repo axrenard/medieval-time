@@ -72,6 +72,20 @@ describe('newcomers', () => {
     expect(s.villagers.length).toBeGreaterThan(n);
     expect(s.alerts.some((a) => a.key === 'alert.newcomers')).toBe(true);
   });
+  it('come in greater numbers the happier the hamlet', () => {
+    const arrivals = (mood: number) => {
+      const s = welcoming();
+      for (let i = 0; i < 3; i++) { const p = findSpot(s, 'hut')!; placeBuilding(s, 'hut', p.x, p.y)!.built = true; }
+      s.res.food = 300;
+      for (const v of s.villagers) v.happiness = mood;
+      const n = s.villagers.length;
+      seasonalPopulation(s, fixedRng([0.99]));
+      return s.villagers.length - n;
+    };
+    expect(arrivals(60)).toBe(1);
+    expect(arrivals(75)).toBe(3);
+    expect(arrivals(95)).toBe(5);
+  });
   it('stay away from a gloomy hamlet', () => {
     const s = welcoming();
     for (const v of s.villagers) v.happiness = 40;
