@@ -139,3 +139,15 @@ describe('a burnt house', () => {
     expect(s.res.tools).toBe(30 - 1);
   });
 });
+
+describe('a sick craftsman with nothing in store', () => {
+  it('makes nothing, and never spoils the stocks (no NaN)', () => {
+    const s = village();
+    employ(s, 1, 'artisan', put(s, 'workshop'));
+    employ(s, 1, 'weaver', put(s, 'weaver'));
+    s.res.stone = 0; s.res.wool = 0;
+    for (const v of s.villagers) if (v.job) v.sick = true;
+    day(s);
+    for (const r of ['wood', 'stone', 'tools', 'wool', 'cloth'] as const) expect(Number.isFinite(s.res[r]), r).toBe(true);
+  });
+});

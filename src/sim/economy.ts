@@ -120,7 +120,8 @@ export function economyTick(s: GameState): void {
     const place = v.work === null ? undefined : byId.get(v.work);
     if (v.job === 'builder') builderWork += PROD.builder * p;
     else {
-      // a workshop works as far as its inputs in store allow
+      // a workshop works as far as its inputs in store allow (a sick worker makes nothing: no 0/0)
+      if (p <= 0) continue;
       const y = Object.entries(workerYield(s, v.job, place)) as [Resource, number][];
       let k = 1;
       for (const [r, n] of y) if (n < 0) k = Math.min(k, s.res[r] / (-n * p));
