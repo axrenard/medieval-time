@@ -29,9 +29,14 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
   const weather = h('span', { class: 'chip', role: 'img' });
   const speedBtns = SPEED_ICONS.map((ico, i) =>
     h('button', { 'aria-label': t(`ui.speed.${i}`), title: t(`ui.speed.${i}`), onclick: () => ctx.setSpeed(i as Speed) }, ico));
-  root.append(h('div', { class: 'hud frame' },
+  const bar = h('div', { class: 'hud frame' },
     h('div', { class: 'res' }, ...resources.map((r) => res[r].el), pop.el, mood.el),
-    h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns))));
+    h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)));
+  root.append(bar);
+  // the bar's real height (it wraps on phones): panels, messages and banner are placed below it
+  const publish = () => root.style.setProperty('--hud-bottom', `${Math.ceil(bar.getBoundingClientRect().bottom)}px`);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(publish).observe(bar);
+  publish();
 
   return {
     update(s: GameState) {

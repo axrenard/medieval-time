@@ -170,6 +170,20 @@ try {
   check(errors.length === 0, `aucune erreur dans la console${errors.length ? ' : ' + errors.join(' | ') : ''}`);
   await context.close();
 
+  // ---- narrow phones: the top bar never covers a panel's title and close button ----
+  for (const width of [360, 390]) {
+    const narrow = await browser.newContext({ viewport: { width, height: 760 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+    const pn = await narrow.newPage();
+    await pn.goto(url);
+    await found(pn, 'Un nom de hameau assez long');
+    await pn.click('[data-action=skip-tutorial]');
+    await pn.click('[data-panel=villagers]');
+    await pn.waitForTimeout(200);
+    const gap = await pn.evaluate(() => document.querySelector('.panel .close').getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom);
+    check(gap >= 0, `mobile ${width} px : la barre du haut ne cache pas le panneau (écart ${Math.round(gap)} px)`);
+    await narrow.close();
+  }
+
   // ---- phone ----
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   const p2 = await phone.newPage();

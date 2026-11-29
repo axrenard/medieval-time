@@ -106,10 +106,10 @@
   .bar { bottom: 6px; left: 6px; right: 6px; transform: none; justify-content: space-between; padding: 6px; }
   .bar .btn { flex: 1; justify-content: center; padding: 0 6px; }
   .bar .btn .txt { display: none; }
-  .panel { top: auto; bottom: 68px; left: 4px; right: 4px; width: auto; max-height: calc(100% - 180px); }
+  .panel { top: auto; bottom: 68px; left: 4px; right: 4px; width: auto; max-height: calc(100% - var(--hud-bottom, 130px) - 76px); }
   .placing { top: auto; bottom: 74px; }
-  .toasts { top: 128px; bottom: auto; }
-  .banner { top: 128px; }
+  .toasts { top: calc(var(--hud-bottom, 130px) + 8px); bottom: auto; }
+  .banner { top: calc(var(--hud-bottom, 130px) + 8px); }
 }
 
 /* story: event window */
@@ -143,7 +143,7 @@
   .tutorial .btn { min-height: var(--tap); }
   .hud .time { flex-wrap: wrap; row-gap: 2px; }
   .hud .place { font-size: 12px; width: 100%; order: -1; }
-  .has-banner .toasts { top: 200px; }
+  .has-banner .toasts { top: calc(var(--hud-bottom, 130px) + 80px); }
 }
 
 /* diplomacy */
