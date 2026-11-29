@@ -18,8 +18,8 @@ export function addRelation(target: Lord | Neighbor, n: number): void {
   target.relation = Math.max(-100, Math.min(100, target.relation + n));
 }
 
-/** A standing palisade (or one from before palisades were buildings). */
-export const hasPalisade = (s: GameState) => !!s.flags.palisade || s.buildings.some((b) => b.type === 'palisade' && b.built);
+/** A palisade standing around the village's land. */
+export const hasPalisade = (s: GameState) => !!s.flags.palisade;
 
 /** Our men at arms: the adults (not the chief), +2 per guard, a seasoned chief, a palisade, and half of each ally. */
 export function ourStrength(s: GameState): number {

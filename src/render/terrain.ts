@@ -52,6 +52,7 @@ export class TerrainLayer {
     const own = (x: number, y: number) => x >= 0 && y >= 0 && x < map.size && y < map.size && map.owner[idx(map, x, y)] === OWNER_HAMLET;
     let n = 0;
     const stones: { x: number; y: number }[] = [];
+    const fence: [{ x: number; y: number }, { x: number; y: number }][] = [];
     for (let y = 0; y < map.size; y++)
       for (let x = 0; x < map.size; x++) {
         if (!own(x, y)) continue;
@@ -64,10 +65,21 @@ export class TerrainLayer {
           const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
           g.moveTo(a.x + (m.x - a.x) * 0.15, a.y + (m.y - a.y) * 0.15).lineTo(m.x - (m.x - a.x) * 0.15, m.y - (m.y - a.y) * 0.15);
           if (n++ % 5 === 0) stones.push(a);
+          fence.push([a, b]);
         }
       }
     g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
-    for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+    if (this.state.flags.palisade) {
+      // the palisade: pointed stakes all along the border
+      for (const [a, b] of fence) for (const k of [0.17, 0.5, 0.83]) {
+        const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+        g.rect(x - 1.3, y - 12, 2.6, 12).fill(C.wood);
+        g.poly([x - 1.3, y - 12, x, y - 15, x + 1.3, y - 12]).fill(C.woodLight);
+      }
+      g.moveTo(0, 0);
+      for (const [a, b] of fence) g.moveTo(a.x, a.y - 7).lineTo(b.x, b.y - 7);
+      g.stroke({ width: 1.2, color: C.woodDark, alpha: 0.9 });
+    } else for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
   }
 
   /** The territory changed (land gained or lost): new border, new tints. */

@@ -52,7 +52,10 @@ function migrate(s: GameState): GameState {
     // only if nothing stands there: the square is decor, never worth a hut
     if (canPlace(s, 'square', x, y).ok) s.buildings.push({ id: s.nextId++, type: 'square', x, y, built: true, progress: 0 });
   }
-  if (s.flags?.palisade && placeMark(s, 'palisade')) delete s.flags.palisade;
+  // the palisade used to be a 2x2 enclosure: it is now a fence around the land
+  const old = s.buildings.filter((b) => b.type === 'palisade');
+  if (old.some((b) => b.built && !b.ruined)) s.flags.palisade = true;
+  if (old.length) s.buildings = s.buildings.filter((b) => b.type !== 'palisade');
   // a village saved before the priest existed gets him
   if (s.rank !== 'hamlet' && s.rank && !s.villagers.some((v) => v.role === 'priest')) {
     const n = VILLAGE_NOTABLES.priest;

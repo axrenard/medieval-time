@@ -140,10 +140,10 @@ const VILLAGE: EventDef[] = [
     id: 'wolves', when: [{ season: [3] }], weight: 3, cooldown: 96,
     choices: [
       { id: 'hunt', effects: [{ chance: 0.2, then: [{ kill: 'random' }], otherwise: [{ mood: 4 }] }] },
-      { id: 'palisade', requires: [{ built: 'palisade', is: false }, { res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }, { mark: 'palisade' }] },
+      { id: 'palisade', requires: [{ flag: 'palisade', is: false }, { res: 'wood', gte: 25 }], effects: [{ res: 'wood', add: -25 }, { mark: 'palisade' }] },
       { id: 'ignore', effects: [{ res: 'food', add: -20 }] },
       { id: 'lead', requires: [{ chiefTrait: 'seasoned' }], effects: [{ mood: 6 }] },
-      { id: 'shelter', requires: [{ built: 'palisade' }], effects: [{ mood: 2 }] },
+      { id: 'shelter', requires: [{ flag: 'palisade', is: true }], effects: [{ mood: 2 }] },
     ],
   },
   {

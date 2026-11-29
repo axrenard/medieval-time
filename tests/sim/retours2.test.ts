@@ -14,6 +14,8 @@ import { occupancy } from '../../src/sim/grid';
 import { assignWorkers, setJobTarget } from '../../src/sim/jobs';
 import { happinessTarget, killVillager } from '../../src/sim/population';
 import { pillage } from '../../src/sim/ruins';
+import { borderLength, buildPalisade, palisadeCost } from '../../src/sim/territory';
+import { createRng } from '../../src/sim/rng';
 import { deserialize, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
 import { ourStrength } from '../../src/sim/strength';
@@ -134,25 +136,26 @@ describe('waiting between dealings', () => {
 });
 
 describe('palisade', () => {
-  it('is built once, and adds 4 to our strength when finished', () => {
+  it('encloses the whole land of the village: its cost grows with the border, and it adds 4 to our strength', () => {
     const s = newGame(1);
     stock(s);
     expect(BUILDABLE).toContain('palisade');
-    const before = ourStrength(s);
-    const p = findSpot(s, 'palisade')!;
-    const site = placeBuilding(s, 'palisade', p.x, p.y)!;
-    expect(ourStrength(s)).toBe(before);
-    expect(findSpot(s, 'palisade')).toBeNull();
-    progressConstruction(s, BUILDINGS.palisade.workDays);
-    expect(site.built).toBe(true);
+    const before = ourStrength(s), cost = palisadeCost(s);
+    expect(cost.wood).toBe(Math.ceil(borderLength(s) / 2));
+    expect(buildPalisade(s)).toEqual({ ok: true });
+    expect(s.flags.palisade).toBe(true);
+    expect(s.res.wood).toBe(999 - cost.wood);
     expect(ourStrength(s)).toBe(before + 4);
+    expect(buildPalisade(s)).toEqual({ ok: false, reason: 'already' });
+    expect(s.buildings.some((b) => b.type === 'palisade')).toBe(false); // no building: a fence around the land
   });
-  it('protects nobody once burnt', () => {
+  it('protects nobody once torn down by raiders', () => {
     const s = newGame(1);
     stock(s);
     const before = ourStrength(s);
-    const b = put(s, 'palisade');
-    Object.assign(b, { ruined: true, built: false, progress: 0 });
+    buildPalisade(s);
+    pillage(s, createRng(1), 1);
+    expect(s.flags.palisade).toBe(false);
     expect(ourStrength(s)).toBe(before);
   });
   it('is raised in haste against the wolves, and shelters the hamlet afterwards', () => {
@@ -162,14 +165,16 @@ describe('palisade', () => {
     expect(ids(s, 'wolves')).not.toContain('shelter');
     trigger(s, 'wolves');
     resolve(s, fixedRng([0.5]), EVENTS, 'palisade');
-    expect(s.buildings.filter((b) => b.type === 'palisade' && b.built)).toHaveLength(1);
+    expect(s.flags.palisade).toBe(true);
     expect(ids(s, 'wolves')).toContain('shelter');
     expect(ids(s, 'wolves')).not.toContain('palisade');
   });
-  it('appears on the map of older saves that had one', () => {
+  it('replaces the little enclosure of older saves', () => {
     const raw = JSON.parse(serialize(newGame(1)));
-    raw.flags.palisade = true;
-    expect(deserialize(JSON.stringify(raw)).buildings.some((b) => b.type === 'palisade' && b.built)).toBe(true);
+    raw.buildings.push({ id: 999, type: 'palisade', x: 60, y: 60, built: true, progress: 5 });
+    const g = deserialize(JSON.stringify(raw));
+    expect(g.buildings.some((b) => b.type === 'palisade')).toBe(false);
+    expect(g.flags.palisade).toBe(true);
   });
 });
 

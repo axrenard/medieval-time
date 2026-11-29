@@ -105,3 +105,28 @@ export function buyLand(s: GameState): LandResult {
   s.landWait = { ...s.landWait, buy: dayOf(s.tick) + b.days };
   return { ok: true };
 }
+
+/** Edges between the village's land and the rest: the length of a fence around it. */
+export function borderLength(s: GameState): number {
+  const { map } = s;
+  const own = (x: number, y: number) => inBounds(map, x, y) && map.owner[idx(map, x, y)] === OWNER_HAMLET;
+  let n = 0;
+  for (let y = 0; y < map.size; y++)
+    for (let x = 0; x < map.size; x++) if (own(x, y)) for (const [dx, dy] of D4) if (!own(x + dx, y + dy)) n++;
+  return n;
+}
+
+/** A palisade all around the village's land: half a log per edge of border, and a few tools. */
+export const PALISADE = { woodPerEdge: 0.5, tools: 2 };
+export const palisadeCost = (s: GameState) => ({ wood: Math.ceil(borderLength(s) * PALISADE.woodPerEdge), tools: PALISADE.tools });
+
+export function buildPalisade(s: GameState): LandResult {
+  if (s.flags.palisade) return { ok: false, reason: 'already' };
+  const c = palisadeCost(s);
+  if (s.res.wood < c.wood || s.res.tools < c.tools) return { ok: false, reason: 'cost' };
+  s.res.wood -= c.wood;
+  s.res.tools -= c.tools;
+  s.flags.palisade = true;
+  s.territoryRev++; // the border is redrawn with its stakes
+  return { ok: true };
+}

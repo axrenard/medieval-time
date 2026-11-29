@@ -10,12 +10,10 @@ const SEARCH_RADIUS = 10;
  * as possible (within 10 tiles), in front of it. Only one of each.
  */
 export function placeMark(s: GameState, type: 'pillory' | 'gallows' | 'palisade'): Building | null {
+  // the palisade, raised in haste, encloses the whole land (no building)
+  if (type === 'palisade') { if (!s.flags.palisade) { s.flags.palisade = true; s.territoryRev++; } return null; }
   const existing = s.buildings.find((b) => b.type === type);
-  if (existing) {
-    // a palisade site, or a burnt one, is finished in haste
-    if (type === 'palisade' && !existing.built) Object.assign(existing, { built: true, ruined: false, progress: BUILDINGS.palisade.workDays });
-    return existing;
-  }
+  if (existing) return existing;
   const council = s.buildings.find((b) => b.type === 'council');
   if (!council) return null;
   const c = rectOf(council);

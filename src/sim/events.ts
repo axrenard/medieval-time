@@ -80,7 +80,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
 /** The choices the player sees: dynamic ones, and those not reserved to another kind of chief. */
 export function choicesOf(s: GameState, def: EventDef): ChoiceDef[] {
   const all = def.dynamic ? dynamicChoices[def.dynamic]?.(s) ?? [] : def.choices;
-  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r) || holds(s, r)));
+  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r || 'flag' in r) || holds(s, r)));
 }
 
 export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) => (choice.requires ?? []).every((r) => holds(s, r));

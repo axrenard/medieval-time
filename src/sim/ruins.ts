@@ -7,6 +7,8 @@ const LOOT_SHARE = 0.3;
 
 /** Raiders burn up to n buildings (never the council, the square, the story's marks nor the graves) and carry off three tenths of everything. */
 export function pillage(s: GameState, rng: Rng, n: number): void {
+  // raiders break through the palisade: it must be raised again
+  if (s.flags.palisade) { s.flags.palisade = false; s.territoryRev++; }
   const day = dayOf(s.tick);
   const targets = s.buildings.filter((b) => b.built && b.type !== 'council' && b.type !== 'cemetery' && !BUILDINGS[b.type].mark);
   for (let i = 0; i < n && targets.length; i++) {
