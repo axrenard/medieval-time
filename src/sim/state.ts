@@ -1,7 +1,7 @@
 import { START_RESOURCES } from '../content/balance';
 import { NAMES_F, NAMES_M } from '../content/names';
 import { OPPOSED, TRAITS } from '../content/traits';
-import { DAYS_PER_YEAR, dayOf } from './calendar';
+import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
 import { generateMap } from './map';
 import { createRng, type Rng } from './rng';
 import { SAVE_VERSION, type Building, type GameState, type Trait, type Villager } from './types';
@@ -33,12 +33,15 @@ export function makeVillager(state: GameState, rng: Rng, o: { ageYears: number; 
   };
 }
 
+/** A new game starts in the morning of day 0, not at midnight. */
+export const START_TICK = Math.round(TICKS_PER_DAY * 0.2);
+
 export function newGame(seed: number): GameState {
   const map = generateMap(seed);
   const rng = createRng(seed ^ 0x9e3779b9);
   const c = map.size >> 1;
   const state: GameState = {
-    version: SAVE_VERSION, seed, rng: 0, tick: 0, map,
+    version: SAVE_VERSION, seed, rng: 0, tick: START_TICK, map,
     res: { ...START_RESOURCES }, buildings: [], villagers: [], nextId: 1,
     jobTargets: { builder: 0, farmer: 0, hunter: 0, woodcutter: 0, quarrier: 0 },
     weather: 'normal', today: { hungry: false, cold: false }, recentDeaths: [], alerts: [],

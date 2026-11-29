@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canPlace, demolish, findSpot, placeBuilding, progressConstruction } from '../../src/sim/build';
-import { ageYears, dayOf } from '../../src/sim/calendar';
+import { ageYears, dayFraction, dayOf, isNight } from '../../src/sim/calendar';
 import { rectOf } from '../../src/sim/grid';
 import { idx, OWNER_HAMLET, T } from '../../src/sim/map';
 import { newGame } from '../../src/sim/state';
@@ -28,6 +28,7 @@ describe('newGame', () => {
     expect(s.villagers.every((v) => v.home !== null)).toBe(true);
     expect(s.villagers.filter((v) => ageYears(v.birthDay, dayOf(s.tick)) >= 14)).toHaveLength(6);
     expect(s.res).toEqual({ wood: 80, stone: 30, food: 150, gold: 30 });
+    expect(isNight(dayFraction(s.tick))).toBe(false);
   });
 });
 

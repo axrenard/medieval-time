@@ -1,0 +1,115 @@
+import { Application } from 'pixi.js';
+import { t } from '../i18n/t';
+import { tileToScreen } from '../render/iso';
+import { C } from '../render/palette';
+import { createView, type GameView } from '../render/view';
+import { findSpot, placeBuilding } from '../sim/build';
+import { dayFraction } from '../sim/calendar';
+import { occupancy } from '../sim/grid';
+import { assignWorkers, setJobTarget } from '../sim/jobs';
+import { createStore } from '../sim/save';
+import { newGame } from '../sim/state';
+import { step } from '../sim/tick';
+import type { BuildingType, GameState, Weather } from '../sim/types';
+import { mountUi, type Ui } from '../ui';
+import { advance, type Speed } from './clock';
+
+const UI_EVERY_MS = 150;
+
+function openStorage(): Storage | null {
+  try {
+    const s = window.localStorage;
+    s.getItem('medieval-time/probe'); // may throw (blocked site data)
+    return s;
+  } catch {
+    return null;
+  }
+}
+
+/** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo (a fresh game, never the saved one). */
+function debugGame(params: URLSearchParams): GameState {
+  const s = newGame(Number(params.get('seed') ?? 1));
+  s.tick = Number(params.get('tick') ?? 0);
+  if (params.has('weather')) s.weather = params.get('weather') as Weather;
+  if (params.has('demo')) {
+    for (const type of ['field', 'woodcutter', 'hunter', 'hut', 'well', 'quarry'] as const) {
+      const p = findSpot(s, type);
+      if (p) placeBuilding(s, type, p.x, p.y)!.built = true;
+    }
+    for (const [j, n] of [['farmer', 2], ['woodcutter', 2], ['hunter', 1], ['builder', 1]] as const) setJobTarget(s, j, n);
+    assignWorkers(s, occupancy(s));
+  }
+  return s;
+}
+
+export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Promise<void> {
+  const params = new URLSearchParams(location.search);
+  // Debug games (?seed=) never touch the real save.
+  const store = createStore(params.has('seed') ? null : openStorage());
+  const loaded = params.has('seed') ? null : store.load();
+  const state: GameState = params.has('seed') ? debugGame(params) : loaded && loaded !== 'corrupt' ? loaded : newGame(Math.floor(Math.random() * 2 ** 31));
+  if (loaded === 'corrupt') store.save(state); // keeps a backup copy of the unreadable save
+
+  const app = new Application();
+  await app.init({ resizeTo: window, background: C.background, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio, 2) });
+  gameRoot.appendChild(app.canvas);
+
+  let speed: Speed = 1;
+  let acc = 0;
+  let sinceUi = UI_EVERY_MS;
+  const view: GameView = createView(app, state);
+  if (params.has('zoom')) view.camera.setZoom(Number(params.get('zoom')));
+
+  const ui: Ui = mountUi(uiRoot, {
+    getState: () => state,
+    setSpeed: (s) => { speed = s; ui.update(state); },
+    getSpeed: () => speed,
+    saveNow: () => store.save(state),
+    newGame: () => { store.clear(); location.href = location.pathname; },
+    onStateChanged: () => { view.sync(state); ui.update(state); },
+    storageAvailable: store.available,
+  }, view);
+  view.camera.onTap((tile, world) => ui.handleTap(tile, world));
+  if (loaded === 'corrupt') ui.toast(t('ui.corruptSave'));
+
+  app.ticker.add((tk) => {
+    const r = advance(acc, tk.deltaMS, speed);
+    acc = r.acc;
+    let changed = false;
+    for (let i = 0; i < r.ticks; i++) {
+      const res = step(state);
+      if (res.newDay) changed = true;
+      if (res.newSeason) store.save(state);
+    }
+    if (changed) view.sync(state);
+    view.update(state, { dtMs: tk.deltaMS, dayFraction: dayFraction(state.tick + acc) });
+    sinceUi += tk.deltaMS;
+    if (sinceUi >= UI_EVERY_MS || r.ticks > 0) { ui.update(state); sinceUi = 0; }
+  });
+
+  // Hidden tab: save, pause, stop drawing (phones kill background tabs without warning).
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      store.save(state);
+      speed = 0;
+      app.ticker.stop();
+    } else {
+      app.ticker.start();
+      ui.update(state);
+    }
+  });
+
+  if (params.has('debug')) {
+    (window as unknown as { __mt: unknown }).__mt = {
+      state: () => state,
+      findSpot: (type: BuildingType) => findSpot(state, type),
+      tileToClient: (x: number, y: number) => {
+        const p = tileToScreen(x + 0.5, y + 0.5), s = view.camera.worldToScreen(p.x, p.y);
+        const r = app.canvas.getBoundingClientRect();
+        return { x: s.x + r.left, y: s.y + r.top };
+      },
+      setSpeed: (s: Speed) => { speed = s; },
+      fps: () => app.ticker.FPS,
+    };
+  }
+}

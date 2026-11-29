@@ -69,6 +69,7 @@ describe('economyTick', () => {
     const b = build(s, 'woodcutter');
     surroundWithForest(s, b);
     employ(s, 4, 'woodcutter', b);
+    s.tick = 0; // one whole day, so 'once a day' means once
     s.res.wood = 145;
     day(s);
     expect(s.res.wood).toBe(150);
