@@ -124,6 +124,7 @@ describe('education', () => {
     expect(back.day - dayOf(s.tick)).toBe(64);
     s.tick = back.day * TICKS_PER_DAY + 6;
     s.events.lastRandomDay = back.day;
+    s.events.history.lord_envoy = 0; // the lord's envoy came long ago
     for (let i = 0; i < TICKS_PER_DAY && s.events.pending?.id !== 'page_return'; i++) step(s);
     expect(s.events.pending?.id).toBe('page_return');
     choose(s, 'welcome');

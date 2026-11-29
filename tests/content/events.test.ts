@@ -11,7 +11,7 @@ import { newGame } from '../../src/sim/state';
 import { step } from '../../src/sim/tick';
 import type { BuildingType } from '../../src/sim/types';
 
-const PARAMS = new Set(['hamlet', 'chief', 'elder', 'ambitious', 'carpenter', 'friar', 'subject']);
+const PARAMS = new Set(['hamlet', 'chief', 'elder', 'ambitious', 'carpenter', 'friar', 'subject', 'lord', 'neighbor', 'neighborChief', 'tax']);
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const paramsOf = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 const branches = (effects: Effect[]): boolean => effects.some((e) => 'chance' in e || 'when' in e);

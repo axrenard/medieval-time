@@ -1,4 +1,4 @@
-import { ageYears, dayOf, seasonOf } from './calendar';
+import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { trigger } from './events';
 import { workforce } from './jobs';
 import { departVillager, killVillager } from './population';
@@ -133,6 +133,16 @@ export function buyFreedom(s: GameState): ActionResult {
   entry(s, 'chronicle.freedom', { neighbor: neighbor(s, s.vassalOf).name });
   s.vassalOf = null;
   return { ok: true };
+}
+
+/** The lord's visits: the envoy (day 12 of year 1), the yearly tax (day 20, autumn), and punishment when he scorns us. */
+export function dailyDiplomacy(s: GameState): void {
+  const day = dayOf(s.tick);
+  const queued = (id: string) => s.events.pending?.id === id || s.events.scheduled.some((e) => e.id === id);
+  if (day >= 12 && s.events.history.lord_envoy === undefined && !queued('lord_envoy')) trigger(s, 'lord_envoy');
+  if (day % DAYS_PER_YEAR === 20 && s.events.history.lord_tax !== day && !queued('lord_tax')) trigger(s, 'lord_tax');
+  const last = s.events.history.lord_punitive;
+  if (s.lord.relation <= -60 && (last === undefined || day - last >= 64) && !queued('lord_punitive')) trigger(s, 'lord_punitive');
 }
 
 /** Each new season: neighbours change a little, relations cool, a vassal pays a tenth of everything. */

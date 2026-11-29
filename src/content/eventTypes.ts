@@ -38,7 +38,7 @@ export type Effect =
   | { cure: number }
   | { sicken: number }
   | { sickenRole: Role }
-  | { buff: 'fastBuild' | 'tools' | 'chiefRest'; days: number }
+  | { buff: 'fastBuild' | 'tools' | 'chiefRest' | 'huntBan'; days: number }
   | { mark: 'pillory' | 'gallows' }
   | { chance: number; then: Effect[]; otherwise?: Effect[] }
   /** effects depending on the state when the choice is made */

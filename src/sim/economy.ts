@@ -54,7 +54,7 @@ export function economyTick(s: GameState): void {
     switch (v.job) {
       case 'builder': builderWork += PROD.builder * p; break;
       case 'farmer': if (season === 1 || season === 2) s.res.food += PROD.farmer * p * fx.farm; break;
-      case 'hunter': if (place) s.res.food += PROD.hunter * p * forestFactor(s, place); break;
+      case 'hunter': if (place) s.res.food += PROD.hunter * p * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1); break;
       case 'woodcutter': if (place) s.res.wood += PROD.woodcutter * p * forestFactor(s, place); break;
       case 'quarrier': s.res.stone += PROD.quarrier * p; break;
     }

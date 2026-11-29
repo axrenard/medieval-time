@@ -4,7 +4,7 @@ import { EVENTS } from '../content/events';
 import { economyTick } from './economy';
 import { endChronicle, seasonalChronicle } from './chronicle';
 import { checkRank } from './rank';
-import { seasonalDiplomacy } from './diplomacy';
+import { dailyDiplomacy, seasonalDiplomacy } from './diplomacy';
 import { tutorialStep } from './tutorial';
 import { dailyEvents, trigger } from './events';
 import { occupancy } from './grid';
@@ -59,6 +59,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalDiplomacy(s, rng);
     }
     dailyStory(s);
+    dailyDiplomacy(s);
     checkRank(s);
     dailyEvents(s, rng, EVENTS);
     assignHomes(s);

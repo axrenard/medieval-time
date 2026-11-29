@@ -1,4 +1,5 @@
 import type { EventDef } from './eventTypes';
+import { DIPLOMACY_EVENTS } from './eventsDiplomacy';
 
 /** Events the game itself opens: succession, regency, revolt, education, returns. */
 const FORCED: EventDef[] = [
@@ -220,4 +221,4 @@ const VILLAGE: EventDef[] = [
 ];
 
 /** The hamlet's events. */
-export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE];
+export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE, ...DIPLOMACY_EVENTS];
