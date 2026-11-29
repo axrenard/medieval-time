@@ -1,5 +1,7 @@
 import type { ChoiceDef, Cond, Effect, EventDef, SubjectKind } from '../content/eventTypes';
+import { BUILDINGS } from '../content/buildings';
 import { VILLAGE_NOTABLES } from '../content/names';
+import { findSpot } from './build';
 import { buffActive } from './buffs';
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
@@ -162,7 +164,11 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('settle' in e) {
       if (byRole(s, e.settle)) continue;
       const n = VILLAGE_NOTABLES[e.settle];
-      s.villagers.push(makeVillager(s, rng, { ageYears: n.age, sex: n.sex, name: n.name, role: e.settle }));
+      const v = makeVillager(s, rng, { ageYears: n.age, sex: n.sex, name: n.name, role: e.settle });
+      s.villagers.push(v);
+      // the priest gets a hut of his own, given by the village
+      const p = e.settle === 'priest' ? findSpot(s, 'hut', true) : null;
+      if (p) { const hut = { id: s.nextId++, type: 'hut' as const, x: p.x, y: p.y, built: true, progress: BUILDINGS.hut.workDays }; s.buildings.push(hut); v.home = hut.id; }
     }
     else if ('arrive' in e) {
       for (let i = 0; i < e.arrive; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));

@@ -149,6 +149,9 @@ describe('the priest', () => {
     expect(priest.name).toBe(VILLAGE_NOTABLES.priest.name);
     expect(ageYears(priest.birthDay, dayOf(s.tick))).toBeGreaterThanOrEqual(18);
     expect(workforce(s)).not.toContain(priest);
+    const home = s.buildings.find((b) => b.id === priest.home);
+    expect(home?.type).toBe('hut'); // the village gives him a hut of his own
+    expect(home?.built).toBe(true);
     expect(s.rank).toBe('village');
   });
   it('brings events of his own, only once he is there', () => {

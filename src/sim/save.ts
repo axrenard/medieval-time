@@ -1,7 +1,7 @@
 import { START_RESOURCES } from '../content/balance';
 import { EVENTS } from '../content/events';
 import { TRAITS } from '../content/traits';
-import { canPlace } from './build';
+import { canPlace, findSpot } from './build';
 import { JOBS } from './jobs';
 import { placeMark } from './marks';
 import { VILLAGE_NOTABLES } from '../content/names';
@@ -56,7 +56,10 @@ function migrate(s: GameState): GameState {
   // a village saved before the priest existed gets him
   if (s.rank !== 'hamlet' && s.rank && !s.villagers.some((v) => v.role === 'priest')) {
     const n = VILLAGE_NOTABLES.priest;
-    s.villagers.push(makeVillager(s, createRng(s.seed), { ageYears: n.age, sex: n.sex, name: n.name, role: 'priest' }));
+    const priest = makeVillager(s, createRng(s.seed), { ageYears: n.age, sex: n.sex, name: n.name, role: 'priest' });
+    s.villagers.push(priest);
+    const p = findSpot(s, 'hut', true);
+    if (p) { s.buildings.push({ id: s.nextId++, type: 'hut', x: p.x, y: p.y, built: true, progress: 3 }); priest.home = s.nextId - 1; }
   }
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));

@@ -42,14 +42,16 @@ function rockNear(state: GameState, x: number, y: number, w: number, h: number):
 }
 
 /** First valid top-left position, searching outward from the map centre. */
-export function findSpot(state: GameState, type: BuildingType): Point | null {
+/** The free spot nearest the centre; ignoreCost: for what the story gives (the priest's hut). */
+export function findSpot(state: GameState, type: BuildingType, ignoreCost = false): Point | null {
   const occ = occupancy(state);
   const c = state.map.size >> 1;
   for (let d = 0; d < c; d++)
     for (let y = c - d; y <= c + d; y++)
       for (let x = c - d; x <= c + d; x++) {
         if (Math.max(Math.abs(x - c), Math.abs(y - c)) !== d) continue;
-        if (canPlace(state, type, x, y, occ).ok) return { x, y };
+        const check = canPlace(state, type, x, y, occ);
+        if (check.ok || (ignoreCost && check.reason === 'cost')) return { x, y };
       }
   return null;
 }
