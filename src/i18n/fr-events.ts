@@ -241,6 +241,13 @@ export const frEvents: Record<string, string> = {
   'event.fever_family_join.result.welcome': 'Trois villageois de plus, et une dette de gratitude.',
   'chronicle.fever_family_join.welcome': 'La famille guérie rejoint le hameau.',
 
+  // ---- rank
+  'event.rank_village.title': 'Le hameau devient village',
+  'event.rank_village.text': '{hamlet} compte vingt âmes, une chapelle et des réserves. Le seigneur l’inscrit désormais comme village. La suite de son histoire viendra dans une prochaine version.',
+  'event.rank_village.choice.continue': 'Continuer',
+  'event.rank_village.result.continue': 'Les cloches sonnent pour le nouveau village.',
+  'chronicle.rank.village': '{hamlet} devient un village.',
+
   // ---- tutorial flavour
   'event.winter_council.title': 'L’hiver qui vient',
   'event.winter_council.text': '{elder} hume l’air : « L’hiver sera là bientôt. Du bois, des vivres et des toits solides, ou nous enterrerons des gens. »',

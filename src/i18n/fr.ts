@@ -119,6 +119,21 @@ export const fr: Record<string, string> = {
   'chronicle.death.carpenter': 'Mort de Mahaut la charpentière. Les chantiers se taisent un jour entier.',
   'chronicle.death.friar': 'Frère Anselme a rendu son âme à Dieu.',
 
+  // Tutorial
+  'tutorial.voice.elder': '{elder} :',
+  'tutorial.voice.narrator': 'Conseil :',
+  'tutorial.skip': 'Passer le tutoriel',
+  'tutorial.hut.title': 'Bâtir une cabane',
+  'tutorial.hut.hint': 'Le hameau va grandir : il lui faut des toits. Construisez une troisième cabane (Construire).',
+  'tutorial.woodcutters.title': 'Couper du bois',
+  'tutorial.woodcutters.hint': 'Bâtissez une cabane de bûcheron près de la forêt, puis affectez-y deux bûcherons (Métiers).',
+  'tutorial.field.title': 'Semer un champ',
+  'tutorial.field.hint': 'Posez un champ sur une terre fertile, la terre brune. Il nourrit le hameau l’été et l’automne.',
+  'tutorial.storehouse.title': 'Bâtir un entrepôt',
+  'tutorial.storehouse.hint': 'Les réserves débordent vite. Un entrepôt garde ce que le feu du conseil ne peut plus garder.',
+  'tutorial.winter.title': 'Passer l’hiver',
+  'tutorial.winter.hint': 'L’hiver ne produit rien et réclame du bois pour chaque foyer. Remplissez les réserves avant qu’il n’arrive.',
+
   // Mood words (average happiness)
   'mood.0': 'désespéré',
   'mood.1': 'morose',

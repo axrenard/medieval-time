@@ -19,6 +19,7 @@ export function seasonalChronicle(s: GameState): void {
   const season = seasonOf(day);
   if (season === 3) s.winterDeaths = { total: 0, cold: 0 };
   if (season === 0 && day > 0) {
+    s.flags.firstWinter = true;
     const { total, cold } = s.winterDeaths;
     const year = yearOf(day) - 1;
     if (total) addEntry(s, 'chronicle.winter.deaths', { year, deaths: total, cold });

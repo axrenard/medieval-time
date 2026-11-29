@@ -3,6 +3,8 @@ import { ADULT_AGE } from './jobs';
 import { EVENTS } from '../content/events';
 import { economyTick } from './economy';
 import { endChronicle, seasonalChronicle } from './chronicle';
+import { checkRank } from './rank';
+import { tutorialStep } from './tutorial';
 import { dailyEvents, trigger } from './events';
 import { occupancy } from './grid';
 import { assignHomes } from './housing';
@@ -38,6 +40,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
   const prevDay = dayOf(s.tick);
   const { hungry, cold } = s.today;
   economyTick(s);
+  tutorialStep(s);
   if (!hungry && s.today.hungry) s.alerts.push({ key: 'alert.hunger', day: prevDay });
   if (!cold && s.today.cold) s.alerts.push({ key: 'alert.cold', day: prevDay });
   s.tick++;
@@ -54,6 +57,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalPopulation(s, rng);
     }
     dailyStory(s);
+    checkRank(s);
     dailyEvents(s, rng, EVENTS);
     assignHomes(s);
     assignWorkers(s, occupancy(s));

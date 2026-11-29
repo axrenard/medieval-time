@@ -41,6 +41,7 @@ const FORCED: EventDef[] = [
     id: 'page_return', when: [], weight: 0, forced: true,
     choices: [{ id: 'welcome', effects: [{ comeBack: 'subject' }, { educate: 'courtly' }], chronicle: true }],
   },
+  { id: 'rank_village', when: [], weight: 0, forced: true, choices: [{ id: 'continue', effects: [] }] },
   {
     id: 'fever_family_join', when: [], weight: 0, forced: true,
     choices: [{ id: 'welcome', effects: [{ arrive: 3 }], chronicle: true }],
