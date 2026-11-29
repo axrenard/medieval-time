@@ -104,6 +104,14 @@ export const fr: Record<string, string> = {
 
   // Chronicle
   'chronicle.founding': 'Fondation du hameau de {hamlet}.',
+  'chronicle.title': 'Chronique du hameau de {hamlet}',
+  'chronicle.season': '{season} de l’an {year}',
+  'chronicle.end': 'Le hameau de {hamlet} est désormais vide. Ici s’achève sa chronique.',
+  'chronicle.winter.deaths': 'Hiver de l’an {year} : {deaths} morts, dont {cold} de froid.',
+  'chronicle.winter.none': 'Hiver de l’an {year} : passé sans deuil.',
+  'chronicle.built.chapel': 'La chapelle est bénie. Les cloches sonnent pour la première fois.',
+  'chronicle.built.storehouse': 'Le premier entrepôt est achevé.',
+  'chronicle.built.well': 'On boit pour la première fois l’eau du puits.',
   'chronicle.birth.chief': 'Naissance de {name}, enfant du chef.',
   'chronicle.death.chief': 'Mort de {name}, chef du hameau.',
   'chronicle.death.elder': 'Ermengarde l’Ancienne s’est éteinte. Avec elle s’en vont bien des remèdes.',

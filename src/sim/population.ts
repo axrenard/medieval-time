@@ -39,6 +39,7 @@ export function killVillager(s: GameState, v: Villager, cause: DeathCause): void
   const day = dayOf(s.tick);
   remove(s, v);
   s.recentDeaths.push(day);
+  if (seasonOf(day) === 3) { s.winterDeaths.total++; if (cause === 'cold') s.winterDeaths.cold++; }
   s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
   if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
   if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });

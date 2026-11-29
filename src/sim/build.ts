@@ -73,6 +73,9 @@ export function progressConstruction(state: GameState, workDays: number): void {
       b.built = true;
       b.progress = BUILDINGS[b.type].workDays;
       state.alerts.push({ key: 'alert.built', params: { building: b.type }, day: dayOf(state.tick) });
+      const first = state.buildings.filter((x) => x.built && x.type === b.type).length === 1;
+      if (first && (b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well'))
+        state.chronicle.push({ day: dayOf(state.tick), key: `chronicle.built.${b.type}` });
     }
   }
 }

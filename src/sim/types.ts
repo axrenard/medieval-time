@@ -62,6 +62,8 @@ export interface GameState {
   lateChief: number | null;
   /** villagers away for a while (a page at the lord's court) */
   away: Villager[];
+  /** this winter's deaths, for the chronicle */
+  winterDeaths: { total: number; cold: number };
 }
 
 export type Point = { x: number; y: number };

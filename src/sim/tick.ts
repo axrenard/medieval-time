@@ -2,6 +2,7 @@ import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
 import { ADULT_AGE } from './jobs';
 import { EVENTS } from '../content/events';
 import { economyTick } from './economy';
+import { endChronicle, seasonalChronicle } from './chronicle';
 import { dailyEvents, trigger } from './events';
 import { occupancy } from './grid';
 import { assignHomes } from './housing';
@@ -20,7 +21,7 @@ function dailyStory(s: GameState): void {
   if (s.flags.chiefDied) {
     delete s.flags.chiefDied;
     if (successionCandidates(s).length) trigger(s, 'succession');
-    else s.ended = true;
+    else endChronicle(s);
   }
   s.lowMoodDays = averageHappiness(s) < REVOLT.below ? s.lowMoodDays + 1 : 0;
   const aldric = byRole(s, 'ambitious');
@@ -32,6 +33,7 @@ function dailyStory(s: GameState): void {
 
 /** Advance the simulation by one tick (1 s of real time at x1). */
 export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
+  if (s.ended) return { newDay: false, newSeason: false };
   const rng = createRng(s.rng);
   const prevDay = dayOf(s.tick);
   const { hungry, cold } = s.today;
@@ -44,6 +46,8 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
   const newSeason = newDay && day % DAYS_PER_SEASON === 0;
   if (newDay) {
     dailyPopulation(s, rng);
+    seasonalChronicle(s);
+    if (!s.villagers.length) endChronicle(s);
     if (newSeason) {
       s.weather = drawWeather(seasonOf(day), rng);
       s.alerts.push({ key: `alert.weather.${s.weather}`, day });

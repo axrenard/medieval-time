@@ -53,7 +53,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     weather: 'normal', today: { hungry: false, cold: false }, recentDeaths: [], alerts: [],
     hamletName: opts.hamletName ?? rng.pick(HAMLET_NAMES), rank: 'hamlet', flags: {}, buffs: [],
     events: { pending: null, history: {}, scheduled: [], lastRandomDay: 0 },
-    chronicle: [], tutorial: { step: 0, skipped: false }, lowMoodDays: 0, ended: false, lateChief: null, away: [],
+    chronicle: [], tutorial: { step: 0, skipped: false }, lowMoodDays: 0, ended: false, lateChief: null, away: [], winterDeaths: { total: 0, cold: 0 },
   };
   state.chronicle.push({ day: 0, key: 'chronicle.founding', params: { hamlet: state.hamletName } });
   const add = (type: Building['type'], x: number, y: number) => {
