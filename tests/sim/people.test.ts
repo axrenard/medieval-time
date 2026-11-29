@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { DAYS_PER_YEAR, dayOf } from '../../src/sim/calendar';
+import { setJobTarget, workforce } from '../../src/sim/jobs';
+import { byRole, chief, childrenOf, heirs } from '../../src/sim/people';
+import { dailyPopulation } from '../../src/sim/population';
+import { newGame } from '../../src/sim/state';
+import { fixedRng } from '../helpers';
+
+describe('founding people', () => {
+  const s = newGame(1, { chiefName: 'Bertrand', chiefSex: 'm' });
+  const council = s.buildings.find((b) => b.type === 'council')!;
+
+  it('has 12 inhabitants and exactly one chief', () => {
+    expect(s.villagers).toHaveLength(12);
+    expect(s.villagers.filter((v) => v.role === 'chief')).toHaveLength(1);
+    expect(chief(s)!.name).toBe('Bertrand');
+  });
+  it('has the four notables with their names', () => {
+    expect(byRole(s, 'elder')!.name).toBe('Ermengarde');
+    expect(byRole(s, 'ambitious')!.name).toBe('Aldric');
+    expect(byRole(s, 'carpenter')!.name).toBe('Mahaut');
+    expect(byRole(s, 'friar')!.name).toBe('Anselme');
+  });
+  it('houses the chief’s family at the council', () => {
+    const c = chief(s)!;
+    const spouse = s.villagers.find((v) => v.id === c.spouse)!;
+    expect(spouse.spouse).toBe(c.id);
+    const kids = childrenOf(s, c.id);
+    expect(kids).toHaveLength(2);
+    expect(kids.every((k) => k.parents.includes(c.id) && k.home === council.id)).toBe(true);
+    expect(c.home).toBe(council.id);
+    expect(spouse.home).toBe(council.id);
+    expect(heirs(s)[0].birthDay).toBeLessThan(heirs(s)[1].birthDay);
+  });
+  it('never puts the chief to work', () => {
+    expect(workforce(s).some((v) => v.role === 'chief')).toBe(false);
+    expect(setJobTarget(s, 'builder', 99)).toBe(7);
+  });
+});
+
+describe('deaths that matter', () => {
+  it('flags the chief’s death and chronicles a notable’s', () => {
+    const s = newGame(1);
+    chief(s)!.birthDay = dayOf(s.tick) - 90 * DAYS_PER_YEAR;
+    dailyPopulation(s, fixedRng([0]));
+    expect(chief(s)).toBeNull();
+    expect(s.flags.chiefDied).toBe(true);
+    expect(s.chronicle.some((e) => e.key === 'chronicle.death.chief')).toBe(true);
+    expect(s.chronicle.some((e) => e.key === 'chronicle.death.elder')).toBe(true);
+  });
+});

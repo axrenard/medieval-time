@@ -16,7 +16,8 @@ export function jobCapacity(s: GameState, job: Job): number {
   return workplaces(s, job).reduce((n, b) => n + BUILDINGS[b.type].slots!, 0);
 }
 
-export const workforce = (s: GameState) => s.villagers.filter((v) => ageYears(v.birthDay, dayOf(s.tick)) >= ADULT_AGE);
+/** Adults who can be given a trade (the chief holds council and never works a trade). */
+export const workforce = (s: GameState) => s.villagers.filter((v) => v.role !== 'chief' && ageYears(v.birthDay, dayOf(s.tick)) >= ADULT_AGE);
 
 export function setJobTarget(s: GameState, job: Job, n: number): number {
   const others = JOBS.reduce((sum, j) => (j === job ? sum : sum + s.jobTargets[j]), 0);

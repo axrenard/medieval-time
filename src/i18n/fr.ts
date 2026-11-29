@@ -99,6 +99,11 @@ export const fr: Record<string, string> = {
 
   // Chronicle
   'chronicle.founding': 'Fondation du hameau de {hamlet}.',
+  'chronicle.death.chief': 'Mort de {name}, chef du hameau.',
+  'chronicle.death.elder': 'Ermengarde l’Ancienne s’est éteinte. Avec elle s’en vont bien des remèdes.',
+  'chronicle.death.ambitious': 'Mort d’Aldric, qui voulait tant.',
+  'chronicle.death.carpenter': 'Mort de Mahaut la charpentière. Les chantiers se taisent un jour entier.',
+  'chronicle.death.friar': 'Frère Anselme a rendu son âme à Dieu.',
 
   // Mood words (average happiness)
   'mood.0': 'désespéré',

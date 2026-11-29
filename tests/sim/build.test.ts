@@ -21,12 +21,12 @@ function findRect(s: GameState, w: number, h: number, ok: (x: number, y: number)
 
 describe('newGame', () => {
   const s = newGame(1);
-  it('places the council on hamlet land with 8 housed villagers, 6 adults', () => {
+  it('places the council on hamlet land with 12 housed villagers, 8 adults', () => {
     const c = council(s);
     expect(s.map.owner[idx(s.map, c.x, c.y)]).toBe(OWNER_HAMLET);
-    expect(s.villagers).toHaveLength(8);
+    expect(s.villagers).toHaveLength(12);
     expect(s.villagers.every((v) => v.home !== null)).toBe(true);
-    expect(s.villagers.filter((v) => ageYears(v.birthDay, dayOf(s.tick)) >= 14)).toHaveLength(6);
+    expect(s.villagers.filter((v) => ageYears(v.birthDay, dayOf(s.tick)) >= 14)).toHaveLength(8);
     expect(s.res).toEqual({ wood: 80, stone: 30, food: 150, gold: 30 });
     expect(isNight(dayFraction(s.tick))).toBe(false);
   });

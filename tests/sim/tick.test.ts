@@ -82,7 +82,7 @@ describe('winter balance', () => {
       s.weather = 'snow';
       s.res.wood = wood;
       while (s.tick < 32 * TICKS_PER_DAY - 1) step(s);
-      deaths += 8 - s.villagers.length;
+      deaths += 12 - s.villagers.length;
     }
     return deaths / 50;
   };

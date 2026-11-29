@@ -62,6 +62,7 @@ export class Walkers {
     this.paths.clear();
     const seen = new Set<number>();
     for (const v of state.villagers) {
+      if (v.role === 'chief') continue; // the chief holds council: not drawn on the map
       seen.add(v.id);
       const home = v.home === null ? undefined : byId.get(v.home);
       const child = ageYears(v.birthDay, day) < ADULT_AGE;

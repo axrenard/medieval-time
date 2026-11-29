@@ -25,6 +25,7 @@ function employ(s: GameState, n: number, job: Job, b: Building | null) {
   const adults = s.villagers.filter((v) => v.job === null && ageYears(v.birthDay, dayOf(s.tick)) >= 14);
   for (const v of adults.slice(0, n)) { v.job = job; v.work = b ? b.id : null; v.workDist = 0; v.traits = []; }
 }
+const eaten = (s: GameState) => s.villagers.reduce((n, v) => n + (ageYears(v.birthDay, dayOf(s.tick)) >= 14 ? 1 : 0.5), 0);
 const day = (s: GameState) => { for (let i = 0; i < TICKS_PER_DAY; i++) { economyTick(s); s.tick++; } };
 
 describe('economyTick', () => {
@@ -45,23 +46,24 @@ describe('economyTick', () => {
     employ(s, 2, 'farmer', field);
     s.res.food = 100;
     day(s);
-    expect(s.res.food).toBeCloseTo(93, 6);
+    expect(s.res.food).toBeCloseTo(100 - eaten(s), 6);
     s.tick = 8 * TICKS_PER_DAY;
     s.res.food = 100;
     day(s);
-    expect(s.res.food).toBeCloseTo(103, 6);
+    expect(s.res.food).toBeCloseTo(110 - eaten(s), 6);
   });
-  it('6 adults and 2 children eat 7 a day', () => {
+  it('adults eat 1 a day and children half', () => {
     const s = newGame(1);
     day(s);
-    expect(s.res.food).toBeCloseTo(143, 6);
+    expect(eaten(s)).toBe(10); // 8 adults (chief included) and 4 children
+    expect(s.res.food).toBeCloseTo(140, 6);
   });
-  it('burns 5 wood a day for 2 huts in a snowy winter', () => {
+  it('burns 2.5 wood a day per lived-in home in a snowy winter', () => {
     const s = newGame(1);
     s.tick = 24 * TICKS_PER_DAY;
     s.weather = 'snow';
     day(s);
-    expect(s.res.wood).toBeCloseTo(75, 6);
+    expect(s.res.wood).toBeCloseTo(80 - 3 * 2.5, 6); // council and 2 huts
     expect(s.today.cold).toBe(false);
   });
   it('caps stocks at the storage capacity and alerts once a day', () => {

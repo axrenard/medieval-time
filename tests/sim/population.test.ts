@@ -52,17 +52,17 @@ describe('dailyPopulation', () => {
     s.today.hungry = true;
     for (const v of s.villagers) v.hungerDays = 3;
     dailyPopulation(s, fixedRng([0]));
-    expect(s.villagers.length).toBeLessThan(8);
+    expect(s.villagers.length).toBeLessThan(12);
     const a = s.alerts.find((x) => x.key.startsWith('alert.death'))!;
     expect(a.params!.cause).toBe('hunger');
-    expect(s.recentDeaths.length).toBe(8 - s.villagers.length);
+    expect(s.recentDeaths.length).toBe(12 - s.villagers.length);
   });
   it('spares everyone on a lucky day', () => {
     const s = plain();
     s.today.hungry = true;
     for (const v of s.villagers) v.hungerDays = 3;
     dailyPopulation(s, fixedRng([0.99]));
-    expect(s.villagers).toHaveLength(8);
+    expect(s.villagers).toHaveLength(12);
   });
   it('moves happiness 10 % toward its target', () => {
     const s = plain();
@@ -75,9 +75,9 @@ describe('dailyPopulation', () => {
 describe('seasonalPopulation', () => {
   it('brings a baby into its mother’s hut when there is room and food', () => {
     const s = plain();
-    s.villagers = s.villagers.slice(0, 6); // drop the 2 children: room in the 2nd hut
-    const mother = s.villagers[4];
-    expect(mother.sex).toBe('f');
+    s.villagers = s.villagers.slice(0, 10); // drop the 2 ordinary children: room in the 2nd hut
+    const mother = s.villagers[8];
+    mother.sex = 'f';
     mother.birthDay = dayOf(s.tick) - 25 * DAYS_PER_YEAR;
     seasonalPopulation(s, fixedRng([0]));
     const baby = s.villagers.find((v) => v.birthDay === dayOf(s.tick))!;
@@ -88,7 +88,7 @@ describe('seasonalPopulation', () => {
   it('has no births when the huts are full', () => {
     const s = plain();
     seasonalPopulation(s, fixedRng([0.1]));
-    expect(s.villagers).toHaveLength(8);
+    expect(s.villagers).toHaveLength(12);
   });
   it('lets a miserable adult leave', () => {
     const s = plain();
