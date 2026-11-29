@@ -44,3 +44,11 @@ describe('diplomatic content', () => {
     expect(distinct / 20).toBeGreaterThanOrEqual(4);
   });
 });
+
+import { HAMLET_NAMES, VILLAGE_NAMES } from '../../src/content/names';
+
+describe('place names', () => {
+  it('never start with an article (texts say « de {name} »)', () => {
+    for (const n of [...HAMLET_NAMES, ...VILLAGE_NAMES]) expect(/^(Le|La|Les|L’) /.test(n), n).toBe(false);
+  });
+});

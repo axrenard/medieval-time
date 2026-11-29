@@ -1,4 +1,5 @@
 import type { Speed } from '../game/clock';
+import type { Rng } from '../sim/rng';
 import type { BuildingType, GameState } from '../sim/types';
 import type { PanelApi } from './panel';
 
@@ -19,6 +20,8 @@ export interface UiContext {
   closeEvent(): void;
   /** reloads the last save (after the hamlet's end); false if there is none */
   reloadLastSave(): boolean;
+  /** runs a game action that needs chance (help, marriage, raid) with the game's own random generator */
+  withRng<T>(fn: (rng: Rng) => T): T;
   panel: PanelApi;
   toast(message: string): void;
   confirm(message: string, okLabel: string, danger?: boolean): Promise<boolean>;

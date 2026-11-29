@@ -12,10 +12,10 @@ export const NAMES_M = [
   'Rodolphe', 'Roland', 'Thibaut', 'Tristan', 'Urbain', 'Yvain', 'Garnier', 'Étienne', 'Jehan', 'Thierry',
 ];
 
-// Hamlet names offered at the founding.
+// Hamlet names offered at the founding (no leading article: texts say « de {name} »).
 export const HAMLET_NAMES = [
-  'Bois-Fleuri', 'Hautecombe', 'Val-Joyeux', 'Roche-Noire', 'Clairefontaine', 'Mont-Aigu', 'Les Aulnes', 'Pré-Vert',
-  'Fontfroide', 'Belle-Rive', 'Champrond', 'Ormeval', 'Beaulieu', 'La Fougeraie', 'Gué-Dormant', 'Sombrebois',
+  'Bois-Fleuri', 'Hautecombe', 'Val-Joyeux', 'Roche-Noire', 'Clairefontaine', 'Mont-Aigu', 'Aulnoy', 'Pré-Vert',
+  'Fontfroide', 'Belle-Rive', 'Champrond', 'Ormeval', 'Beaulieu', 'Fougeray', 'Gué-Dormant', 'Sombrebois',
 ];
 
 import type { Role, Trait } from '../sim/types';
@@ -34,6 +34,6 @@ export const LORD_NAMES = [
   'Sire Foulques de Malestroit', 'Dame Isabeau de Montrevel', 'Sire Thibaut de Beaurepaire', 'Dame Yolande de Castelnau',
 ];
 export const VILLAGE_NAMES = [
-  'Malemort', 'Saint-Ouen-des-Prés', 'Fontbrune', 'Le Vieux-Moulin', 'Brasparts', 'Courtenay', 'Haute-Ronce', 'Pierrefeu',
-  'Les Essarts', 'Val-d’Ombre', 'Montaigu', 'La Ferté-aux-Loups',
+  'Malemort', 'Saint-Ouen-des-Prés', 'Fontbrune', 'Vieux-Moulin', 'Brasparts', 'Courtenay', 'Haute-Ronce', 'Pierrefeu',
+  'Essarts-le-Roi', 'Val-d’Ombre', 'Montaigu', 'Ferté-aux-Loups',
 ];

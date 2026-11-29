@@ -97,6 +97,12 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       view.sync(state);
       ui.update(state);
     },
+    withRng: (fn) => {
+      const rng = createRng(state.rng);
+      const out = fn(rng);
+      state.rng = rng.state();
+      return out;
+    },
     reloadLastSave: () => {
       const saved = store.load();
       if (!saved || typeof saved === 'string') return false;

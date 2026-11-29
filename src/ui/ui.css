@@ -144,6 +144,15 @@
   .hud .place { display: none; }
 }
 
+/* diplomacy */
+.dip .card { border-bottom: 1px solid rgba(58, 42, 26, 0.2); padding: 8px 0 10px; }
+.dip h3 { margin: 0; font: 600 17px var(--serif); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.dip .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--green); color: #f6efd9; }
+.dip .vassal { background: rgba(142, 47, 47, 0.1); padding: 8px; border-radius: 6px; }
+.dip .trade { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.dip select { min-height: var(--tap); border: 2px solid var(--wood-light); border-radius: 6px; background: #fbf5e4; font: 15px var(--sans); color: var(--ink); }
+.dip .actions .btn, .dip .trade .btn { min-height: var(--tap); font-size: 14px; padding: 0 10px; }
+
 /* founding */
 .found { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .found label { font: 600 14px var(--serif); margin-top: 6px; }

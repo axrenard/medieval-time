@@ -5,6 +5,7 @@ import { occupancy } from '../sim/grid';
 import type { GameState, Point } from '../sim/types';
 import { mountBuildMenu } from './buildMenu';
 import { mountChronicle } from './chronicle';
+import { mountDiplomacy } from './diplomacy';
 import { mountEndModal } from './endModal';
 import { mountEventModal } from './eventModal';
 import { mountTutorialCard } from './tutorialCard';
@@ -46,6 +47,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const menu = mountMenu(ctx);
   const placement = mountPlacement(root, ctx, view);
   const chronicle = mountChronicle(ctx);
+  const diplomacy = mountDiplomacy(ctx);
   const tutorial = mountTutorialCard(root, ctx);
   const events = mountEventModal(root, ctx);
   const end = mountEndModal(root, ctx);
@@ -58,6 +60,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('build', '🔨', t('ui.build'), build.open),
     btn('jobs', '⚒️', t('ui.jobs'), jobs.open),
     btn('villagers', '👥', t('ui.villagers'), villagers.openList),
+    btn('diplomacy', '🤝', t('ui.diplomacy'), diplomacy.open),
     btn('chronicle', '📜', t('ui.chronicle'), chronicle.open),
     btn('menu', '☰', t('ui.menu'), menu.open)));
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
@@ -72,6 +75,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       villagers.update();
       placement.update(s);
       chronicle.update(s);
+      diplomacy.update(s);
       tutorial.update(s);
       toasts.update(s);
       events.update(s);

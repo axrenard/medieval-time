@@ -1,6 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
 import { demolish } from '../sim/build';
+import { rebuild } from '../sim/ruins';
 import { ageYears, dayOf } from '../sim/calendar';
 import { ADULT_AGE } from '../sim/jobs';
 import { chief, isFamily } from '../sim/people';
@@ -56,12 +57,24 @@ export function mountVillagers(ctx: UiContext) {
       const def = BUILDINGS[b.type];
       const names = (list: Villager[]) => list.map((v) => v.name).join(', ') || t('ui.none');
       const rows: [string, string][] = [
-        [t('ui.building.state'), b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / def.workDays) * 100) })],
+        [t('ui.building.state'), b.ruined ? t('ui.building.ruined') : b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / def.workDays) * 100) })],
       ];
       if (def.job) rows.push([t('ui.building.workers'), `${names(s.villagers.filter((v) => v.work === b.id))} (${s.villagers.filter((v) => v.work === b.id).length}/${def.slots})`]);
       if (def.housing) rows.push([t('ui.building.residents'), names(s.villagers.filter((v) => v.home === b.id))]);
       const body = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), dl(rows));
-      if (b.type !== 'council' && !def.mark) {
+      if (b.ruined) {
+        body.append(h('div', { class: 'actions' },
+          h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
+          h('button', {
+            class: 'btn danger',
+            onclick: async () => {
+              if (!(await ctx.confirm(t('ui.building.clearConfirm'), t('ui.building.clear'), true))) return;
+              demolish(ctx.getState(), b.id);
+              ctx.onStateChanged();
+              ctx.panel.close();
+            },
+          }, t('ui.building.clear'))));
+      } else if (b.type !== 'council' && !def.mark) {
         body.append(h('div', { class: 'actions' }, h('button', {
           class: 'btn danger',
           onclick: async () => {
