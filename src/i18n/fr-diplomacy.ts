@@ -83,7 +83,7 @@ export const frDiplomacy: Record<string, string> = {
   'event.neighbor_raid.result.defend.else': 'Ils pillent et brûlent avant de repartir.',
 
   'event.neighbor_fair.title': 'La foire',
-  'event.neighbor_fair.text': '{neighbor} tient sa foire : bêtes, étoffes, jongleurs et vin aigre. Tout le hameau voudrait y aller.',
+  'event.neighbor_fair.text': '{neighbor} tient sa foire : bêtes, étoffes, jongleurs et vin aigre. Tout le village voudrait y aller.',
   'event.neighbor_fair.choice.go': 'Y aller',
   'event.neighbor_fair.choice.stay': 'Il y a du travail ici',
   'event.neighbor_fair.result.go': 'On revient fourbu, plus riche de quelques pièces et de beaucoup d’histoires.',

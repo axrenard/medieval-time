@@ -128,7 +128,7 @@ try {
   check(await page.locator('.dip .card.neighbor').count() === 0 && await page.locator('.dip [data-closed]').count() === 1, 'hameau : les voisins ne traitent pas encore (message)');
   const gs = await st('s.res.gold'), ws = await st('s.res.wood');
   await page.locator('.dip [data-steward] select').selectOption('wood');
-  await page.locator('.dip [data-steward] button', { hasText: 'Lui vendre' }).click();
+  await page.locator('.dip [data-steward] button', { hasText: 'Vendre 10' }).click();
   check(await st('s.res.gold') === gs + 5 && (await st('s.res.wood')) < ws, 'hameau : l’intendant rachète 10 bois pour 5 écus');
   await page.click('[data-panel=diplomacy]');
 

@@ -101,7 +101,11 @@ export function mountDiplomacy(ctx: UiContext) {
     const total = Math.floor(ourStrength(s));
     const ours = h('section', { class: 'card ours' },
       h('h3', {}, t('dip.ours')),
-      h('p', {}, t('dip.ours.detail', { total, adults, guards, extra: total - adults - guards })),
+      h('dl', { class: 'stats' },
+        h('dt', {}, t('dip.ours.adults')), h('dd', {}, String(adults)),
+        h('dt', {}, t('dip.ours.guards')), h('dd', {}, String(guards)),
+        h('dt', {}, t('dip.ours.extra')), h('dd', {}, String(total - adults - guards)),
+        h('dt', {}, t('dip.ours.total')), h('dd', { class: 'total' }, String(total))),
       h('p', { class: 'note' }, t('dip.ours.hint')));
     const parts: HTMLElement[] = [ours, lord];
     if (s.vassalOf !== null) {

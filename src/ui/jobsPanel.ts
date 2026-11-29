@@ -1,3 +1,4 @@
+import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
 import { dailyBalance } from '../sim/economy';
 import { occupancy } from '../sim/grid';
@@ -44,7 +45,9 @@ export function mountJobsPanel(ctx: UiContext) {
       const cap = jobCapacity(s, r.job);
       const j = byJob[r.job], res = MAKES[r.job];
       const each = res && j?.workers ? ` · ${t('ui.jobs.each', { n: num(j.made / j.workers), res: t(`res.${res}`).toLowerCase() })}` : '';
-      setText(r.max, (Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax')) + each);
+      const where = Object.entries(BUILDINGS).find(([, d]) => d.job === r.job)?.[0];
+      r.el.classList.toggle('none', cap === 0);
+      setText(r.max, cap === 0 && where ? t('ui.jobs.build', { building: t(`building.${where}.name`) }) : (Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax')) + each);
     }
     setText(builders, String(s.villagers.filter((v) => v.job === 'builder').length));
     setText(idle, t('ui.idleAdults', { n: workforce(s).filter((v) => v.job === null).length }));
