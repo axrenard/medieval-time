@@ -97,9 +97,9 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
 }
 
 /** An event the game requires (succession, revolt, rank): now, or as soon as the current one is closed. */
-export function trigger(s: GameState, id: string, subject: number | null = null): void {
-  if (s.events.pending) s.events.scheduled.push({ day: day(s), id, subject, neighbor: null });
-  else open(s, id, subject);
+export function trigger(s: GameState, id: string, subject: number | null = null, neighbor: number | null = null): void {
+  if (s.events.pending) s.events.scheduled.push({ day: day(s), id, subject, neighbor });
+  else open(s, id, subject, neighbor);
 }
 
 function target(s: GameState, rng: Rng, who: Role | 'subject' | 'random', ev: PendingEvent): Villager | undefined {

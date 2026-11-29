@@ -17,3 +17,112 @@ describe('founding diplomacy', () => {
     expect(s.vassalOf).toBeNull();
   });
 });
+
+import { addRelation, ally, askHelp, buyFreedom, gift, marry, ourStrength, price, raid, relationLabel, seasonalDiplomacy, trade } from '../../src/sim/diplomacy';
+import { TICKS_PER_DAY } from '../../src/sim/calendar';
+import { fixedRng } from '../helpers';
+
+describe('relations', () => {
+  it('labels and bounds relations', () => {
+    expect(relationLabel(-50)).toBe('scorn');
+    expect(relationLabel(-15)).toBe('displeased');
+    expect(relationLabel(0)).toBe('neutral');
+    expect(relationLabel(15)).toBe('kind');
+    expect(relationLabel(50)).toBe('protects');
+    const s = newGame(1);
+    addRelation(s.lord, 500);
+    expect(s.lord.relation).toBe(100);
+  });
+  it('grows stronger with a palisade and an ally', () => {
+    const s = newGame(1);
+    const base = ourStrength(s);
+    s.flags.palisade = true;
+    expect(ourStrength(s)).toBe(base + 4);
+    s.neighbors[0].allied = true;
+    expect(ourStrength(s)).toBe(base + 4 + s.neighbors[0].strength / 2);
+  });
+});
+
+describe('trade', () => {
+  it('sells cheaper to the hamlet as the neighbour grows fond of it', () => {
+    const s = newGame(1);
+    const n = s.neighbors[0];
+    n.temper = 'friendly';
+    n.relation = 0;
+    const cold = price(s, n, 'food', 'buy');
+    n.relation = 60;
+    expect(price(s, n, 'food', 'buy')).toBeLessThan(cold);
+  });
+  it('needs the gold, and waits between deals', () => {
+    const s = newGame(1);
+    s.res.gold = 0;
+    expect(trade(s, 0, 'food', 'buy')).toEqual({ ok: false, reason: 'gold' });
+    s.res.gold = 100;
+    const food = s.res.food = 100;
+    expect(trade(s, 0, 'food', 'buy').ok).toBe(true);
+    expect(s.res.food).toBe(food + 10);
+    expect(trade(s, 0, 'food', 'buy')).toEqual({ ok: false, reason: 'cooldown' });
+  });
+});
+
+describe('actions', () => {
+  it('cannot buy friendship with gift after gift', () => {
+    const s = newGame(1);
+    const r = s.neighbors[0].relation;
+    expect(gift(s, 0).ok).toBe(true);
+    expect(s.neighbors[0].relation).toBeGreaterThan(r);
+    expect(gift(s, 0)).toEqual({ ok: false, reason: 'cooldown' });
+  });
+  it('allies only with a good friend', () => {
+    const s = newGame(1);
+    s.neighbors[0].relation = 30;
+    expect(ally(s, 0)).toEqual({ ok: false, reason: 'relation' });
+    s.neighbors[0].relation = 45;
+    expect(ally(s, 0).ok).toBe(true);
+    expect(s.neighbors[0].allied).toBe(true);
+    expect(s.chronicle.some((e) => e.key === 'chronicle.ally')).toBe(true);
+  });
+  it('marries one of ours away and welcomes one of theirs', () => {
+    const s = newGame(1);
+    s.neighbors[1].relation = 25;
+    const count = s.villagers.length;
+    const ordinary = s.villagers.filter((v) => v.role === null && v.spouse === null && v.parents.length === 0 && s.tick - v.birthDay > 0);
+    expect(marry(s, 1, fixedRng([0.1])).ok).toBe(true);
+    expect(s.villagers.length).toBe(count);
+    expect(ordinary.some((v) => !s.villagers.includes(v))).toBe(true);
+    expect(s.neighbors[1].relation).toBe(45);
+  });
+  it('helps only in a crisis', () => {
+    const s = newGame(1);
+    expect(askHelp(s, 0, fixedRng([0]))).toEqual({ ok: false, reason: 'noNeed' });
+    s.res.food = 5;
+    s.neighbors[0].relation = 60;
+    expect(askHelp(s, 0, fixedRng([0])).ok).toBe(true);
+    expect(s.res.food).toBe(45);
+  });
+  it('raids, wins and brings reprisals', () => {
+    const s = newGame(1);
+    s.neighbors[0].strength = 5;
+    const food = s.res.food = 100;
+    expect(raid(s, 0, fixedRng([0.99, 0])).ok).toBe(true);
+    expect(s.res.food).toBe(food + 15);
+    expect(s.events.scheduled.some((e) => e.id === 'neighbor_raid' && e.neighbor === 0)).toBe(true);
+  });
+  it('makes a vassal pay a tenth, never below zero', () => {
+    const s = newGame(1);
+    s.vassalOf = 0;
+    s.res = { wood: 55, stone: 0, food: 100, gold: 9 };
+    s.tick = 8 * TICKS_PER_DAY;
+    seasonalDiplomacy(s, fixedRng([0.5]));
+    expect(s.res).toEqual({ wood: 50, stone: 0, food: 90, gold: 9 });
+  });
+  it('buys freedom only with sixty gold', () => {
+    const s = newGame(1);
+    s.vassalOf = 1;
+    s.res.gold = 59;
+    expect(buyFreedom(s)).toEqual({ ok: false, reason: 'gold' });
+    s.res.gold = 60;
+    expect(buyFreedom(s).ok).toBe(true);
+    expect(s.vassalOf).toBeNull();
+  });
+});
