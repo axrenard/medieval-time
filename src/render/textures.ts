@@ -239,6 +239,21 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
   return { ...baked, chimney, fire };
 }
 
+/** Charred stubs of walls, fallen beams and ash. */
+function ruins(r: Renderer, w: number, h: number): Tex {
+  const g = new Graphics();
+  diamond(g, w, h, 0x3d3530, 0.85);
+  const stub = (ix: number, iy: number, hh: number) => {
+    const [x, y] = P(ix, iy);
+    g.rect(x - 3, y - hh, 6, hh).fill(0x2b2420).stroke({ width: 0.8, color: 0x1a1512 });
+  };
+  stub(0.3, h - 0.3, 12); stub(w - 0.3, h - 0.3, 8); stub(w - 0.3, 0.4, 14); stub(0.5, 0.5, 6);
+  const a = P(0.4, h * 0.5), b = P(w - 0.4, h * 0.6);
+  g.moveTo(a[0], a[1] - 4).lineTo(b[0], b[1] - 10).stroke({ width: 3, color: 0x4a3426 });
+  for (let k = 0; k < 6; k++) { const [x, y] = P(0.3 + (k % 3) * (w / 3), 0.4 + Math.floor(k / 3) * (h / 2)); g.ellipse(x, y, 4, 1.8).fill({ color: 0x8a8a8a, alpha: 0.5 }); }
+  return bake(r, g);
+}
+
 function scaffold(r: Renderer, w: number, h: number): Tex {
   const g = new Graphics();
   diamond(g, w, h, C.fertileDark, 0.6);
@@ -327,6 +342,9 @@ export interface Textures {
   chicken: Tex;
   /** by tier: 0 (fenced, empty) to 4 (12 graves) */
   cemetery: Tex[];
+  ruins: Record<string, Tex>;
+  /** white pennant on a pole, tinted with the overlord's colour */
+  banner: Tex;
   puff: Tex;
   flake: Tex;
   drop: Tex;
@@ -355,6 +373,8 @@ export function createTextures(r: Renderer): Textures {
     villagers,
     chicken: chicken(r),
     cemetery: [0, 1, 2, 3, 4].map((tier) => { const g = new Graphics(); cemetery(g, tier); return bake(r, g); }),
+    ruins: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, ruins(r, w, h)]; })),
+    banner: bake(r, new Graphics().moveTo(0, 0).lineTo(0, -40).stroke({ width: 2, color: 0x3b2a1a }).poly([0, -40, 20, -35, 0, -28]).fill(0xffffff)),
     puff: bake(r, new Graphics().circle(0, 0, 6).fill(0xffffff)),
     flake: bake(r, new Graphics().circle(0, 0, 1.6).fill(0xffffff)),
     drop: bake(r, new Graphics().moveTo(0, 0).lineTo(-1.5, 9).stroke({ width: 1.2, color: 0xcfe3f2 })),

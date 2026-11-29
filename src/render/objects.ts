@@ -8,6 +8,7 @@ import { tileToScreen } from './iso';
 import type { ViewRect } from './terrain';
 import { sprite, type Tex, type Textures } from './textures';
 
+const OVERLORD_COLOURS = [0x2f4f8e, 0x6a2f8e, 0x2f7a3a, 0x8e6a2f];
 const overlaps = (a: ViewRect, b: ViewRect) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 
 function boundsOf(s: Sprite, t: Tex): ViewRect {
@@ -93,8 +94,8 @@ export class ObjectLayer {
       seen.add(b.id);
       const [w, h] = BUILDINGS[b.type].size;
       const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
-      const key = !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}`;
-      const t = !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
+      const key = b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}`;
+      const t = b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {
         e = { s: sprite(t), key: '' };
@@ -118,6 +119,20 @@ export class ObjectLayer {
     for (const [id, e] of this.buildings)
       if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); this.fires.delete(id); }
     for (const d of this.decor) if (d.field) d.s.texture = this.tex.buildings[season].field.texture;
+    this.syncBanner(state);
+  }
+
+  private banner: Sprite | null = null;
+
+  /** A vassal flies its overlord's colours over the council. */
+  private syncBanner(state: GameState): void {
+    const council = state.buildings.find((b) => b.type === 'council');
+    if (state.vassalOf === null || !council) { this.banner?.destroy(); this.banner = null; return; }
+    if (!this.banner) { this.banner = sprite(this.tex.banner); this.container.addChild(this.banner); }
+    const p = tileToScreen(council.x + 1.7, council.y + 0.3);
+    this.banner.position.set(p.x, p.y - 14);
+    this.banner.zIndex = depthOf(council.x + 1.7, council.y + 0.3) + 2;
+    this.banner.tint = OVERLORD_COLOURS[state.vassalOf % OVERLORD_COLOURS.length];
   }
 
   setWinter(winter: boolean): void {

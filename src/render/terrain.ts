@@ -70,6 +70,12 @@ export class TerrainLayer {
     for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
   }
 
+  /** The territory changed (land gained or lost): new border, new tints. */
+  redrawTerritory(): void {
+    for (const t of this.tiles) t.s.tint = this.state.map.owner[t.i] > OWNER_COMMON ? NEIGHBOR_TINT : 0xffffff;
+    this.drawBorder();
+  }
+
   setWinter(winter: boolean): void {
     if (winter === this.winter) return;
     this.winter = winter;
