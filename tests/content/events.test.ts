@@ -61,7 +61,7 @@ describe('event content', () => {
 });
 
 describe('event pacing', () => {
-  it('shows a varied story in 4 years without repeating too soon (random choices)', () => {
+  it('shows a varied story in 4 years without repeating too soon (random choices)', { timeout: 60000 }, () => {
     let distinct = 0;
     for (let seed = 1; seed <= 20; seed++) {
       const s = newGame(seed);

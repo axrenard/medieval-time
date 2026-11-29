@@ -102,6 +102,27 @@ try {
   await page.waitForTimeout(300);
   await page.click('[data-panel=chronicle]');
 
+  // diplomacy: the lord and the neighbours, a gift (then a refusal), a purchase, the tax
+  await page.click('[data-panel=diplomacy]');
+  const cards = await page.locator('.dip .card.lord, .dip .card.neighbor').count();
+  check(cards === 1 + (await st('s.neighbors.length')), `le panneau Diplomatie montre le seigneur et les voisins (${cards})`);
+  const g0 = await st('s.res.gold'), r0 = await st('s.neighbors[0].relation');
+  await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click();
+  check(await st('s.res.gold') === g0 - 10 && (await st('s.neighbors[0].relation')) > r0, 'un présent coûte 10 or et améliore la relation');
+  await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click();
+  check(await st('s.res.gold') === g0 - 10, 'un second présent aussitôt est refusé (délai)');
+  const f0 = await st('s.res.food'), g1 = await st('s.res.gold');
+  await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Acheter 10' }).click();
+  check(await st('s.res.food') === f0 + 10 && (await st('s.res.gold')) < g1, 'acheter 10 de nourriture à un voisin');
+  await page.click('[data-panel=diplomacy]');
+  const tax = await st("Math.round(2 * s.villagers.length * (s.lord.temper === 'greedy' ? 1.5 : 1))");
+  await page.evaluate(() => { window.__mt.state().res.gold = 200; });
+  await mt(() => window.__mt.trigger('lord_tax'));
+  await page.waitForSelector('.modal.event [data-choice=gold]');
+  await page.click('[data-choice=gold]');
+  check(await st('s.res.gold') === 200 - tax, `payer l’impôt en or retire ${tax} pièces`);
+  await page.click('[data-action=continue]');
+
   // a pending event survives a reload, and its choice applies once
   await mt(() => window.__mt.trigger('merchant'));
   await page.waitForSelector('.modal.event [data-choice=sell]');
@@ -161,6 +182,12 @@ try {
   await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
+  check(await p2.locator('.bar .btn').count() === 6, 'mobile : la barre du bas a ses 6 boutons');
+  await p2.click('[data-panel=diplomacy]');
+  check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : le panneau Diplomatie tient en largeur');
+  check(await smallButtons() === 0, 'mobile : boutons de la diplomatie assez grands');
+  await p2.screenshot({ path: `${outDir}/check-phone-diplomacy.png` });
+  await p2.click('[data-panel=diplomacy]');
   await p2.evaluate(() => window.__mt.trigger('fever_family'));
   await p2.waitForSelector('.modal.event');
   check(await smallButtons() === 0, 'mobile : boutons de l’événement assez grands');

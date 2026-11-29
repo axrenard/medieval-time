@@ -126,3 +126,14 @@ describe('actions', () => {
     expect(s.vassalOf).toBeNull();
   });
 });
+
+describe('neighbours have a nature', () => {
+  it('drift toward friendship or hostility according to their temper', () => {
+    const s = newGame(1);
+    s.neighbors[0].temper = 'friendly'; s.neighbors[0].relation = 0;
+    s.neighbors[1].temper = 'warlike'; s.neighbors[1].relation = 0;
+    for (let season = 0; season < 8; season++) seasonalDiplomacy(s, fixedRng([0.5]));
+    expect(s.neighbors[0].relation).toBeGreaterThanOrEqual(20);
+    expect(s.neighbors[1].relation).toBeLessThanOrEqual(-20);
+  });
+});

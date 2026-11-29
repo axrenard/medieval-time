@@ -5,7 +5,7 @@ import { departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { makeVillager } from './state';
 import { addRelation, battle } from './strength';
-import type { GameState, Neighbor, Resource } from './types';
+import type { GameState, Neighbor, Resource, Temper } from './types';
 
 export { addRelation, battle, LORD_STRENGTH, ourStrength, relationLabel, taxAmount } from './strength';
 export type { RelationLabel } from './strength';
@@ -13,6 +13,8 @@ export type { RelationLabel } from './strength';
 export type ActionResult = { ok: boolean; reason?: string };
 
 export const FREEDOM_PRICE = 60;
+/** Where each kind of neighbour's feelings settle when left alone. */
+const TEMPER_LEANING: Record<Temper, number> = { friendly: 30, pious: 10, fair: 10, greedy: -10, warlike: -30 };
 const LOT = 10;
 const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10 };
 const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 64, raid: 32 };
@@ -150,7 +152,9 @@ export function seasonalDiplomacy(s: GameState, rng: Rng): void {
   for (const n of s.neighbors) {
     n.strength = Math.max(5, n.strength + rng.int(-1, 3));
     n.pop = Math.max(8, n.pop + rng.int(-1, 3));
-    n.relation += n.relation > 0 ? -Math.min(2, n.relation) : Math.min(2, -n.relation);
+    // each neighbour drifts toward its nature: the friendly ones warm up, the warlike ones turn hostile
+    const target = TEMPER_LEANING[n.temper];
+    n.relation += Math.sign(target - n.relation) * Math.min(4, Math.abs(target - n.relation));
   }
   if (s.vassalOf === null) return;
   const lord = neighbor(s, s.vassalOf);

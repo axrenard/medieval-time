@@ -20,7 +20,7 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
     ],
   },
   {
-    id: 'lord_levy', when: [{ minDay: 40 }], weight: 2, cooldown: 96,
+    id: 'lord_levy', when: [{ minDay: 40 }, { pop: { gte: 14 } }], weight: 2, cooldown: 96,
     choices: [
       { id: 'send', effects: [{ levy: 2 }, { relation: 'lord', add: 10 }] },
       { id: 'pay', requires: [{ res: 'gold', gte: 15 }], effects: [{ res: 'gold', add: -15 }] },
