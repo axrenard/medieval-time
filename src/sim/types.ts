@@ -94,6 +94,8 @@ export interface GameState {
   vassalOf: number | null;
   /** bumped each time the territory changes (the view redraws the border) */
   territoryRev: number;
+  /** first day each way of gaining land is possible again (village and beyond) */
+  landWait?: { clear?: number; buy?: number };
   /** bumped when terrain changes (land fertilised): the view redraws the ground */
   terrainRev?: number;
 }

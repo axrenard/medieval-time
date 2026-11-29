@@ -1,5 +1,7 @@
 import { occupancy, rectOf } from './grid';
 import { idx, inBounds, neighborOwner, OWNER_COMMON, OWNER_HAMLET } from './map';
+import { dayOf } from './calendar';
+import { addRelation } from './strength';
 import type { GameState } from './types';
 
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
@@ -65,4 +67,41 @@ export function loseLand(s: GameState, n: number, to: 'common' | number): number
   }
   if (lost) s.territoryRev++;
   return lost;
+}
+
+/** From the rank of village, the territory grows: clearing the commons, or buying land from the lord. */
+export const LAND = {
+  clear: { tiles: 30, wood: 30, tools: 2, days: 16, grudge: 3 },
+  buy: { tiles: 40, gold: 40, days: 32, minRelation: -15 },
+};
+
+type LandResult = { ok: boolean; reason?: string };
+const wait = (s: GameState, k: 'clear' | 'buy') => Math.max(0, (s.landWait?.[k] ?? 0) - dayOf(s.tick));
+export const landWait = wait;
+
+/** Clear common forest and meadow into the village's land: wood and tools; the neighbours who shared them grumble. */
+export function clearCommons(s: GameState): LandResult {
+  const c = LAND.clear;
+  if (s.rank === 'hamlet') return { ok: false, reason: 'hamlet' };
+  if (wait(s, 'clear')) return { ok: false, reason: 'cooldown' };
+  if (s.res.wood < c.wood || s.res.tools < c.tools) return { ok: false, reason: 'cost' };
+  if (!gainLand(s, c.tiles, 'common')) return { ok: false, reason: 'noLand' };
+  s.res.wood -= c.wood;
+  s.res.tools -= c.tools;
+  for (const n of s.neighbors) addRelation(n, -c.grudge);
+  s.landWait = { ...s.landWait, clear: dayOf(s.tick) + c.days };
+  return { ok: true };
+}
+
+/** Buy land from the lord, unless he scorns the village. */
+export function buyLand(s: GameState): LandResult {
+  const b = LAND.buy;
+  if (s.rank === 'hamlet') return { ok: false, reason: 'hamlet' };
+  if (wait(s, 'buy')) return { ok: false, reason: 'cooldown' };
+  if (s.lord.relation < b.minRelation) return { ok: false, reason: 'relation' };
+  if (s.res.gold < b.gold) return { ok: false, reason: 'cost' };
+  if (!gainLand(s, b.tiles, 'common')) return { ok: false, reason: 'noLand' };
+  s.res.gold -= b.gold;
+  s.landWait = { ...s.landWait, buy: dayOf(s.tick) + b.days };
+  return { ok: true };
 }

@@ -5,6 +5,7 @@ import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/econom
 import { housingCapacity } from '../sim/housing';
 import { workforce } from '../sim/jobs';
 import { averageHappiness, newcomersCap } from '../sim/population';
+import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
 import type { UiContext } from './context';
@@ -57,6 +58,26 @@ export function mountVillage(ctx: UiContext) {
     return { resRows, jobRows, notes, people };
   }
 
+  /** The land: its size, and from the rank of village the ways to make it grow. */
+  function territory(s: GameState): HTMLElement[] {
+    const out: HTMLElement[] = [h('h3', {}, t('info.land')), h('p', {}, t('info.landSize', { n: hamletSize(s) }))];
+    if (s.rank === 'hamlet') return [...out, h('p', { class: 'note' }, t('info.landLater'))];
+    const act = (fn: () => { ok: boolean; reason?: string }, okKey: string, k: 'clear' | 'buy') => () => {
+      const left = landWait(s, k), r = fn();
+      ctx.toast(r.ok ? t(okKey) : t(`land.reason.${r.reason}`, { n: left }));
+      ctx.onStateChanged();
+      render(ctx.getState());
+    };
+    const btn = (label: string, k: 'clear' | 'buy', fn: () => { ok: boolean; reason?: string }, okKey: string) => {
+      const left = landWait(s, k);
+      return h('button', { class: 'btn ghost', 'data-land': k, 'aria-disabled': String(left > 0), onclick: act(fn, okKey, k) }, left ? t('dip.wait', { label, n: left }) : label);
+    };
+    return [...out, h('div', { class: 'actions' },
+      btn(t('land.clear', { n: LAND.clear.tiles, wood: LAND.clear.wood, tools: LAND.clear.tools }), 'clear', () => clearCommons(s), 'land.ok.clear'),
+      btn(t('land.buy', { n: LAND.buy.tiles, gold: LAND.buy.gold }), 'buy', () => buyLand(s), 'land.ok.buy')),
+      h('p', { class: 'note' }, t('land.help'))];
+  }
+
   function render(s: GameState) {
     const f = figures(s);
     const head = (...cols: string[]) => h('tr', {}, ...cols.map((c) => h('th', { scope: 'col' }, c)));
@@ -75,14 +96,15 @@ export function mountVillage(ctx: UiContext) {
           h('th', { scope: 'row' }, t(`job.${job}`)),
           ...cells.map((c, i) => h('td', {}, i && c !== '—' ? h('span', {}, c, ' ', icon(RES_ICON[r as Resource])) : c)))))),
       h('p', { class: 'note' }, t('info.jobsHelp')),
+      ...territory(s),
       h('h3', {}, t('info.population')),
       h('dl', { class: 'stats' }, ...f.people.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
     );
-    signature = JSON.stringify(f);
+    signature = JSON.stringify([f, landWait(s, 'clear'), landWait(s, 'buy')]);
   }
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('village', t('ui.village'), body); },
-    update(s: GameState) { if (ctx.panel.current() === 'village' && JSON.stringify(figures(s)) !== signature) render(s); },
+    update(s: GameState) { if (ctx.panel.current() === 'village' && JSON.stringify([figures(s), landWait(s, 'clear'), landWait(s, 'buy')]) !== signature) render(s); },
   };
 }

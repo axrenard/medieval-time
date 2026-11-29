@@ -38,7 +38,7 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
     ],
   },
   {
-    id: 'land_offer', when: [{ minDay: 32 }, { lordRelation: { gte: -15 } }], weight: 2, cooldown: 128,
+    id: 'land_offer', when: [{ rank: 'village' }, { minDay: 32 }, { lordRelation: { gte: -15 } }], weight: 2, cooldown: 128,
     choices: [
       { id: 'buy', requires: [{ res: 'gold', gte: 30 }], effects: [{ res: 'gold', add: -30 }, { land: 40 }] },
       { id: 'decline', effects: [] },
