@@ -1,0 +1,83 @@
+import { BUILDINGS } from '../content/buildings';
+import { idx, inBounds, isWalkableTerrain } from './map';
+import type { GameState, Point, Rect } from './types';
+
+const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
+function ringAround(r: Rect): Point[] {
+  const out: Point[] = [];
+  for (let x = r.x; x < r.x + r.w; x++) out.push({ x, y: r.y - 1 }, { x, y: r.y + r.h });
+  for (let y = r.y; y < r.y + r.h; y++) out.push({ x: r.x - 1, y }, { x: r.x + r.w, y });
+  return out;
+}
+
+const distToRect = (x: number, y: number, r: Rect) =>
+  Math.max(r.x - x, 0, x - (r.x + r.w - 1)) + Math.max(r.y - y, 0, y - (r.y + r.h - 1));
+
+/** A* (4 directions) from a free tile next to `from` to a free tile next to `to`. */
+export function findPath(state: GameState, occ: Int32Array, from: Rect, to: Rect): Point[] | null {
+  const { map } = state;
+  const walkableIds = new Set(state.buildings.filter((b) => BUILDINGS[b.type].walkable).map((b) => b.id));
+  const free = (x: number, y: number) => {
+    if (!inBounds(map, x, y)) return false;
+    const i = idx(map, x, y);
+    return isWalkableTerrain(map.terrain[i]) && (occ[i] === -1 || walkableIds.has(occ[i]));
+  };
+  const n = map.size * map.size;
+  const g = new Float64Array(n).fill(Infinity);
+  const prev = new Int32Array(n).fill(-1);
+  const heap: [number, number][] = []; // [f, index], binary min-heap
+  const push = (f: number, i: number) => {
+    heap.push([f, i]);
+    let k = heap.length - 1;
+    while (k > 0) {
+      const p = (k - 1) >> 1;
+      if (heap[p][0] <= heap[k][0]) break;
+      [heap[p], heap[k]] = [heap[k], heap[p]];
+      k = p;
+    }
+  };
+  const pop = () => {
+    const top = heap[0], last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      let k = 0;
+      for (;;) {
+        const l = 2 * k + 1, r = l + 1;
+        let m = k;
+        if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
+        if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
+        if (m === k) break;
+        [heap[m], heap[k]] = [heap[k], heap[m]];
+        k = m;
+      }
+    }
+    return top;
+  };
+  for (const p of ringAround(from)) {
+    if (!free(p.x, p.y)) continue;
+    const i = idx(map, p.x, p.y);
+    g[i] = 0;
+    push(distToRect(p.x, p.y, to) - 1, i);
+  }
+  while (heap.length) {
+    const [, i] = pop();
+    const x = i % map.size, y = (i / map.size) | 0;
+    if (distToRect(x, y, to) === 1) {
+      const path: Point[] = [];
+      for (let k = i; k !== -1; k = prev[k]) path.push({ x: k % map.size, y: (k / map.size) | 0 });
+      return path.reverse();
+    }
+    for (const [dx, dy] of D4) {
+      const nx = x + dx, ny = y + dy;
+      if (!free(nx, ny)) continue;
+      const j = idx(map, nx, ny);
+      if (g[i] + 1 < g[j]) {
+        g[j] = g[i] + 1;
+        prev[j] = i;
+        push(g[j] + distToRect(nx, ny, to) - 1, j);
+      }
+    }
+  }
+  return null;
+}
