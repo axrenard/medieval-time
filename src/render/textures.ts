@@ -216,6 +216,18 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
     }
     case 'field': cropRows(g, season); break;
     case 'cemetery': cemetery(g, 0); break;
+    case 'fertilize': cropRows(g, 3); break; // only seen for an instant: the site turns into fertile land
+    case 'tower': {
+      const [x, y] = P(0.5, 0.5);
+      g.ellipse(x, y, 10, 5).fill({ color: 0x000000, alpha: 0.18 });
+      for (const dx of [-7, 7]) g.moveTo(x + dx, y).lineTo(x + dx * 0.6, y - 40).stroke({ width: 2.5, color: C.woodDark });
+      g.moveTo(x - 7, y - 12).lineTo(x + 4, y - 26).moveTo(x + 7, y - 12).lineTo(x - 4, y - 26).stroke({ width: 1.5, color: C.wood });
+      g.rect(x - 9, y - 50, 18, 11).fill(C.woodLight).stroke({ width: 1, color: C.woodDark });
+      g.poly([x - 11, y - 50, x, y - 64, x + 11, y - 50]).fill(C.thatchDark);
+      g.moveTo(x, y - 64).lineTo(x, y - 74).stroke({ width: 1.5, color: C.woodDark });
+      g.poly([x, y - 74, x + 9, y - 71, x, y - 68]).fill(0x8e2f2f);
+      break;
+    }
     case 'pillory': {
       const [x, y] = P(0.5, 0.5);
       g.ellipse(x, y, 7, 3.5).fill({ color: 0x000000, alpha: 0.15 });
@@ -304,7 +316,7 @@ function rock(r: Renderer, winter: boolean, seed: number): Tex {
 // ---------- people and animals ----------
 
 export const JOB_COLORS: Record<Job | 'idle', number> = {
-  idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96,
+  idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96, guard: 0x7a2f3a,
 };
 
 function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {

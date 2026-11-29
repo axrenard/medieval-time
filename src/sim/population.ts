@@ -1,4 +1,5 @@
-import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, OLD_AGE, SICKNESS } from '../content/balance';
+import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, NEWCOMERS, OLD_AGE, SICKNESS } from '../content/balance';
+import { housingCapacity } from './housing';
 import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
 import { ADULT_AGE } from './jobs';
@@ -99,6 +100,12 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
       s.villagers.push(baby);
       s.alerts.push({ key: 'alert.birth', params: { name: baby.name }, day });
     }
+  }
+  const free = housingCapacity(s) - s.villagers.length;
+  if (free >= NEWCOMERS.freeBeds && averageHappiness(s) >= NEWCOMERS.minHappiness && s.res.food >= NEWCOMERS.foodPerHead * s.villagers.length) {
+    const n = Math.min(free, rng.int(1, NEWCOMERS.max + 1));
+    for (let i = 0; i < n; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
+    s.alerts.push({ key: 'alert.newcomers', params: { n }, day });
   }
   for (const v of [...s.villagers]) {
     if (v.role === 'chief' || ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;

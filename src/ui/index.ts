@@ -11,6 +11,7 @@ import { mountEventModal } from './eventModal';
 import { mountTutorialCard } from './tutorialCard';
 import type { UiContext } from './context';
 import { h } from './dom';
+import { icon, type IconName } from './icons';
 import { mountHud } from './hud';
 import { mountJobsPanel } from './jobsPanel';
 import { mountMenu } from './menu';
@@ -53,16 +54,15 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const end = mountEndModal(root, ctx);
 
   const toggle = (id: string, open: () => void) => () => (panel.current() === id ? panel.close() : open());
-  const btn = (id: string, ico: string, label: string, open: () => void) =>
-    h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) },
-      h('span', { 'aria-hidden': 'true' }, ico), h('span', { class: 'txt' }, label));
+  const btn = (id: IconName, label: string, open: () => void) =>
+    h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) }, icon(id), h('span', { class: 'txt' }, label));
   root.append(h('nav', { class: 'bar frame' },
-    btn('build', '🔨', t('ui.build'), build.open),
-    btn('jobs', '⚒️', t('ui.jobs'), jobs.open),
-    btn('villagers', '👥', t('ui.villagers'), villagers.openList),
-    btn('diplomacy', '🤝', t('ui.diplomacy'), diplomacy.open),
-    btn('chronicle', '📜', t('ui.chronicle'), chronicle.open),
-    btn('menu', '☰', t('ui.menu'), menu.open)));
+    btn('build', t('ui.build'), build.open),
+    btn('jobs', t('ui.jobs'), jobs.open),
+    btn('villagers', t('ui.villagers'), villagers.openList),
+    btn('diplomacy', t('ui.diplomacy'), diplomacy.open),
+    btn('chronicle', t('ui.chronicle'), chronicle.open),
+    btn('menu', t('ui.menu'), menu.open)));
   root.classList.toggle('has-banner', !base.storageAvailable);
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
 

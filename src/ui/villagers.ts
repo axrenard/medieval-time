@@ -60,7 +60,7 @@ export function mountVillagers(ctx: UiContext) {
         [t('ui.villager.health'), v.sick ? t('ui.villager.sick') : t('ui.villager.healthy')],
         [t('ui.villager.home'), home ? t(`building.${home.type}.name`) : t('ui.villager.homeless')],
       ];
-      return { sig: JSON.stringify(rows), title: `${v.sex === 'f' ? '♀' : '♂'} ${v.name}`, body: () => h('div', { class: 'card' }, dl(rows)) };
+      return { sig: JSON.stringify(rows), title: v.name, body: () => h('div', { class: 'card' }, dl(rows)) };
     };
   }
 

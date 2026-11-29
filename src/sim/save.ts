@@ -35,6 +35,7 @@ export function deserialize(json: string): GameState {
 
 /** v2 (step 2) -> v3: the kingdom arrives (lord, neighbours), nothing else changes. */
 function migrate(s: GameState): GameState {
+  if (s.jobTargets && s.jobTargets.guard === undefined) s.jobTargets.guard = 0; // guards came after the first saves
   if (s.version === 2) {
     Object.assign(s, foundDiplomacy(s.seed, s.map), { vassalOf: null, territoryRev: 0, version: 3 });
     if (s.events.pending) s.events.pending.neighbor = null;

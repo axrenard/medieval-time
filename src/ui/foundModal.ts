@@ -6,6 +6,7 @@ const NAMES_M = ALL_M.filter((n) => !taken.has(n));
 import { t } from '../i18n/t';
 import type { FoundingOptions } from '../sim/state';
 import { h } from './dom';
+import { icon } from './icons';
 
 const MAX_NAME = 30;
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
@@ -24,7 +25,7 @@ export function askFounding(root: HTMLElement): Promise<Required<FoundingOptions
     let chiefSuggestion = pick(sex === 'f' ? NAMES_F : NAMES_M);
     const hamlet = h('input', { id: 'found-hamlet', type: 'text', maxlength: MAX_NAME, autocomplete: 'off', value: hamletSuggestion });
     const chief = h('input', { id: 'found-chief', type: 'text', maxlength: MAX_NAME, autocomplete: 'off', value: chiefSuggestion });
-    const dice = (label: string, roll: () => void) => h('button', { type: 'button', class: 'btn ghost dice', 'aria-label': label, onclick: roll }, '🎲');
+    const dice = (label: string, roll: () => void) => h('button', { type: 'button', class: 'btn ghost dice', 'aria-label': label, onclick: roll }, icon('dice'));
     const sexBtn = (v: 'f' | 'm') => h('button', {
       type: 'button', class: 'btn ghost', 'data-sex': v, 'aria-pressed': String(v === sex),
       onclick: () => {

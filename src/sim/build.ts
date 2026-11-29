@@ -62,7 +62,7 @@ export function placeBuilding(state: GameState, type: BuildingType, x: number, y
 /** Builders' work goes to the oldest unfinished site first. */
 export function progressConstruction(state: GameState, workDays: number): void {
   let left = workDays;
-  for (const b of state.buildings) {
+  for (const b of [...state.buildings]) {
     if (b.built || b.ruined) continue; // a ruin waits until someone pays to rebuild it
     if (left <= 0) break;
     const need = BUILDINGS[b.type].workDays - b.progress;
@@ -72,12 +72,22 @@ export function progressConstruction(state: GameState, workDays: number): void {
     if (b.progress >= BUILDINGS[b.type].workDays - 1e-9) {
       b.built = true;
       b.progress = BUILDINGS[b.type].workDays;
+      if (b.type === 'fertilize') { fertilise(state, b); continue; }
       state.alerts.push({ key: 'alert.built', params: { building: b.type }, day: dayOf(state.tick) });
       const key = `chronicle.built.${b.type}`;
       if ((b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well') && !state.chronicle.some((e) => e.key === key))
         state.chronicle.push({ day: dayOf(state.tick), key });
     }
   }
+}
+
+/** Manure and work: the patch becomes fertile land, and the site is gone. */
+function fertilise(state: GameState, b: Building): void {
+  const [w, h] = BUILDINGS[b.type].size;
+  for (let y = b.y; y < b.y + h; y++) for (let x = b.x; x < b.x + w; x++) state.map.terrain[idx(state.map, x, y)] = T.fertile;
+  state.buildings.splice(state.buildings.indexOf(b), 1);
+  state.terrainRev = (state.terrainRev ?? 0) + 1;
+  state.alerts.push({ key: 'alert.fertilized', day: dayOf(state.tick) });
 }
 
 export function demolish(state: GameState, id: number): boolean {

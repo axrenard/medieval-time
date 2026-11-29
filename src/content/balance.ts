@@ -17,3 +17,5 @@ export const HUNGER_DEATH = { perDay: 0.03, max: 0.3 };
 export const COLD_DEATH = { perDay: 0.025, frailX: 2, frailFrom: 60, frailUnder: 10 };
 export const BIRTH = { chance: 0.25, minAge: 18, maxAge: 40, foodPerHead: 10, minHappiness: 40 };
 export const DEPARTURE = { below: 20, chance: 0.5 };
+/** Newcomers settle in a welcoming hamlet: free beds, food in store, good spirits. */
+export const NEWCOMERS = { freeBeds: 2, foodPerHead: 12, minHappiness: 55, max: 3 };

@@ -1,5 +1,6 @@
 import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
+import { workforce } from '../sim/jobs';
 import {
   ally, askHelp, buyFreedom, claimLand, FREEDOM_PRICE, gift, marry, ourStrength, price, raid, relationLabel, taxAmount, trade,
   type ActionResult,
@@ -7,7 +8,6 @@ import {
 import type { GameState, Neighbor, Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
-import { RES_ICONS } from './hud';
 
 type Goods = Exclude<Resource, 'gold'>;
 const GOODS: Goods[] = ['food', 'wood', 'stone'];
@@ -34,7 +34,7 @@ export function mountDiplomacy(ctx: UiContext) {
     const g = goods[n.id] ?? 'food';
     const status = n.id === s.vassalOf ? t('dip.overlord') : n.allied ? t('dip.allied') : '';
     const select = h('select', { 'aria-label': t('dip.goods'), onchange: (e) => { goods[n.id] = (e.target as HTMLSelectElement).value as Goods; render(ctx.getState()); } },
-      ...GOODS.map((r) => { const o = h('option', { value: r }, `${RES_ICONS[r]} ${t(`res.${r}`)}`); if (r === g) o.selected = true; return o; }));
+      ...GOODS.map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === g) o.selected = true; return o; }));
     const btn = (label: string, onclick: () => void, cls = 'btn ghost') => h('button', { class: cls, onclick }, label);
     return h('section', { class: 'card neighbor' },
       h('h3', {}, n.name, status ? h('span', { class: 'tag' }, status) : ''),
@@ -65,7 +65,13 @@ export function mountDiplomacy(ctx: UiContext) {
       h('dl', {},
         h('dt', {}, t('dip.relation')), h('dd', {}, t(`relation.${relationLabel(s.lord.relation)}`)),
         h('dt', {}, t('dip.tax')), h('dd', {}, t('dip.tax.amount', { gold: tax.gold, food: tax.food }))));
-    const parts: HTMLElement[] = [lord];
+    const adults = workforce(s).length, guards = 2 * s.villagers.filter((v) => v.job === 'guard').length;
+    const total = Math.floor(ourStrength(s));
+    const ours = h('section', { class: 'card ours' },
+      h('h3', {}, t('dip.ours')),
+      h('p', {}, t('dip.ours.detail', { total, adults, guards, extra: total - adults - guards })),
+      h('p', { class: 'note' }, t('dip.ours.hint')));
+    const parts: HTMLElement[] = [ours, lord];
     if (s.vassalOf !== null) {
       const o = s.neighbors.find((n) => n.id === s.vassalOf)!;
       parts.unshift(h('section', { class: 'card vassal' },

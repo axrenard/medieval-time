@@ -7,7 +7,7 @@ import { canPlace, placeBuilding } from '../sim/build';
 import { occupancy } from '../sim/grid';
 import { dayOf, seasonOf } from '../sim/calendar';
 import type { BuildingType, GameState, Point } from '../sim/types';
-import { costText } from './buildMenu';
+import { costNodes } from './icons';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 
@@ -56,7 +56,7 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     type = tp;
     at = null;
     ctx.panel.close();
-    setText(title, `${t('ui.place.hint', { building: t(`building.${tp}.name`) })}  ${costText(tp)}`);
+    title.replaceChildren(`${t('ui.place.hint', { building: t(`building.${tp}.name`) })} `, costNodes(BUILDINGS[tp].cost));
     setText(reason, t('ui.place.touch'));
     banner.hidden = false;
   }

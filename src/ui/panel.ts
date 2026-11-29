@@ -1,5 +1,6 @@
 import { t } from '../i18n/t';
 import { h } from './dom';
+import { icon } from './icons';
 
 export interface PanelApi {
   open(id: string, title: string, body: HTMLElement): void;
@@ -14,7 +15,7 @@ export function createPanel(root: HTMLElement): PanelApi {
   let id: string | null = null;
   const close = () => { el.hidden = true; id = null; body.replaceChildren(); };
   const el = h('section', { class: 'panel frame', role: 'dialog', 'aria-labelledby': 'panel-title', hidden: true },
-    h('header', {}, title, h('button', { class: 'close', 'aria-label': t('ui.close'), onclick: close }, '✕')), body);
+    h('header', {}, title, h('button', { class: 'close', 'aria-label': t('ui.close'), onclick: close }, icon('close'))), body);
   root.append(el);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && id) close(); });
   return {

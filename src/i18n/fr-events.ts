@@ -123,7 +123,7 @@ export const frEvents: Record<string, string> = {
   'event.friar_tithe.title': 'L’offrande',
   'event.friar_tithe.text': 'Frère {friar} passe de porte en porte : la chapelle a besoin d’offrandes, et Dieu, de preuves.',
   'event.friar_tithe.choice.food': 'Donner des vivres',
-  'event.friar_tithe.choice.gold': 'Donner de l’or',
+  'event.friar_tithe.choice.gold': 'Donner des écus',
   'event.friar_tithe.choice.nothing': 'Rien cette fois',
   'event.friar_tithe.choice.own': 'Donner de vos propres biens',
   'event.friar_tithe.result.food': 'Le frère bénit les greniers.',

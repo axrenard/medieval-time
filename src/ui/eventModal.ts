@@ -6,19 +6,18 @@ import { successionCandidates } from '../sim/succession';
 import type { GameState, PendingEvent, Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
-import { RES_ICONS } from './hud';
+import { costNodes } from './icons';
 
 /** Obvious costs only (resources paid up front), never the far consequences. */
-function costOf(effects: Effect[]): string {
-  return effects
-    .filter((e): e is { res: Resource; add: number } => 'res' in e && e.add < 0)
-    .map((e) => `−${-e.add} ${RES_ICONS[e.res]}`)
-    .join('  ');
+function costOf(effects: Effect[]): HTMLElement {
+  const paid: Partial<Record<Resource, number>> = {};
+  for (const e of effects) if ('res' in e && e.add < 0) paid[e.res] = (paid[e.res] ?? 0) - e.add;
+  return costNodes(paid, '−');
 }
 
 function whyNot(s: GameState, choice: ChoiceDef): string {
   const need = (choice.requires ?? []).find((r) => 'res' in r && r.gte !== undefined && s.res[r.res] < r.gte);
-  if (need && 'res' in need) return t('ui.event.needs', { cost: `${need.gte} ${RES_ICONS[need.res]}` });
+  if (need && 'res' in need) return t('ui.event.needs', { cost: `${need.gte} ${t(`res.${need.res}`).toLowerCase()}` });
   return t('ui.event.needsPerson');
 }
 
@@ -69,7 +68,7 @@ export function mountEventModal(root: HTMLElement, ctx: UiContext) {
         list.append(h('button', {
           class: 'btn', 'data-choice': c.id, 'aria-disabled': String(!ok),
           onclick: () => { if (ok) ctx.chooseEvent(c.id); },
-        }, h('span', {}, choiceLabel(s, def, ev, c)), h('span', { class: 'cost' }, costOf(c.effects))));
+        }, h('span', {}, choiceLabel(s, def, ev, c)), costOf(c.effects)));
         if (!ok) list.append(h('p', { class: 'why' }, whyNot(s, c)));
       }
       box.append(list);

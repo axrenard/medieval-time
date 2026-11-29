@@ -5,8 +5,10 @@ export const SAVE_VERSION = 3;
 export type Resource = 'wood' | 'stone' | 'food' | 'gold';
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
   // marks left by the story, never built by the player
-  | 'cemetery' | 'pillory' | 'gallows';
-export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier';
+  | 'cemetery' | 'pillory' | 'gallows'
+  // fertilising a patch of grass (the site disappears once the soil is turned), a watchtower for guards
+  | 'fertilize' | 'tower';
+export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'guard';
 export type Trait =
   | 'hardworking' | 'lazy' | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful'
   // from the education of the chief's children
@@ -89,6 +91,8 @@ export interface GameState {
   vassalOf: number | null;
   /** bumped each time the territory changes (the view redraws the border) */
   territoryRev: number;
+  /** bumped when terrain changes (land fertilised): the view redraws the ground */
+  terrainRev?: number;
 }
 
 export type Point = { x: number; y: number };

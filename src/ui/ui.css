@@ -157,6 +157,23 @@
 
 .fatal { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; padding: 24px; text-align: center; background: #2a3a22; color: #f1e4c3; font: 18px/1.5 Georgia, serif; }
 
+/* icons (Lucide, ISC) and the écu */
+.ico { width: 18px; height: 18px; flex: none; vertical-align: -3px; stroke-width: 2.1; }
+.chip .ico { width: 20px; height: 20px; }
+.ico-wood { color: #6f8f3a; }
+.ico-stone { color: #6b7178; }
+.ico-food { color: #b08a22; }
+.ico-population { color: #5a4a3a; }
+.ico-happy { color: #3f7a4c; } .ico-calm { color: #a07a20; } .ico-sad { color: #8e2f2f; }
+.weather .ico { color: #4a6fa5; }
+.cost { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; font-size: 13px; }
+.cost .amount { display: inline-flex; gap: 3px; align-items: center; }
+.cost .ico { width: 15px; height: 15px; }
+.bar .btn .ico, .speed .ico { width: 20px; height: 20px; }
+.btn .ico { color: inherit; }
+.panel .close .ico { width: 20px; height: 20px; }
+.dice .ico { width: 20px; height: 20px; }
+
 /* founding */
 .found { max-width: 420px; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .found label { font: 600 14px var(--serif); margin-top: 6px; }
