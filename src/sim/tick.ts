@@ -1,5 +1,7 @@
 import { dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
+import { EVENTS } from '../content/events';
 import { economyTick } from './economy';
+import { dailyEvents } from './events';
 import { occupancy } from './grid';
 import { assignHomes } from './housing';
 import { assignWorkers } from './jobs';
@@ -27,6 +29,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       s.alerts.push({ key: `alert.weather.${s.weather}`, day });
       seasonalPopulation(s, rng);
     }
+    dailyEvents(s, rng, EVENTS);
     assignHomes(s);
     assignWorkers(s, occupancy(s));
     s.today = { hungry: false, cold: false };

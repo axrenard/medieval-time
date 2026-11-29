@@ -86,6 +86,8 @@ export const fr: Record<string, string> = {
   'alert.death.cold': '{name} est mort·e de froid.',
   'alert.death.hunger': '{name} est mort·e de faim.',
   'alert.birth': 'Une naissance : {name} a vu le jour.',
+  'alert.death.misfortune': '{name} a péri.',
+  'alert.arrival': '{n} nouveaux venus s’installent au hameau.',
   'alert.departure': '{name} a quitté le hameau, lassé·e de sa misère.',
   'alert.weather.normal': 'La saison s’annonce ordinaire.',
   'alert.weather.rain': 'La saison sera pluvieuse.',
@@ -99,6 +101,7 @@ export const fr: Record<string, string> = {
 
   // Chronicle
   'chronicle.founding': 'Fondation du hameau de {hamlet}.',
+  'chronicle.birth.chief': 'Naissance de {name}, enfant du chef.',
   'chronicle.death.chief': 'Mort de {name}, chef du hameau.',
   'chronicle.death.elder': 'Ermengarde l’Ancienne s’est éteinte. Avec elle s’en vont bien des remèdes.',
   'chronicle.death.ambitious': 'Mort d’Aldric, qui voulait tant.',

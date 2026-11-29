@@ -27,8 +27,27 @@ export function happinessTarget(v: Villager, s: GameState): number {
 export const averageHappiness = (s: GameState) =>
   s.villagers.length ? s.villagers.reduce((n, v) => n + v.happiness, 0) / s.villagers.length : 0;
 
+export type DeathCause = 'age' | 'hunger' | 'cold' | 'sickness' | 'misfortune';
+
 function remove(s: GameState, v: Villager) {
-  s.villagers.splice(s.villagers.indexOf(v), 1);
+  const i = s.villagers.indexOf(v);
+  if (i >= 0) s.villagers.splice(i, 1);
+}
+
+/** Every death goes through here: mourning, alert, chronicle, and the chief's succession flag. */
+export function killVillager(s: GameState, v: Villager, cause: DeathCause): void {
+  const day = dayOf(s.tick);
+  remove(s, v);
+  s.recentDeaths.push(day);
+  s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
+  if (v.role === 'chief') s.flags.chiefDied = true;
+  if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });
+}
+
+/** Someone leaves the hamlet for good (not a death). */
+export function departVillager(s: GameState, v: Villager): void {
+  remove(s, v);
+  s.alerts.push({ key: 'alert.departure', params: { name: v.name }, day: dayOf(s.tick) });
 }
 
 export function dailyPopulation(s: GameState, rng: Rng): void {
@@ -38,7 +57,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
     v.happiness += (happinessTarget(v, s) - v.happiness) * 0.1;
     v.hungerDays = hungry ? v.hungerDays + 1 : 0;
     const age = ageYears(v.birthDay, day);
-    let cause: 'age' | 'hunger' | 'cold' | 'sickness' | null = null;
+    let cause: DeathCause | null = null;
     const frail = age < COLD_DEATH.frailUnder || age >= COLD_DEATH.frailFrom;
     if (age >= OLD_AGE.from && rng.chance((age - OLD_AGE.from) * OLD_AGE.perYear)) cause = 'age';
     else if (v.hungerDays > 0 && rng.chance(Math.min(HUNGER_DEATH.perDay * v.hungerDays, HUNGER_DEATH.max))) cause = 'hunger';
@@ -55,7 +74,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
     if (v.sick) {
       if (rng.chance(SICKNESS.recover)) v.sick = false;
     } else {
-      const p = SICKNESS.daily * (cold ? SICKNESS.coldX : 1) * (hungry ? SICKNESS.hungryX : 1) * (well ? SICKNESS.wellX : 1);
+      const p = SICKNESS.daily * (cold ? SICKNESS.coldX : 1) * (hungry ? SICKNESS.hungryX : 1) * (well ? SICKNESS.wellX : 1) * (s.flags.healer ? SICKNESS.healerX : 1);
       if (rng.chance(p)) v.sick = true;
     }
   }
@@ -75,14 +94,16 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
       const baby = makeVillager(s, rng, { ageYears: 0 });
       baby.birthDay = day;
       baby.home = mother.home;
+      baby.parents = mother.spouse === null ? [mother.id] : [mother.id, mother.spouse];
+      if (mother.role === 'chief' || s.villagers.some((p) => p.role === 'chief' && p.id === mother.spouse))
+        s.chronicle.push({ day, key: 'chronicle.birth.chief', params: { name: baby.name } });
       s.villagers.push(baby);
       s.alerts.push({ key: 'alert.birth', params: { name: baby.name }, day });
     }
   }
   for (const v of [...s.villagers]) {
-    if (ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
+    if (v.role === 'chief' || ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
     if (!rng.chance(DEPARTURE.chance)) continue;
-    remove(s, v);
-    s.alerts.push({ key: 'alert.departure', params: { name: v.name }, day });
+    departVillager(s, v);
   }
 }

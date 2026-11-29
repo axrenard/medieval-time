@@ -1,0 +1,65 @@
+import type { Season } from '../sim/calendar';
+import type { BuildingType, Rank, Resource, Role, Trait, Weather } from '../sim/types';
+
+export type Cond =
+  | { season: Season[] }
+  | { minDay: number }
+  | { res: Resource; gte?: number; lte?: number }
+  | { flag: string; is: boolean }
+  | { pop: { gte?: number; lte?: number } }
+  | { mood: { gte?: number; lte?: number } }
+  | { built: BuildingType }
+  /** an unfinished building site of that type ('any' = any site) */
+  | { site: BuildingType | 'any' }
+  | { alive: Role }
+  | { rank: Rank }
+  | { chiefTrait: Trait }
+  | { sickAny: boolean }
+  | { weather: Weather[] };
+
+export type Effect =
+  | { res: Resource; add: number }
+  /** happiness of everyone */
+  | { mood: number }
+  | { moodOf: Role; add: number }
+  | { flag: string; set: boolean }
+  /** follow-up event, same subject */
+  | { later: string; days: number }
+  | { kill: Role | 'subject' | 'random' }
+  /** adult newcomers */
+  | { arrive: number }
+  | { leave: Role | 'subject' | 'random' }
+  | { traitTo: Role | 'subject'; trait: Trait }
+  | { cure: number }
+  | { sicken: number }
+  | { sickenRole: Role }
+  | { buff: 'fastBuild' | 'tools' | 'chiefRest'; days: number }
+  | { mark: 'pillory' | 'gallows' }
+  | { chance: number; then: Effect[]; otherwise?: Effect[] };
+
+export interface ChoiceDef {
+  id: string;
+  effects: Effect[];
+  /** chiefTrait conditions hide the choice; the others only grey it out */
+  requires?: Cond[];
+  /** writes `chronicle.<event>.<choice>` to the chronicle */
+  chronicle?: boolean;
+}
+
+export type SubjectKind = 'randomChild' | 'randomAdult' | 'chiefChild';
+
+export interface EventDef {
+  id: string;
+  when: Cond[];
+  weight: number;
+  once?: boolean;
+  /** days before it can come back (default 64) */
+  cooldown?: number;
+  /** never drawn at random: triggered by the game or by a follow-up */
+  forced?: boolean;
+  moral?: boolean;
+  subject?: SubjectKind;
+  /** choices built from the state (succession) instead of `choices` */
+  dynamic?: 'succession';
+  choices: ChoiceDef[];
+}

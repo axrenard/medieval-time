@@ -92,10 +92,16 @@ describe('seasonalPopulation', () => {
   });
   it('lets a miserable adult leave', () => {
     const s = plain();
-    s.villagers[0].happiness = 10;
-    const name = s.villagers[0].name;
+    s.villagers[8].happiness = 10; // an ordinary adult
+    const name = s.villagers[8].name;
     seasonalPopulation(s, fixedRng([0]));
     expect(s.villagers.some((v) => v.name === name)).toBe(false);
     expect(s.alerts.some((a) => a.key === 'alert.departure')).toBe(true);
+  });
+  it('never lets the chief walk away', () => {
+    const s = plain();
+    s.villagers[0].happiness = 10;
+    seasonalPopulation(s, fixedRng([0]));
+    expect(s.villagers.some((v) => v.role === 'chief')).toBe(true);
   });
 });

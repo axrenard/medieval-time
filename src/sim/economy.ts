@@ -1,5 +1,6 @@
 import { FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, HEAT_PER_HUT, PROD } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
+import { buffActive } from './buffs';
 import { progressConstruction } from './build';
 import { ageYears, dayOf, seasonOf, TICKS_PER_DAY } from './calendar';
 import { ADULT_AGE, distanceFactor } from './jobs';
@@ -44,10 +45,11 @@ export function economyTick(s: GameState): void {
   const per = 1 / TICKS_PER_DAY;
   const byId = new Map(s.buildings.map((b) => [b.id, b]));
   let builderWork = 0;
+  const tools = buffActive(s, 'tools');
 
   for (const v of s.villagers) {
     if (!v.job) continue;
-    const p = productivity(v, s) * per;
+    const p = productivity(v, s) * per * (tools ? 1.1 : 1);
     const place = v.work === null ? undefined : byId.get(v.work);
     switch (v.job) {
       case 'builder': builderWork += PROD.builder * p; break;
@@ -57,7 +59,7 @@ export function economyTick(s: GameState): void {
       case 'quarrier': s.res.stone += PROD.quarrier * p; break;
     }
   }
-  if (builderWork > 0) progressConstruction(s, builderWork);
+  if (builderWork > 0) progressConstruction(s, builderWork * (buffActive(s, 'fastBuild') ? 1.25 : 1));
 
   const eaters = s.villagers.reduce((n, v) => n + (ageYears(v.birthDay, day) >= ADULT_AGE ? FOOD_PER_ADULT : FOOD_PER_CHILD), 0);
   s.res.food -= eaters * per;
