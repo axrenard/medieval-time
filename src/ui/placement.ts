@@ -4,6 +4,7 @@ import { t } from '../i18n/t';
 import { tileToScreen } from '../render/iso';
 import type { GameView } from '../render/view';
 import { canPlace, placeBuilding } from '../sim/build';
+import { forestFactor } from '../sim/economy';
 import { occupancy } from '../sim/grid';
 import { assignWorkers } from '../sim/jobs';
 import { dayOf, seasonOf } from '../sim/calendar';
@@ -49,7 +50,9 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     ghost.visible = true;
     const check = canPlace(s, type, at.x, at.y, occ());
     ghost.tint = check.ok ? OK_TINT : BAD_TINT;
-    setText(reason, check.ok ? t('ui.place.touch') : t(`place.reason.${check.reason}`));
+    // a woodcutter or a hunter works only as well as the forest around: say so before it is placed
+    const forest = type === 'woodcutter' || type === 'hunter' ? ` · ${t('ui.place.forest', { pct: Math.round(forestFactor(s, { id: -1, type, x: at.x, y: at.y, built: false, progress: 0 }) * 100) })}` : '';
+    setText(reason, (check.ok ? t('ui.place.touch') : t(`place.reason.${check.reason}`)) + forest);
   }
 
   function start(tp: BuildingType) {

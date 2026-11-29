@@ -65,6 +65,14 @@ try {
   const huts = () => st("s.buildings.filter((b) => b.type === 'hut').length");
   check(await huts() === 3, 'la cabane est sur la carte');
 
+  // placing a woodcutter tells how well it would work there (the forest around)
+  await page.click('[data-panel=build]');
+  await page.click('[data-building=woodcutter]', { force: true });
+  await page.mouse.move(pt.x + 40, pt.y + 20);
+  await page.waitForTimeout(150);
+  check(/rendement ici : \d+ %/.test(await page.locator('.placing .reason').textContent()), 'pose d’un bûcheron : le rendement selon la forêt est affiché');
+  await page.click('.placing .btn');
+
   // jobs
   await page.click('[data-panel=jobs]');
   check(await page.locator('button[data-job=builder]').count() === 0 && (await st("s.villagers.filter((v) => v.job === 'builder').length")) > 0, 'Métiers : les adultes sans métier bâtissent la cabane, sans bouton');

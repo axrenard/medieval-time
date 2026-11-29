@@ -69,6 +69,7 @@ export const fr: Record<string, string> = {
   'place.reason.cost': 'Pas assez de ressources.',
   'place.reason.unique': 'Le hameau en a déjà une.',
   'place.reason.rank': 'Il faut être un village.',
+  'ui.place.forest': 'rendement ici : {pct} % (forêt autour)',
   'ui.villageOnly': 'village',
   'ui.building.upgrade': 'Agrandir en maison (6 lits) · {wood} bois, {stone} pierre, {tools} outil',
   'ui.building.upgraded': 'La cabane devient une maison.',
