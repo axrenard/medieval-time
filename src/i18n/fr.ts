@@ -97,6 +97,9 @@ export const fr: Record<string, string> = {
   'alert.cold': 'Plus de bois : le froid entre dans les cabanes.',
   'alert.hunger': 'Plus rien à manger.',
 
+  // Chronicle
+  'chronicle.founding': 'Fondation du hameau de {hamlet}.',
+
   // Mood words (average happiness)
   'mood.0': 'désespéré',
   'mood.1': 'morose',
@@ -153,6 +156,7 @@ export const fr: Record<string, string> = {
   'ui.newGame': 'Nouvelle partie',
   'ui.newGameConfirm': 'Commencer une nouvelle partie ? Le hameau actuel sera perdu.',
   'ui.autosaveFailed': 'La sauvegarde automatique a échoué : le navigateur refuse d’enregistrer (stockage plein ?). Votre progression n’est pas gardée.',
+  'ui.outdatedSave': 'Votre ancien hameau vient d’une version précédente du jeu et ne peut pas être repris. Une copie a été gardée ; une nouvelle partie commence.',
   'ui.noStorage': 'Ce navigateur ne permet pas de sauvegarder (navigation privée ?). La partie sera perdue en fermant la page.',
   'ui.corruptSave': 'La sauvegarde est illisible. Une copie de secours a été gardée ; une nouvelle partie commence.',
   'ui.menu.about': 'Medieval Time — version 0. La partie se sauvegarde à chaque saison.',

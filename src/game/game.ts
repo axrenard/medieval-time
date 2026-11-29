@@ -37,8 +37,9 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   // Debug games (?seed=) never touch the real save.
   const store = createStore(params.has('seed') ? null : probeStorage(() => window.localStorage));
   const loaded = params.has('seed') ? null : store.load();
-  const state: GameState = params.has('seed') ? debugGame(params) : loaded && loaded !== 'corrupt' ? loaded : newGame(Math.floor(Math.random() * 2 ** 31));
-  const corruptKept = loaded === 'corrupt' && store.save(state); // saving keeps a backup copy of the unreadable save
+  const unusable = loaded === 'corrupt' || loaded === 'outdated';
+  const state: GameState = params.has('seed') ? debugGame(params) : loaded && !unusable ? loaded : newGame(Math.floor(Math.random() * 2 ** 31));
+  const backupKept = unusable && store.save(state); // saving keeps a backup copy of the unusable save
 
   const app = new Application();
   await app.init({ resizeTo: window, background: C.background, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio, 2) });
@@ -65,7 +66,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     storageAvailable: store.available,
   }, view);
   view.camera.onTap((tile, world) => ui.handleTap(tile, world));
-  if (loaded === 'corrupt') ui.toast(t(corruptKept ? 'ui.corruptSave' : 'ui.autosaveFailed'));
+  if (unusable) ui.toast(t(!backupKept ? 'ui.autosaveFailed' : loaded === 'outdated' ? 'ui.outdatedSave' : 'ui.corruptSave'));
   const autosaver = createAutosaver(store, () => ui.toast(t('ui.autosaveFailed')));
   const autosave = () => { if (store.available) autosaver(state); };
 

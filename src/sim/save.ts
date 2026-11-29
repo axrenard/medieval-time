@@ -3,24 +3,27 @@ import { SAVE_VERSION, type GameState } from './types';
 export { SAVE_VERSION };
 export const SAVE_KEY = 'medieval-time/save';
 
-export class SaveError extends Error {}
+export class SaveError extends Error {
+  constructor(readonly reason: 'corrupt' | 'outdated') { super(reason); }
+}
 
 export const serialize = (s: GameState) => JSON.stringify(s);
 
 export function deserialize(json: string): GameState {
   let o: unknown;
-  try { o = JSON.parse(json); } catch { throw new SaveError('invalid json'); }
+  try { o = JSON.parse(json); } catch { throw new SaveError('corrupt'); }
   const s = o as Partial<GameState> | null;
-  if (!s || typeof s.version !== 'number') throw new SaveError('no version');
-  if (s.version > SAVE_VERSION) throw new SaveError('save from a newer version');
-  if (!Array.isArray(s.map?.terrain) || !Array.isArray(s.villagers) || !Array.isArray(s.buildings)) throw new SaveError('malformed');
-  // Future versions migrate older saves here.
+  if (!s || typeof s.version !== 'number') throw new SaveError('corrupt');
+  if (s.version > SAVE_VERSION) throw new SaveError('corrupt');
+  // v1 (step 1, never published) is not migrated: the story needs a chief, a family and notables.
+  if (s.version < SAVE_VERSION) throw new SaveError('outdated');
+  if (!Array.isArray(s.map?.terrain) || !Array.isArray(s.villagers) || !Array.isArray(s.buildings)) throw new SaveError('corrupt');
   return s as GameState;
 }
 
 export interface SaveStore {
   available: boolean;
-  load(): GameState | null | 'corrupt';
+  load(): GameState | null | 'corrupt' | 'outdated';
   save(s: GameState): boolean;
   clear(): void;
 }
@@ -33,7 +36,7 @@ export function createStore(storage: Storage | null): SaveStore {
       let raw: string | null;
       try { raw = storage.getItem(SAVE_KEY); } catch { return null; }
       if (raw === null) return null;
-      try { return deserialize(raw); } catch { return 'corrupt'; }
+      try { return deserialize(raw); } catch (e) { return e instanceof SaveError ? e.reason : 'corrupt'; }
     },
     save(s) {
       if (!storage) return false;

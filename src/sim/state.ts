@@ -1,5 +1,5 @@
 import { START_RESOURCES } from '../content/balance';
-import { NAMES_F, NAMES_M } from '../content/names';
+import { HAMLET_NAMES, NAMES_F, NAMES_M } from '../content/names';
 import { OPPOSED, TRAITS } from '../content/traits';
 import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
 import { generateMap } from './map';
@@ -30,13 +30,19 @@ export function makeVillager(state: GameState, rng: Rng, o: { ageYears: number; 
     job: null,
     work: null,
     workDist: 0,
+    role: null,
+    spouse: null,
+    parents: [],
+    educated: false,
   };
 }
 
 /** A new game starts in the morning of day 0, not at midnight. */
 export const START_TICK = Math.round(TICKS_PER_DAY * 0.2);
 
-export function newGame(seed: number): GameState {
+export interface FoundingOptions { hamletName?: string; chiefName?: string; chiefSex?: 'f' | 'm' }
+
+export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
   const map = generateMap(seed);
   const rng = createRng(seed ^ 0x9e3779b9);
   const c = map.size >> 1;
@@ -45,7 +51,11 @@ export function newGame(seed: number): GameState {
     res: { ...START_RESOURCES }, buildings: [], villagers: [], nextId: 1,
     jobTargets: { builder: 0, farmer: 0, hunter: 0, woodcutter: 0, quarrier: 0 },
     weather: 'normal', today: { hungry: false, cold: false }, recentDeaths: [], alerts: [],
+    hamletName: opts.hamletName ?? rng.pick(HAMLET_NAMES), rank: 'hamlet', flags: {}, buffs: [],
+    events: { pending: null, history: {}, scheduled: [], lastRandomDay: 0 },
+    chronicle: [], tutorial: { step: 0, skipped: false }, lowMoodDays: 0, ended: false,
   };
+  state.chronicle.push({ day: 0, key: 'chronicle.founding', params: { hamlet: state.hamletName } });
   const add = (type: Building['type'], x: number, y: number) => {
     const b: Building = { id: state.nextId++, type, x, y, built: true, progress: 0 };
     state.buildings.push(b);

@@ -1,12 +1,17 @@
 import type { GameMap } from './map';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type Resource = 'wood' | 'stone' | 'food' | 'gold';
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier';
-export type Trait = 'hardworking' | 'lazy' | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful';
+export type Trait =
+  | 'hardworking' | 'lazy' | 'pious' | 'hothead' | 'generous' | 'spiteful' | 'curious' | 'fearful'
+  // from the education of the chief's children
+  | 'lettered' | 'seasoned' | 'courtly' | 'woodwise';
 export type Weather = 'normal' | 'rain' | 'drought' | 'good' | 'snow' | 'bitter' | 'mild';
+export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar';
+export type Rank = 'hamlet' | 'village';
 
 export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number }
 
@@ -14,9 +19,20 @@ export interface Villager {
   id: number; name: string; sex: 'f' | 'm'; birthDay: number; traits: Trait[];
   sick: boolean; hungerDays: number; happiness: number; home: number | null;
   job: Job | null; work: number | null; workDist: number;
+  role: Role | null; spouse: number | null; parents: number[]; educated: boolean;
 }
 
 export interface Alert { key: string; params?: Record<string, string | number>; day: number }
+
+export interface PendingEvent {
+  id: string;
+  subject: number | null;
+  /** chosen, waiting for the player to read the result */
+  choice: string | null;
+  outcome: 'then' | 'else' | null;
+}
+
+export interface ChronicleEntry { day: number; key: string; params?: Record<string, string | number> }
 
 export interface GameState {
   version: number; seed: number; rng: number; tick: number; map: GameMap;
@@ -25,6 +41,21 @@ export interface GameState {
   /** days on which villagers died (kept for 8 days) */
   recentDeaths: number[];
   alerts: Alert[];
+  hamletName: string;
+  rank: Rank;
+  flags: Record<string, boolean>;
+  buffs: { id: string; until: number }[];
+  events: {
+    pending: PendingEvent | null;
+    /** event id -> last day it fired */
+    history: Record<string, number>;
+    scheduled: { day: number; id: string; subject: number | null }[];
+    lastRandomDay: number;
+  };
+  chronicle: ChronicleEntry[];
+  tutorial: { step: number; skipped: boolean };
+  lowMoodDays: number;
+  ended: boolean;
 }
 
 export type Point = { x: number; y: number };

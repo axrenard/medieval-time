@@ -11,3 +11,9 @@ export const NAMES_M = [
   'Hugues', 'Josselin', 'Lambert', 'Mathieu', 'Odon', 'Perceval', 'Raoul', 'Raymond', 'Renaud', 'Robert',
   'Rodolphe', 'Roland', 'Thibaut', 'Tristan', 'Urbain', 'Yvain', 'Garnier', 'Étienne', 'Jehan', 'Thierry',
 ];
+
+// Hamlet names offered at the founding.
+export const HAMLET_NAMES = [
+  'Bois-Fleuri', 'Hautecombe', 'Val-Joyeux', 'Roche-Noire', 'Clairefontaine', 'Mont-Aigu', 'Les Aulnes', 'Pré-Vert',
+  'Fontfroide', 'Belle-Rive', 'Champrond', 'Ormeval', 'Beaulieu', 'La Fougeraie', 'Gué-Dormant', 'Sombrebois',
+];

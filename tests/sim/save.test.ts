@@ -73,3 +73,30 @@ describe('createAutosaver', () => {
     expect(warned).toBe(2);
   });
 });
+
+describe('save v2', () => {
+  it('treats a v1 save as outdated and keeps a backup before replacing it', () => {
+    const v1 = JSON.stringify({ ...JSON.parse(serialize(newGame(1))), version: 1 });
+    const storage = fakeStorage({ [SAVE_KEY]: v1 });
+    const store = createStore(storage);
+    expect(store.load()).toBe('outdated');
+    expect(store.save(newGame(2))).toBe(true);
+    expect(storage.getItem(SAVE_KEY + '/backup')).toBe(v1);
+  });
+  it('starts a new game with the story fields', () => {
+    const s = newGame(1);
+    expect(s.version).toBe(2);
+    expect(s.flags).toEqual({});
+    expect(s.events.pending).toBeNull();
+    expect(s.events.scheduled).toEqual([]);
+    expect(s.rank).toBe('hamlet');
+    expect(s.ended).toBe(false);
+    expect(s.hamletName.length).toBeGreaterThan(0);
+    expect(s.chronicle.map((e) => e.key)).toEqual(['chronicle.founding']);
+    expect(s.villagers.every((v) => v.spouse === null || typeof v.spouse === 'number')).toBe(true);
+  });
+  it('uses the names given at the founding', () => {
+    const s = newGame(1, { hamletName: 'Testville' });
+    expect(s.hamletName).toBe('Testville');
+  });
+});
