@@ -132,19 +132,22 @@ function cropRows(g: Graphics, season: Season) {
   }
 }
 
-type BuildingTex = Tex & { chimney: Point | null };
+type BuildingTex = Tex & { chimney: Point | null; fire: Point | null };
 
 function building(r: Renderer, type: BuildingType, season: Season): BuildingTex {
   const [w, h] = BUILDINGS[type].size;
   const g = new Graphics();
   let chimney: Point | null = null;
+  let fire: Point | null = null;
   const thatched: HouseStyle = { inset: 0.25, wallH: 18, roofH: 20, wall: C.plaster, wallDark: C.plasterDark, roof: C.thatch, roofDark: C.thatchDark, timber: true, door: true, window: true, chimney: true };
   const slate: HouseStyle = { inset: 0.2, wallH: 22, roofH: 24, wall: C.stone, wallDark: C.stoneDark, roof: C.slate, roofDark: C.slateDark, roofLight: C.slateLight, door: true, window: true };
   switch (type) {
     case 'hut': chimney = house(g, w, h, thatched); break;
     case 'storehouse': house(g, w, h, { ...slate, wall: C.woodLight, wallDark: C.wood, timber: false, wallH: 24 }); break;
     case 'council': {
-      fireRing(g, ...P(w * 0.95, h + 0.15));
+      const fp = P(w * 0.95, h + 0.15);
+      fireRing(g, ...fp);
+      fire = { x: fp[0], y: fp[1] };
       chimney = house(g, w, h, { ...slate, wall: C.plaster, wallDark: C.plasterDark, timber: true, chimney: true });
       const pole = P(0.3, 0.3);
       g.moveTo(pole[0], pole[1]).lineTo(pole[0], pole[1] - 62).stroke({ width: 2, color: C.woodDark });
@@ -194,7 +197,9 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
     }
     case 'field': cropRows(g, season); break;
   }
-  return { ...bake(r, g), chimney };
+  const baked = bake(r, g);
+  // chimney and fire points are in footprint coordinates (origin = top corner of the footprint)
+  return { ...baked, chimney, fire };
 }
 
 function scaffold(r: Renderer, w: number, h: number): Tex {
@@ -283,6 +288,9 @@ export interface Textures {
   rocks: { summer: Tex[]; winter: Tex[] };
   villagers: Record<string, Tex>;
   chicken: Tex;
+  puff: Tex;
+  flake: Tex;
+  drop: Tex;
 }
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
@@ -307,5 +315,8 @@ export function createTextures(r: Renderer): Textures {
     rocks: { summer: [0, 1, 2].map((k) => rock(r, false, 200 + k)), winter: [0, 1, 2].map((k) => rock(r, true, 200 + k)) },
     villagers,
     chicken: chicken(r),
+    puff: bake(r, new Graphics().circle(0, 0, 6).fill(0xffffff)),
+    flake: bake(r, new Graphics().circle(0, 0, 1.6).fill(0xffffff)),
+    drop: bake(r, new Graphics().moveTo(0, 0).lineTo(-1.5, 9).stroke({ width: 1.2, color: 0xcfe3f2 })),
   };
 }

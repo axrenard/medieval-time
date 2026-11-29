@@ -1,11 +1,15 @@
 import { Container, type Application } from 'pixi.js';
-import { dayOf, seasonOf, type Season } from '../sim/calendar';
-import type { GameState } from '../sim/types';
+import { dayOf, isNight, seasonOf, type Season } from '../sim/calendar';
+import { occupancy } from '../sim/grid';
+import type { GameState, Point } from '../sim/types';
 import { Camera } from './camera';
+import { Effects } from './effects';
 import { tileToScreen } from './iso';
+import { lightAt } from './light';
 import { ObjectLayer } from './objects';
 import { TerrainLayer } from './terrain';
 import { createTextures, type Textures } from './textures';
+import { Walkers } from './walkers';
 
 export interface Frame { dtMs: number; dayFraction: number }
 
@@ -14,9 +18,10 @@ export interface GameView {
   objects: ObjectLayer;
   textures: Textures;
   world: Container;
-  /** Call after buildings change (placed, built, demolished). */
+  /** Call after buildings or jobs change (placed, built, demolished, new day). */
   sync(state: GameState): void;
   update(state: GameState, frame: Frame): void;
+  pickVillager(world: Point): number | null;
   destroy(): void;
 }
 
@@ -25,8 +30,10 @@ export function createView(app: Application, state: GameState): GameView {
   const world = new Container();
   const terrain = new TerrainLayer(state, textures);
   const objects = new ObjectLayer(state, textures);
-  world.addChild(terrain.container, terrain.border, objects.container);
-  app.stage.addChild(world);
+  const walkers = new Walkers(objects.container, textures);
+  const effects = new Effects(textures);
+  world.addChild(terrain.container, terrain.border, objects.container, effects.smoke);
+  app.stage.addChild(world, effects.sky);
 
   const camera = new Camera(app.canvas, world, state.map.size);
   const council = state.buildings.find((b) => b.type === 'council')!;
@@ -35,18 +42,21 @@ export function createView(app: Application, state: GameState): GameView {
 
   let season: Season = seasonOf(dayOf(state.tick));
   let time = 0;
+  const sync = (s: GameState) => {
+    objects.syncBuildings(s, season);
+    walkers.sync(s, occupancy(s));
+  };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));
     terrain.setWinter(season === 3);
     objects.setWinter(season === 3);
-    objects.syncBuildings(s, season);
+    sync(s);
   };
   applySeason(state);
   window.addEventListener('resize', () => (camera.changed = true));
 
   return {
-    camera, objects, textures, world,
-    sync: (s) => objects.syncBuildings(s, season),
+    camera, objects, textures, world, sync,
     update(s, frame) {
       time += frame.dtMs;
       if (seasonOf(dayOf(s.tick)) !== season) applySeason(s);
@@ -56,9 +66,13 @@ export function createView(app: Application, state: GameState): GameView {
         objects.cull(v);
         camera.changed = false;
       }
+      world.tint = lightAt(frame.dayFraction);
       terrain.animateWater(time);
       objects.sway(time);
+      walkers.update(s, frame.dtMs, frame.dayFraction, isNight(frame.dayFraction));
+      effects.update(s, objects.chimneys, objects.fires, frame.dtMs, app.screen, season === 3);
     },
+    pickVillager: (p) => walkers.pick(p, 12),
     destroy: () => world.destroy({ children: true }),
   };
 }

@@ -25,6 +25,7 @@ export class ObjectLayer {
   private decor: { s: Sprite; bounds: ViewRect; field: boolean }[] = [];
   private buildings = new Map<number, { s: Sprite; key: string }>();
   readonly chimneys = new Map<number, { x: number; y: number }>();
+  readonly fires = new Map<number, { x: number; y: number }>();
   private winter = false;
   private season: Season = 0;
 
@@ -110,9 +111,11 @@ export class ObjectLayer {
       const chimney = b.built ? this.tex.buildings[season][b.type].chimney : null;
       if (chimney) this.chimneys.set(b.id, { x: e.s.x + chimney.x, y: e.s.y + chimney.y });
       else this.chimneys.delete(b.id);
+      const fire = b.built ? this.tex.buildings[season][b.type].fire : null;
+      if (fire) this.fires.set(b.id, { x: e.s.x + fire.x, y: e.s.y + fire.y });
     }
     for (const [id, e] of this.buildings)
-      if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); }
+      if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); this.fires.delete(id); }
     for (const d of this.decor) if (d.field) d.s.texture = this.tex.buildings[season].field.texture;
   }
 
