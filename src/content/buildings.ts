@@ -43,7 +43,7 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   forge: { size: [2, 2], cost: { wood: 30, stone: 20, tools: 2 }, workDays: 5, job: 'smith', slots: 2, placement: 'any', village: true },
   mill: { size: [2, 2], cost: { wood: 40, stone: 20, tools: 3 }, workDays: 6, job: 'miller', slots: 1, placement: 'any', village: true },
   // a hut enlarged (never placed directly)
-  house: { size: [2, 2], cost: {}, workDays: 0, housing: 6, placement: 'any' },
+  house: { size: [2, 2], cost: { wood: 40, stone: 15, tools: 2 }, workDays: 0, housing: 6, placement: 'any' },
 };
 
 /** Order of the build menu (the council is never built by the player). */

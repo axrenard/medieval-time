@@ -72,7 +72,9 @@ export type Effect =
   /** every child of the hamlet learns something (the friar's school) */
   | { teachChildren: Trait }
   /** the lord's letter: the hamlet becomes a village (and the neighbours take notice) */
-  | { promote: 'village' };
+  | { promote: 'village' }
+  /** a notable of the village settles (miller, smith) */
+  | { settle: 'miller' | 'smith' };
 
 export interface ChoiceDef {
   id: string;

@@ -1,6 +1,6 @@
 import type { Cond, EventDef } from '../content/eventTypes';
 import { FESTIVALS } from '../content/festivals';
-import { NOTABLES } from '../content/names';
+import { ALL_NOTABLES as NOTABLES } from '../content/names';
 import { t } from '../i18n/t';
 import { choiceAllowed } from '../sim/events';
 import { festivalBlock, festivalWait, organise } from '../sim/festivals';

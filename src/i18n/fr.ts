@@ -1,10 +1,12 @@
 // All player-facing French text lives here (keys are stable, values translatable later).
 import { frDiplomacy } from './fr-diplomacy';
 import { frEvents } from './fr-events';
+import { frVillage } from './fr-village';
 
 export const fr: Record<string, string> = {
   ...frEvents,
   ...frDiplomacy,
+  ...frVillage,
   'game.title': 'Medieval Time',
   'test.hello': 'Bonjour {name}',
 
@@ -362,6 +364,8 @@ export const fr: Record<string, string> = {
   'role.ambitious': 'le jeune ambitieux',
   'role.carpenter': 'la charpentière',
   'role.friar': 'le frère convers',
+  'role.miller': 'le meunier',
+  'role.smith': 'la forgeronne',
   'ui.villager.role': 'Rôle',
   'found.title': 'Fonder un hameau',
   'found.intro': 'Une poignée de familles, quelques cabanes, un feu de conseil sur les terres d’un seigneur. Tout reste à faire.',

@@ -1,4 +1,5 @@
 import type { ChoiceDef, Cond, Effect, EventDef, SubjectKind } from '../content/eventTypes';
+import { VILLAGE_NOTABLES } from '../content/names';
 import { buffActive } from './buffs';
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
@@ -17,7 +18,7 @@ export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
 export const DEFAULT_COOLDOWN = 64;
 export const LEVY_DAYS = 8;
-const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar'];
+const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith'];
 
 const day = (s: GameState) => dayOf(s.tick);
 const alive = (s: GameState, id: number | null) => id !== null && (s.villagers.some((v) => v.id === id) || s.away.some((v) => v.id === id));
@@ -158,6 +159,11 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('later' in e) s.events.scheduled.push({ day: d + e.days, id: e.later, subject: ev.subject, neighbor: ev.neighbor });
     else if ('kill' in e) { const v = target(s, rng, e.kill, ev); if (v) killVillager(s, v, 'misfortune'); }
+    else if ('settle' in e) {
+      if (byRole(s, e.settle)) continue;
+      const n = VILLAGE_NOTABLES[e.settle];
+      s.villagers.push(makeVillager(s, rng, { ageYears: n.age, sex: n.sex, name: n.name, role: e.settle }));
+    }
     else if ('arrive' in e) {
       for (let i = 0; i < e.arrive; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
       s.alerts.push({ key: 'alert.arrival', params: { n: e.arrive }, day: d });

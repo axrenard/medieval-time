@@ -1,4 +1,4 @@
-import { HAMLET_NAMES, NAMES_F as ALL_F, NAMES_M as ALL_M, NOTABLES } from '../content/names';
+import { HAMLET_NAMES, NAMES_F as ALL_F, NAMES_M as ALL_M, ALL_NOTABLES as NOTABLES } from '../content/names';
 
 const taken = new Set(Object.values(NOTABLES).map((n) => n.name));
 const NAMES_F = ALL_F.filter((n) => !taken.has(n));

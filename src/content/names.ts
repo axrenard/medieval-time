@@ -21,12 +21,19 @@ export const HAMLET_NAMES = [
 import type { Role } from '../sim/types';
 
 /** The four notables of the hamlet: fixed, they are part of the story. */
-export const NOTABLES: Record<Exclude<Role, 'chief'>, { name: string; sex: 'f' | 'm'; age: number }> = {
+type Notable = { name: string; sex: 'f' | 'm'; age: number };
+export const NOTABLES: Record<'elder' | 'ambitious' | 'carpenter' | 'friar', Notable> = {
   elder: { name: 'Ermengarde', sex: 'f', age: 66 },
   ambitious: { name: 'Aldric', sex: 'm', age: 19 },
   carpenter: { name: 'Mahaut', sex: 'f', age: 31 },
   friar: { name: 'Anselme', sex: 'm', age: 38 },
 };
+/** The village's notables: they settle when their workplace is built. */
+export const VILLAGE_NOTABLES: Record<'miller' | 'smith', Notable> = {
+  miller: { name: 'Guérin', sex: 'm', age: 46 },
+  smith: { name: 'Ysabeau', sex: 'f', age: 33 },
+};
+export const ALL_NOTABLES: Record<Exclude<Role, 'chief'>, Notable> = { ...NOTABLES, ...VILLAGE_NOTABLES };
 
 // The kingdom: lords and neighbouring villages.
 export const LORD_NAMES = [

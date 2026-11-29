@@ -70,7 +70,7 @@ export function mountDiplomacy(ctx: UiContext) {
     const g = goods[-1] ?? 'food';
     const left = stewardWait(s);
     const select = h('select', { 'aria-label': t('dip.goods'), onchange: (e) => { goods[-1] = (e.target as HTMLSelectElement).value as Goods; render(ctx.getState()); } },
-      ...GOODS.map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === g) o.selected = true; return o; }));
+      ...GOODS.filter((r) => s.rank !== 'hamlet' || !['wool', 'cloth', 'beer', 'iron'].includes(r)).map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === g) o.selected = true; return o; }));
     const deal = (label: string, fn: () => ActionResult) =>
       h('button', { class: 'btn ghost', 'aria-disabled': String(left > 0), onclick: () => act(fn, 'dip.ok.steward') }, left ? t('dip.wait', { label, n: left }) : label);
     return h('div', { class: 'steward', 'data-steward': '' },

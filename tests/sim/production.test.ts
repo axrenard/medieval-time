@@ -6,6 +6,7 @@ import { ageYears, dayOf, TICKS_PER_DAY } from '../../src/sim/calendar';
 import { economyTick } from '../../src/sim/economy';
 import { happinessTarget } from '../../src/sim/population';
 import { deserialize, serialize } from '../../src/sim/save';
+import { rebuild } from '../../src/sim/ruins';
 import { newGame } from '../../src/sim/state';
 import type { Building, BuildingType, GameState, Job } from '../../src/sim/types';
 
@@ -123,5 +124,18 @@ describe('older saves', () => {
     const g = deserialize(JSON.stringify(raw));
     expect([g.res.wool, g.res.cloth, g.res.beer, g.res.iron]).toEqual([0, 0, 0, 0]);
     expect(g.jobTargets.weaver).toBe(0);
+  });
+});
+
+describe('a burnt house', () => {
+  it('costs half a hut and its enlargement to rebuild, not nothing', () => {
+    const s = village();
+    const hut = s.buildings.find((b) => b.type === 'hut')!;
+    hut.type = 'house';
+    hut.ruined = true;
+    expect(rebuild(s, hut.id)).toBe(true);
+    expect(s.res.wood).toBe(200 - 20);
+    expect(s.res.stone).toBe(200 - 7);
+    expect(s.res.tools).toBe(30 - 1);
   });
 });

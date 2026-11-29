@@ -24,7 +24,9 @@ export type Trait =
   // from the education of the chief's children (no character traits)
   | 'lettered' | 'seasoned' | 'courtly' | 'woodwise';
 export type Weather = 'normal' | 'rain' | 'drought' | 'good' | 'snow' | 'bitter' | 'mild';
-export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar';
+export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
+  // the village's notables, who come with the mill and the forge
+  | 'miller' | 'smith';
 export type Rank = 'hamlet' | 'village';
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
