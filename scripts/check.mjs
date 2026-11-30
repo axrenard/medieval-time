@@ -256,6 +256,13 @@ try {
   await page.click('[data-panel=kingdom]');
   await page.waitForTimeout(300);
   check(await mt(() => window.__mt.scene()) === 'village', 'le bouton Ville ramène au village');
+  // the town's buildings in the build menu
+  await page.click('[data-panel=build]');
+  await page.click('[data-group=faith]');
+  check(await page.locator('[data-building=keep]').isVisible() && await page.locator('[data-building=arsenal]').isVisible(), 'à la ville, Construire propose le donjon et l’arsenal');
+  await page.click('[data-group=homes]');
+  check(await page.locator('[data-building=manor]').isVisible(), 'à la ville, Construire propose l’hôtel des notables');
+  await page.click('[data-panel=build]');
   await mt(([r, a]) => { const s = window.__mt.state(); s.rank = r; s.neighbors.forEach((n, i) => { if (a[i]) n.absorbed = a[i]; else delete n.absorbed; }); delete s.kingdom; window.__mt.setSpeed(1); }, [was, absorbed]);
 
   // the end of the hamlet, then reloading the last save brings it back alive
