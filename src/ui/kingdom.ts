@@ -8,6 +8,9 @@ import { h } from './dom';
 import { foundButton, villageCard } from './domain';
 import { caravanSection } from './caravan';
 import { caravansOf } from '../sim/caravans';
+import { campaignForce, campaignOf, enemyForce, startCampaign, WAR } from '../sim/war';
+import { hasArsenal } from '../sim/army';
+import { byRole } from '../sim/people';
 import { freeSites, villageAt, villagesOf } from '../sim/domain';
 import { dayOf } from '../sim/calendar';
 
@@ -35,7 +38,31 @@ export function mountKingdom(ctx: UiContext) {
         ...row(t('town.status'), t(`town.status.${town.status}`)),
         ...row(t('town.distance'), far)),
       caravanSection(ctx, s, kind, () => render(ctx.getState())),
-      h('p', { class: 'note' }, t('town.soon')));
+      warSection(s, kind));
+  }
+
+  /** War on that town: where the army is, what it pays us, the captain's estimate, the campaign. */
+  function warSection(s: GameState, kind: TownKind): HTMLElement {
+    const town = townOf(s, kind), c = campaignOf(s), d = dayOf(s.tick);
+    const lines: HTMLElement[] = [h('h3', {}, t('war.title'))];
+    if (town.status !== 'free') lines.push(h('p', { class: 'note' }, t(`war.status.${town.status}`, { gold: WAR.tribute[town.status as 'tribute' | 'dominated'] ?? 0 })));
+    if (c?.town === kind) lines.push(h('p', { class: 'note enroute' }, c.stage === 'march' ? t('war.march', { n: Math.max(0, c.arrive - d) }) : t('war.field')));
+    if (!hasArsenal(s)) return h('section', { class: 'war' }, ...lines, h('p', { class: 'note' }, t('army.arsenal.no')));
+    if (town.status === 'dominated' || c) return h('section', { class: 'war' }, ...lines);
+    const ours = Math.round(campaignForce(s)), theirs = Math.round(enemyForce(s, kind)), ratio = ours / Math.max(1, theirs);
+    const odds = t(ratio > 1.3 ? 'war.odds.good' : ratio < 0.8 ? 'war.odds.bad' : 'war.odds.even');
+    const captain = byRole(s, 'captain');
+    lines.push(h('p', { class: 'note' }, captain ? t('war.estimate.captain', { name: captain.name, ours, theirs, odds }) : t('war.estimate', { ours, theirs })));
+    if (kind === 'capital') lines.push(h('p', { class: 'note' }, t('war.capital')));
+    const go = async () => {
+      if (!(await ctx.confirm(t(kind === 'capital' ? 'war.confirm.capital' : 'war.confirm', { town: town.name, lord: s.lord.name }), t('war.go'), true))) return;
+      const r = startCampaign(ctx.getState(), kind);
+      ctx.toast(r.ok ? t('war.started') : t(`war.reason.${r.reason}`));
+      ctx.onStateChanged();
+      render(ctx.getState());
+    };
+    lines.push(h('div', { class: 'actions' }, h('button', { class: 'btn danger', 'data-war': kind, onclick: go }, t('war.go'))));
+    return h('section', { class: 'war' }, ...lines);
   }
 
   function siteCard(s: GameState, i: number): HTMLElement {
@@ -53,7 +80,7 @@ export function mountKingdom(ctx: UiContext) {
       ctx.panel.open('kingdom:site', villageAt(s, shown.site)?.name ?? t('site.free'), siteCard(s, shown.site));
     }
   }
-  const sig = (s: GameState) => JSON.stringify([shown, s.kingdom?.towns, s.lord.relation, ourStrength(s), villagesOf(s), freeSites(s), caravansOf(s), Math.floor(s.tick / 30)]);
+  const sig = (s: GameState) => JSON.stringify([shown, s.kingdom?.towns, s.lord.relation, ourStrength(s), villagesOf(s), freeSites(s), caravansOf(s), Math.floor(s.tick / 30), s.kingdom?.campaign, hasArsenal(s)]);
 
   return {
     showTown(kind: TownKind) { shown = { kind: 'town', town: kind }; const s = ctx.getState(); signature = sig(s); render(s); },

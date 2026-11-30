@@ -10,6 +10,7 @@ import { relayReached, ROAD, roadGap } from '../sim/road';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
 import { FAUBOURG, faubourgNext, foundFaubourg } from '../sim/faubourg';
+import { kingdomGoal } from '../sim/war';
 import { callCrier, CRIER, crierPrice, crierWait } from '../sim/settlers';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, CITY_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
@@ -73,6 +74,9 @@ export function mountVillage(ctx: UiContext) {
 
   /** What the bourg still lacks to become a town. */
   function goalSection(s: GameState): HTMLElement[] {
+    if (s.rank === 'city') return [h('h3', {}, t('crown.title')),
+      h('ul', { class: 'goal' }, ...kingdomGoal(s).map((g) => h('li', { 'data-goal': g.id, class: g.done ? 'done' : '' }, (g.done ? '✓ ' : '· ') + t(`crown.${g.id}`, { n: g.n ?? 0, of: g.of ?? 0 })))),
+      h('p', { class: 'note' }, t('crown.help'))];
     if (s.rank !== 'bourg') return [];
     return [h('h3', {}, t('goal.title')),
       h('ul', { class: 'goal' }, ...cityGoal(s).map((g) => h('li', { 'data-goal': g.id, class: g.done ? 'done' : '' }, (g.done ? '✓ ' : '· ') + t(`goal.${g.id}`, { n: g.n ?? 0, of: g.of ?? 0 })))),
@@ -146,7 +150,7 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, faubourgNext(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, faubourgNext(s)]);
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {

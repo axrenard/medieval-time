@@ -98,6 +98,21 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
       const p = pointAlong(line, at.leg === 'out' ? at.t : 1 - at.t);
       if (c.route === 'river') ship(carts, p.x, p.y - 4, 0.9); else cart(carts, p.x, p.y);
     }
+    // the army marching on a town (or camped before it)
+    const war = st.kingdom?.campaign;
+    if (war) {
+      const t = war.stage === 'march' ? Math.min(1, (now - war.depart) / Math.max(1, war.arrive - war.depart)) : 0.92;
+      const p = pointAlong(g.roads[war.town], t);
+      for (let k = 0; k < 5; k++) {
+        const x = p.x - 18 + k * 9, y = p.y + (k % 2) * 5;
+        carts.moveTo(x, y).lineTo(x, y - 14).stroke({ width: 1.4, color: K.ink });
+        carts.circle(x, y - 16, 3).fill(0xe8b98f).stroke({ width: 1, color: K.ink });
+        carts.rect(x - 3, y - 12, 6, 9).fill(0x3a4a6a);
+        carts.moveTo(x + 3, y - 2).lineTo(x + 5, y - 26).stroke({ width: 1, color: 0x9aa2ab });
+      }
+      carts.moveTo(p.x - 24, p.y + 2).lineTo(p.x - 24, p.y - 34).stroke({ width: 2, color: K.ink });
+      carts.poly([p.x - 24, p.y - 34, p.x - 4, p.y - 29, p.x - 24, p.y - 22]).fill(K.banner).stroke({ width: 1, color: K.ink });
+    }
     water.clear();
     for (const w of waves) {
       const drift = Math.sin(t * 0.5 + w.ph) * 10, a = 0.35 + 0.25 * Math.sin(t * 0.8 + w.ph);

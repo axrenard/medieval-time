@@ -255,6 +255,22 @@ try {
   check(await page.locator('.caravan .enroute').isVisible(), 'la fiche de la ville montre la caravane en route');
   await page.screenshot({ path: `${outDir}/check-caravan.png` });
   await page.click('.panel .close');
+  // war: with an arsenal and two soldiers, a campaign against the mining town
+  await mt(() => {
+    const s = window.__mt.state();
+    s.buildings.push({ id: s.nextId++, type: 'arsenal', x: 2, y: 2, built: true, progress: 20 });
+    const model = s.villagers.find((v) => v.role === 'chief');
+    for (let i = 0; i < 2; i++) s.villagers.push({ ...model, id: s.nextId++, name: 'Soldat ' + i, role: null, spouse: null, parents: [], home: null, job: 'soldier', work: null });
+    window.__mt.kingdomTap({ town: 'mine' });
+  });
+  await page.waitForTimeout(300);
+  await page.click('[data-war=mine]');
+  await page.click('.modal .btn.danger');
+  await page.waitForSelector('.modal.event');
+  check(await st('s.kingdom.campaign?.town') === 'mine' && await st('s.events.pending?.id') === 'campaign_prepare', 'lancer une campagne contre la ville minière ouvre sa préparation');
+  await page.screenshot({ path: `${outDir}/check-war.png` });
+  await mt(() => { const s = window.__mt.state(); for (const v of s.away.filter((x) => x.campaign)) { delete v.campaign; s.away.splice(s.away.indexOf(v), 1); s.villagers.push(v); v.job = null; } delete s.kingdom.campaign; s.events.pending = null; s.buildings = s.buildings.filter((b) => b.type !== 'arsenal'); });
+  await page.waitForTimeout(300);
   const z0 = await mt(() => window.__mt.zooms());
   await page.mouse.move(500, 450); await page.mouse.wheel(0, -400); await page.waitForTimeout(200);
   const z1 = await mt(() => window.__mt.zooms());
