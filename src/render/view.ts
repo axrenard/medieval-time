@@ -38,7 +38,7 @@ export function createView(app: Application, state: GameState): GameView {
   // the palisade or the wall: its pieces are sorted with the buildings, trees and villagers
   terrain.fenceLayer = objects.container;
   terrain.drawBorder();
-  world.addChild(terrain.container, terrain.road, terrain.paths, terrain.border, objects.container, effects.smoke);
+  world.addChild(terrain.container, terrain.paths, terrain.road, terrain.border, objects.container, effects.smoke);
   app.stage.addChild(world, effects.sky);
 
   const camera = new Camera(app.canvas, world, state.map.size);

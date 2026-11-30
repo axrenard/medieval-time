@@ -137,4 +137,13 @@ describe('an old save', () => {
     expect(t.map.road!.length).toBeGreaterThan(100);
     expect(t.buildings.some((b) => b.type === 'relay' && b.ruined)).toBe(true);
   });
+  it('from when the road was two tiles wide (30/11) gets it back one tile wide, tile by tile, on the same course', () => {
+    const s = newGame(5), tiles = s.map.road!.map((p) => ({ ...p }));
+    // what such a save held: a smooth centre line, and the width
+    s.map.road = tiles.map((p) => ({ x: p.x + 0.37, y: p.y + 0.61 }));
+    s.map.roadWidth = 2;
+    const t = deserialize(serialize(s));
+    expect(t.map.road).toEqual(tiles);
+    expect(t.map.roadWidth).toBeUndefined();
+  });
 });

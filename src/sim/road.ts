@@ -52,6 +52,7 @@ export function addRoyalRoad(m: GameMap, seed: number): void {
     m.terrain[i] = m.terrain[i] === T.water || m.terrain[i] === T.ford ? T.ford : T.grass;
   }
   m.road = road;
+  delete m.roadWidth;
 }
 
 const roads = new WeakMap<GameMap, Set<number>>();
@@ -66,11 +67,17 @@ export function isRoad(m: GameMap, x: number, y: number): boolean {
 export function placeRelay(s: GameState): void {
   const m = s.map, c = m.size / 2;
   if (!m.road?.length || s.buildings.some((b) => b.type === 'relay')) return;
-  const p = m.road.reduce((a, b) => (Math.hypot(b.x + 0.5 - c, b.y + 0.5 - c) < Math.hypot(a.x + 0.5 - c, a.y + 0.5 - c) ? b : a));
+  const p = roadNearest(m);
   const d = Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c) || 1;
   const x = Math.floor(p.x + 0.5 + ((c - p.x - 0.5) / d) * 2.6 - 1), y = Math.floor(p.y + 0.5 + ((c - p.y - 0.5) / d) * 2.6 - 1);
   for (let ty = y; ty < y + 2; ty++) for (let tx = x; tx < x + 2; tx++) if (!isRoad(m, tx, ty)) m.terrain[idx(m, tx, ty)] = T.grass;
   s.buildings.push({ id: s.nextId++, type: 'relay', x, y, built: false, progress: 0, ruined: true });
+}
+
+/** The tile of the road nearest the map's centre (where the village meets it). */
+export function roadNearest(m: GameMap): { x: number; y: number } {
+  const c = m.size / 2;
+  return (m.road ?? [{ x: c, y: c }]).reduce((a, b) => (Math.hypot(b.x + 0.5 - c, b.y + 0.5 - c) < Math.hypot(a.x + 0.5 - c, a.y + 0.5 - c) ? b : a));
 }
 
 const relayOf = (s: GameState) => s.buildings.find((b) => b.type === 'relay');

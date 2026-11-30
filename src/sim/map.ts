@@ -17,9 +17,9 @@ export interface GameMap {
   owner: number[];
   /** angle (radians) of each neighbour, from the map centre */
   neighborDirs: number[];
-  /** the royal road's centre line, from one edge of the map to the other, in tile coordinates (see road.ts) */
+  /** the royal road: its tiles in order, from one edge of the map to the other (see road.ts) */
   road?: { x: number; y: number }[];
-  /** 2: the road is a smooth line two tiles wide (older saves had a chain of single tiles) */
+  /** 2 in the saves of 30/11 where the road was a smooth line two tiles wide: laid again tile by tile on loading */
   roadWidth?: number;
 }
 

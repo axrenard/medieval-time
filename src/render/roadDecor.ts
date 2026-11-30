@@ -6,31 +6,31 @@ import type { Point } from '../sim/types';
 export type RoadMark = 'poplar' | 'milestone' | 'cross' | 'signpost' | 'banner';
 export interface RoadDecor { kind: RoadMark; x: number; y: number }
 
-/** The normal of the centre line at its point k (tile space, unit length). */
+/** The road's way through the middle of its tiles (the road is a chain of tiles, one wide). */
+export const roadLine = (m: GameMap): Point[] => (m.road ?? []).map((p) => ({ x: p.x + 0.5, y: p.y + 0.5 }));
+
+/** The normal of the road at its point k (tile space, unit length), over a few tiles: the steps of the chain even out. */
 export function roadNormal(line: Point[], k: number): Point {
-  const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)];
+  const a = line[Math.max(0, k - 3)], b = line[Math.min(line.length - 1, k + 3)];
   const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
   return { x: -dy / l, y: dx / l };
 }
 
-/** A point beside the centre line: `off` tiles across it, at its point k. */
+/** A point beside the road: `off` tiles across it, at its point k. */
 export function beside(line: Point[], k: number, off: number): Point {
   const n = roadNormal(line, k);
   return { x: line[k].x + n.x * off, y: line[k].y + n.y * off };
 }
 
-/**
- * The bridges: for each crossing of the river, the first and last points of the centre line that the bridge spans
- * (a tile and more beyond the water on each bank, for the road is two tiles wide and may cross aslant).
- */
+/** The bridges: for each crossing of the river, the bank tiles of the road on each side of it (indices in m.road). */
 export function bridgeRuns(m: GameMap): [number, number][] {
-  const line = m.road ?? [], out: [number, number][] = [];
-  const wet = (k: number) => m.terrain[idx(m, Math.floor(line[k].x), Math.floor(line[k].y))] === T.ford;
-  for (let k = 0; k < line.length; k++) {
+  const road = m.road ?? [], out: [number, number][] = [];
+  const wet = (k: number) => m.terrain[idx(m, road[k].x, road[k].y)] === T.ford;
+  for (let k = 0; k < road.length; k++) {
     if (!wet(k) || (k > 0 && wet(k - 1))) continue;
     let j = k;
-    while (j + 1 < line.length && wet(j + 1)) j++;
-    out.push([Math.max(0, k - 3), Math.min(line.length - 1, j + 3)]);
+    while (j + 1 < road.length && wet(j + 1)) j++;
+    out.push([Math.max(0, k - 1), Math.min(road.length - 1, j + 1)]);
     k = j;
   }
   return out;
@@ -41,29 +41,39 @@ export const underBuilding = (p: Point, rects: { x: number; y: number; w: number
   rects.some((r) => p.x > r.x - 0.4 && p.x < r.x + r.w + 0.4 && p.y > r.y - 0.4 && p.y < r.y + r.h + 0.4);
 
 export function roadDecor(m: GameMap): RoadDecor[] {
-  const line = m.road ?? [];
+  const road = m.road ?? [], line = roadLine(m);
   if (line.length < 8) return [];
   const c = m.size / 2, runs = bridgeRuns(m), out: RoadDecor[] = [];
   const nearBridge = (k: number, by: number) => runs.some(([a, b]) => k > a - by && k < b + by);
-  // the village's side of the road
-  const kn = line.indexOf(roadNearest(m)), n = roadNormal(line, kn);
-  const side = n.x * (c - line[kn].x) + n.y * (c - line[kn].y) > 0 ? 1 : -1;
-  const mark = (kind: RoadMark, k: number, off: number) => { if (k >= 0 && k < line.length) out.push({ kind, ...beside(line, k, off) }); };
-  // the wayside cross and the signpost where the road comes nearest the village; banners at both ends of each bridge
-  mark('cross', kn + 8, side * 1.6);
-  mark('signpost', kn - 8, side * 1.5);
-  for (const [a, b] of runs) for (const k of [a, b]) for (const s of [-1, 1]) mark('banner', k, s * 1.15);
-  // a blue milestone every twelve tiles or so, on the village's side
-  for (let k = 12; k < line.length - 4; k += 24) if (!nearBridge(k, 4)) mark('milestone', k, side * 1.3);
-  // the poplars: both sides, every three tiles, on the open grass, clear of the marks and the bridges
-  const marks = [...out];
-  for (let k = 3; k < line.length - 3; k += 6)
-    for (const s of [-1, 1]) {
-      if (nearBridge(k, 5)) continue;
-      const p = beside(line, k, s * 1.85), x = Math.floor(p.x), y = Math.floor(p.y);
-      if (!inBounds(m, x, y) || m.terrain[idx(m, x, y)] !== T.grass || isRoad(m, x, y)) continue;
-      if (marks.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.4)) continue;
-      out.push({ kind: 'poplar', ...p });
+  const taken = new Set<number>();
+  /** the tile beside the road at its point k, on open ground (no wood, rock or water): everything stands in the middle of a tile */
+  const tileBeside = (k: number, side: number): Point | null => {
+    const p = beside(line, k, side), x = Math.floor(p.x), y = Math.floor(p.y);
+    if (!inBounds(m, x, y) || isRoad(m, x, y) || taken.has(idx(m, x, y))) return null;
+    const t = m.terrain[idx(m, x, y)];
+    if (t !== T.grass && t !== T.fertile) return null;
+    return { x: x + 0.5, y: y + 0.5 };
+  };
+  /** a mark beside the road at its point k, or a little further along (`step`, up to `tries` tiles) where the ground is clear */
+  const mark = (kind: RoadMark, k: number, side: number, step = 1, tries = 1) => {
+    for (let t = 0, j = k; t < tries; t++, j += step) {
+      const p = j >= 0 && j < line.length ? tileBeside(j, side) : null;
+      if (!p) continue;
+      taken.add(idx(m, Math.floor(p.x), Math.floor(p.y)));
+      out.push({ kind, ...p });
+      return;
     }
+  };
+  // the village's side of the road
+  const kn = road.indexOf(roadNearest(m)), n = roadNormal(line, kn);
+  const side = n.x * (c - line[kn].x) + n.y * (c - line[kn].y) > 0 ? 1 : -1;
+  // the wayside cross and the signpost where the road comes nearest the village; banners at both ends of each bridge
+  mark('cross', kn + 3, side, 1, 12);
+  mark('signpost', kn - 3, side, -1, 12);
+  for (const [a, b] of runs) for (const [k, step] of [[a, -1], [b, 1]]) for (const s of [-1, 1]) mark('banner', k, s, step, 3);
+  // a blue milestone every dozen tiles or so, on the village's side
+  for (let k = 8; k < line.length - 4; k += 16) if (!nearBridge(k, 3)) mark('milestone', k, side, 1, 4);
+  // the poplars: both sides, every four tiles, clear of the bridges
+  for (let k = 2; k < line.length - 2; k += 4) if (!nearBridge(k, 3)) for (const s of [-1, 1]) mark('poplar', k, s);
   return out;
 }

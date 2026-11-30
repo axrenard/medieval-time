@@ -2,6 +2,7 @@ import type { Container, Sprite } from 'pixi.js';
 import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { depthOf } from './objects';
+import { roadLine } from './roadDecor';
 import { sprite, type Textures } from './textures';
 import { laneOf, riverLine, visitorKind, visitorRoute, type VisitorKind } from './visitorRoute';
 
@@ -81,14 +82,13 @@ export class Visitors {
 
   /** Every twenty to forty seconds, someone goes along the road (two at most at a time), keeping to their side. */
   private pass(s: GameState, dt: number): void {
-    const road = s.map.road ?? [];
-    if (road.length < 2) return;
+    if ((s.map.road?.length ?? 0) < 2) return;
     this.nextPasser -= dt;
     if (this.nextPasser <= 0) {
       this.nextPasser = 20 + this.rnd() * 20;
       if (this.traffic.length < 2) {
         const who = PASSING[Math.floor(this.rnd() * PASSING.length)];
-        const route = laneOf(road, this.rnd() < 0.5 ? 1 : -1);
+        const route = laneOf(roadLine(s.map), this.rnd() < 0.5 ? 1 : -1);
         const m = sprite(this.tex.visitors[who.kind]);
         this.layer.addChild(m);
         this.traffic.push({ s: m, route, pos: 0, length: lengthOf(route), speed: who.speed });

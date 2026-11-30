@@ -1,9 +1,10 @@
 import { Container, Graphics, type Sprite } from 'pixi.js';
 import { idx, OWNER_COMMON, OWNER_HAMLET, T } from '../sim/map';
+import { isRoad } from '../sim/road';
 import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { C } from './palette';
-import { beside, bridgeRuns } from './roadDecor';
+import { bridgeRuns, roadLine } from './roadDecor';
 import { sprite, type Textures } from './textures';
 
 export type ViewRect = { l: number; t: number; r: number; b: number };
@@ -97,17 +98,20 @@ export class TerrainLayer {
       for (let x = 0; x < map.size; x++) {
         if (!own(x, y)) continue;
         const top = tileToScreen(x, y), right = tileToScreen(x + 1, y), bottom = tileToScreen(x + 1, y + 1), left = tileToScreen(x, y + 1);
-        // each open edge, with the depth of its middle (tile coordinates: x + y)
-        const edges: [boolean, Point, Point, number][] = [
-          [!own(x + 1, y), right, bottom, x + y + 1.5], [!own(x, y + 1), left, bottom, x + y + 1.5],
-          [!own(x - 1, y), top, left, x + y + 0.5], [!own(x, y - 1), top, right, x + y + 0.5],
+        // each open edge, with the depth of its middle (tile coordinates: x + y), and whether water lies on either side of it
+        const wet = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < map.size && ty < map.size && isWet(map.terrain[idx(map, tx, ty)]);
+        const here = wet(x, y);
+        const edges: [boolean, Point, Point, number, boolean][] = [
+          [!own(x + 1, y), right, bottom, x + y + 1.5, here || wet(x + 1, y)], [!own(x, y + 1), left, bottom, x + y + 1.5, here || wet(x, y + 1)],
+          [!own(x - 1, y), top, left, x + y + 0.5, here || wet(x - 1, y)], [!own(x, y - 1), top, right, x + y + 0.5, here || wet(x, y - 1)],
         ];
-        for (const [open, p, q, depth] of edges) {
+        for (const [open, p, q, depth, water] of edges) {
           if (!open) continue;
           const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
           g.moveTo(p.x + (m.x - p.x) * 0.15, p.y + (m.y - p.y) * 0.15).lineTo(m.x - (m.x - p.x) * 0.15, m.y - (m.y - p.y) * 0.15);
-          if (n++ % 5 === 0) stones.push(p);
-          fence.push({ a: p, b: q, depth });
+          if (n++ % 5 === 0 && !water) stones.push(p);
+          // no wall nor palisade in the river: the water guards that side
+          if (!water) fence.push({ a: p, b: q, depth });
         }
       }
     g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
@@ -157,65 +161,50 @@ export class TerrainLayer {
   }
 
   /**
-   * The royal road, from edge to edge, two tiles wide: grassy ditches, stone kerbs, a paving of large sand-coloured slabs
-   * with a gutter down the middle (nothing like the village's narrow grey streets); a wide wooden bridge over the river.
+   * The royal road, from edge to edge, one tile wide, tile by tile: stone kerbs, a paving of large sand-coloured slabs
+   * with a gutter down the middle (nothing like the village's grey cobbled streets); a wooden bridge over the river.
    * Its poplars and royal marks stand in the object layer (they are sorted with the buildings and the people).
    */
   drawRoad(): void {
-    const m = this.state.map, line = m.road ?? [], g = this.road.clear();
-    if (line.length < 2) return;
-    const w = this.winter, runs = bridgeRuns(m);
-    const onBridge = (k: number) => runs.some(([a, b]) => k > a && k < b);
-    // the stretches on dry land: the bridges carry the road over the river
-    const stretches: [number, number][] = [];
-    for (let k = 0; k < line.length; k++) {
-      if (onBridge(k)) continue;
-      let j = k;
-      while (j + 1 < line.length && !onBridge(j + 1)) j++;
-      if (j > k) stretches.push([k, j]);
-      k = j;
-    }
-    const S = (k: number, off: number) => { const p = beside(line, k, off); return tileToScreen(p.x, p.y); };
-    /** a band along a stretch, between two distances across the centre line (tiles; negative: the other side) */
-    const band = (a: number, b: number, from: number, to: number, color: number, alpha = 1) => {
-      const pts: number[] = [];
-      for (let k = a; k <= b; k++) { const p = S(k, from); pts.push(p.x, p.y); }
-      for (let k = b; k >= a; k--) { const p = S(k, to); pts.push(p.x, p.y); }
-      g.poly(pts).fill({ color, alpha });
+    const m = this.state.map, road = m.road ?? [], g = this.road.clear();
+    if (road.length < 2) return;
+    const w = this.winter, line = roadLine(m), runs = bridgeRuns(m);
+    const pts = line.map((p) => tileToScreen(p.x, p.y));
+    // the paved way stops at the banks: the bridges carry it over the river
+    const dry = road.map((_, k) => !runs.some(([a, b]) => k > a && k < b));
+    const along = (width: number, color: number, alpha = 1) => {
+      for (let k = 0; k < pts.length; k++) {
+        if (!dry[k]) continue;
+        if (k === 0 || !dry[k - 1]) g.moveTo(pts[k].x, pts[k].y); else g.lineTo(pts[k].x, pts[k].y);
+      }
+      g.stroke({ width, color, alpha, cap: 'round', join: 'round' });
     };
-    const across = (k: number, from: number, to: number) => { const p = S(k, from), q = S(k, to); g.moveTo(p.x, p.y).lineTo(q.x, q.y); };
-    const lengthwise = (a: number, b: number, off: number) => { const p = S(a, off); g.moveTo(p.x, p.y); for (let k = a + 1; k <= b; k++) { const q = S(k, off); g.lineTo(q.x, q.y); } };
-    for (const [a, b] of stretches) {
-      // the ditches, a darker hollow down each
-      for (const s of [-1, 1]) band(a, b, s * 1.02, s * 1.45, w ? 0xc3ced6 : 0x6f9a45, w ? 0.55 : 0.5);
-      for (const s of [-1, 1]) lengthwise(a, b, s * 1.24);
-      g.stroke({ width: 2.2, color: w ? 0xa9b6bf : 0x4f7a34, alpha: 0.45, cap: 'round', join: 'round' });
-      // the kerbs and their stones
-      band(a, b, -1.04, 1.04, w ? 0xa7b1b8 : 0x8a8172);
-      for (let k = a; k <= b; k++) for (const s of [-1, 1]) across(k, s * 0.9, s * 1.04);
-      g.stroke({ width: 0.8, color: w ? 0x8d99a1 : 0x655d50, alpha: 0.8 });
-      // the paving: large slabs in two rows each side of the gutter, their joints staggered
-      band(a, b, -0.9, 0.9, w ? 0xeef1f3 : 0xdcc8a0);
-      for (const s of [-1, 1]) lengthwise(a, b, s * 0.48);
-      for (let k = a; k <= b; k++) for (const s of [-1, 1]) for (const row of [0, 1]) if ((k + (s > 0 ? 0 : 1) + row) % 2 === 0) across(k, s * (row ? 0.48 : 0.08), s * (row ? 0.9 : 0.48));
-      g.stroke({ width: 1, color: w ? 0xcfd7dc : 0xb39d74, alpha: 0.85 });
-      // a little light on one row of slabs in two, then the gutter
-      for (const s of [-1, 1]) band(a, b, s * 0.52, s * 0.86, 0xffffff, w ? 0 : 0.12);
-      band(a, b, -0.08, 0.08, w ? 0xc0c9cf : 0x9c8862);
+    along(22, w ? 0xa7b1b8 : 0x8a8172);
+    along(18, w ? 0xeef1f3 : 0xdcc8a0);
+    // the slabs: a joint across the way where one tile meets the next, and half joints staggered on each side
+    for (let k = 1; k < pts.length; k++) {
+      if (!dry[k] || !dry[k - 1]) continue;
+      const p = pts[k - 1], q = pts[k], len = Math.hypot(q.x - p.x, q.y - p.y), ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+      for (const [d, from, to] of [[0.5, -8, 8], [0.25, -8, 0], [0.75, 0, 8]]) {
+        const x = p.x + ux * len * d, y = p.y + uy * len * d;
+        g.moveTo(x - uy * from, y + ux * from).lineTo(x - uy * to, y + ux * to);
+      }
     }
+    g.stroke({ width: 1, color: w ? 0xcfd7dc : 0xb39d74, alpha: 0.85 });
+    along(2, w ? 0xc0c9cf : 0x9c8862);
     for (const [a, b] of runs) this.drawBridge(g, line[a], line[b]);
   }
 
   /**
-   * A wooden bridge two tiles wide lying on the ground plane from bank to bank (tile coordinates): ramps at its ends,
+   * A wooden bridge lying on the ground plane from bank to bank (tile coordinates): ramps at its ends,
    * stone piers in the water, a deck of planks with its edge, posts and a rail on each side.
    */
   private drawBridge(g: Graphics, a: Point, b: Point): void {
     const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, half = 1.05, nx = -uy * half, ny = ux * half;
+    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, half = 0.45, nx = -uy * half, ny = ux * half;
     const H = 6;
-    /** the deck's height: it rises from the banks over a tile */
-    const z = (s: number) => H * Math.max(0, Math.min(1, s / 1.1, (len - s) / 1.1));
+    /** the deck's height: it rises from the banks over half a tile */
+    const z = (s: number) => H * Math.max(0, Math.min(1, s / 0.6, (len - s) / 0.6));
     /** a point of the bridge: s along it (tiles), t across it (-1..1), at a height above the deck (px) */
     const at = (s: number, t: number, up = 0): [number, number] => {
       const p = tileToScreen(a.x + ux * s + nx * t, a.y + uy * s + ny * t);
@@ -227,9 +216,9 @@ export class TerrainLayer {
     const edge = (t: number, up = 0) => steps.flatMap((s) => at(s, t, up));
     const back = (t: number, up = 0) => [...steps].reverse().flatMap((s) => at(s, t, up));
     // the piers, in the water under the deck
-    const n = Math.max(2, Math.round((len - 3) / 2) + 1);
+    const n = Math.max(1, Math.round((len - 1) / 2));
     for (let k = 0; k < n; k++) {
-      const s = 1.6 + ((len - 3.2) * k) / Math.max(1, n - 1);
+      const s = (len * (k + 1)) / (n + 1);
       for (const t of [-0.6, 0.6]) {
         const p = tileToScreen(a.x + ux * s + nx * t, a.y + uy * s + ny * t);
         g.poly([p.x - 6, p.y + 2, p.x - 6, p.y - H, p.x + 6, p.y - H, p.x + 6, p.y + 2]).fill(C.stone).stroke({ width: 0.8, color: C.stoneDark });
@@ -275,6 +264,7 @@ export class TerrainLayer {
         for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
         g.stroke({ width: 10, color: C.path, alpha: this.winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
       }
+      this.footbridges(g, ways);
       return;
     }
     // each stretch of road once, however many ways share it
@@ -302,6 +292,42 @@ export class TerrainLayer {
           g.ellipse(x, y, 1.9, 1.1).fill(this.winter ? 0xd5dee6 : (k + (side > 0 ? 1 : 0)) % 3 ? C.stone : C.stoneLight);
         }
     }
+    this.footbridges(g, ways);
+  }
+
+  /**
+   * Where a way crosses the river off the royal road (whose bridge carries it over, drawn above the ways):
+   * a footbridge of planks over the water instead of a path.
+   */
+  private footbridges(g: Graphics, ways: Point[][]): void {
+    const m = this.state.map;
+    const overWater = (p: Point) => {
+      const x = Math.floor(p.x), y = Math.floor(p.y);
+      return x >= 0 && y >= 0 && x < m.size && y < m.size && isWet(m.terrain[idx(m, x, y)]) && !isRoad(m, x, y);
+    };
+    // each half step that lies over the water, once
+    const halves = new Map<string, [Point, Point]>();
+    for (const way of ways)
+      for (let k = 1; k < way.length; k++) {
+        const p = way[k - 1], q = way[k], mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+        for (const [end, a, b] of [[p, p, mid], [q, mid, q]] as const)
+          if (overWater(end)) halves.set([a, b].map((r) => `${Math.round(r.x * 4)},${Math.round(r.y * 4)}`).sort().join('|'), [tileToScreen(a.x, a.y), tileToScreen(b.x, b.y)]);
+      }
+    if (!halves.size) return;
+    const strokeAll = (width: number, color: number) => {
+      for (const [p, q] of halves.values()) g.moveTo(p.x, p.y).lineTo(q.x, q.y);
+      g.stroke({ width, color, cap: 'round', join: 'round' });
+    };
+    strokeAll(15, C.woodDark);
+    strokeAll(12, this.winter ? 0xd9d2c4 : C.wood);
+    // the planks, across
+    for (const [p, q] of halves.values()) {
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      if (len < 1) continue;
+      const ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+      for (let d = 1.5; d < len; d += 3.5) { const x = p.x + ux * d, y = p.y + uy * d; g.moveTo(x + uy * 6, y - ux * 6).lineTo(x - uy * 6, y + ux * 6); }
+    }
+    g.stroke({ width: 0.7, color: C.woodDark, alpha: 0.55 });
   }
 
   cull(view: ViewRect): void {
