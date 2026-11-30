@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../../src/content/events';
+import { CITY_LIFE } from '../../src/content/eventsCity';
 import { villagesOf } from '../../src/sim/domain';
-import { choiceAllowed, resolve, trigger } from '../../src/sim/events';
+import { choiceAllowed, eligible, resolve, trigger } from '../../src/sim/events';
 import { ensureKingdom } from '../../src/sim/kingdom';
 import { createRng } from '../../src/sim/rng';
 import { makeVillager, newGame } from '../../src/sim/state';
@@ -86,5 +87,29 @@ describe('the king’s war', () => {
     trigger(s, 'captain_settles');
     resolve(s, createRng(1), EVENTS, 'welcome');
     expect(s.villagers.find((v) => v.role === 'captain')?.name).toBe('Bertrand');
+  });
+});
+
+describe('the life of the town', () => {
+  it('an event about a village of the domain touches that village', () => {
+    const s = town();
+    s.res.food = 100;
+    const v = villagesOf(s)[1];
+    v.mood = 50;
+    trigger(s, 'village_harvest', null, null, v.id);
+    resolve(s, createRng(1), EVENTS, 'help');
+    expect(v.mood).toBe(62);
+    expect(s.res.food).toBe(60);
+  });
+  it('no village event without a calm village', () => {
+    const s = town();
+    for (const v of villagesOf(s)) v.revolt = true;
+    const def = EVENTS.find((e) => e.id === 'village_wedding')!;
+    expect(eligible(s, def)).toBe(false);
+    villagesOf(s)[0].revolt = false;
+    expect(eligible(s, def)).toBe(true);
+  });
+  it('some twenty events for the town', () => {
+    expect(CITY_LIFE.length).toBeGreaterThanOrEqual(20);
   });
 });

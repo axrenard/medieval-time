@@ -95,6 +95,9 @@ export type Effect =
   | { campaign: 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate' }
   /** the enemy at our walls: held, or bought off */
   | { siegeDefense: 'hold' | 'ransom' }
+  /** the event's village: its happiness, its people */
+  | { villageMood: number }
+  | { villagePop: number }
   /** how the revolt of the event's village ends (see domain.ts) */
   | { village: 'crush' | 'concede' | 'release' };
 
@@ -124,6 +127,8 @@ export interface EventDef {
   subject?: SubjectKind;
   /** the neighbouring village the event is about (drawn when it fires) */
   neighbor?: 'random' | 'hostile' | 'friendly' | 'ally' | 'overlord';
+  /** about a village of the domain (one not in revolt, drawn at random) */
+  village?: true;
   /** choices built from the state (succession) instead of `choices` */
   dynamic?: 'succession';
   choices: ChoiceDef[];

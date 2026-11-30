@@ -16,7 +16,9 @@ import { innOpen, ROAD } from './road';
 import { MARKET, MARKET_GOODS } from './market';
 import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
 import { gainLand, loseLand } from './territory';
-import { settleRevolt, villageStrength } from './domain';
+import { settleRevolt, villageStrength, villagesOf } from './domain';
+
+const calmVillages = (s: GameState) => villagesOf(s).filter((v) => !v.revolt);
 import { ARMY, soldiers, warAsked } from './army';
 import { campaignStep, siegeDefense } from './war';
 import { makeVillager } from './state';
@@ -91,6 +93,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
   if (last !== undefined && (def.once || day(s) - last < (def.cooldown ?? DEFAULT_COOLDOWN) / (def.welcoming ? welcomeBoost(s) : 1))) return false;
   if (def.subject && !subjects(s, def.subject).length) return false;
   if (def.neighbor && !neighborsFor(s, def.neighbor).length) return false;
+  if (def.village && !calmVillages(s).length) return false;
   // a hamlet only hears from its lord (an overlord, after a lost war, still makes demands)
   if (def.neighbor && def.neighbor !== 'overlord' && s.rank === 'hamlet') return false;
   return def.when.every((c) => holds(s, c));
@@ -152,7 +155,7 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
   const def = pool.find((x) => (r -= weight(x)) < 0) ?? pool[pool.length - 1];
   const subject = def.subject ? rng.pick(subjects(s, def.subject)).id : null;
   const neighbor = def.neighbor ? rng.pick(neighborsFor(s, def.neighbor)).id : null;
-  open(s, def.id, subject, neighbor);
+  open(s, def.id, subject, neighbor, def.village ? rng.pick(calmVillages(s)).id : undefined);
   s.events.lastRandomDay = d;
 }
 
@@ -291,6 +294,11 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       }
     }
     else if ('campaign' in e) { const won = campaignStep(s, rng, e.campaign); if (won !== null) outcome = won ? 'then' : 'else'; }
+    else if ('villageMood' in e || 'villagePop' in e) {
+      const v = s.kingdom?.villages.find((x) => x.id === ev.village);
+      if (v && 'villageMood' in e) v.mood = Math.max(0, Math.min(100, v.mood + e.villageMood));
+      if (v && 'villagePop' in e) v.pop = Math.max(3, Math.min(30, v.pop + e.villagePop));
+    }
     else if ('siegeDefense' in e) outcome = siegeDefense(s, rng, e.siegeDefense) ? 'then' : 'else';
     else if ('warFee' in e) s.res.gold = Math.max(0, s.res.gold - ARMY.war.fee * warAsked(s));
     else if ('teachChildren' in e) {
