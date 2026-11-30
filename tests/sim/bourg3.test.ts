@@ -126,3 +126,21 @@ describe('the king’s tax in a bourg', () => {
     expect(v.events.pending?.id).toBe('lord_tax');
   });
 });
+
+describe('the village feast in a bourg', () => {
+  it('can be held when every neighbour is joined to the bourg (no neighbour left to invite)', async () => {
+    const { organise } = await import('../../src/sim/festivals');
+    const s = bourg(); s.res.food = 100;
+    const r = organise(s, fixedRng([0.5]), 'feast', 'modest');
+    expect(r.ok).toBe(true);
+    expect(s.res.food).toBe(80);
+  });
+});
+describe('the grand feast in a bourg', () => {
+  it('brings in the people of a village joined to the bourg', async () => {
+    const { organise } = await import('../../src/sim/festivals');
+    const s = bourg(); s.res.food = 100;
+    expect(organise(s, fixedRng([0.5]), 'feast', 'grand').ok).toBe(true);
+    expect(s.neighbors.map((n) => n.id)).toContain(s.events.pending?.neighbor);
+  });
+});

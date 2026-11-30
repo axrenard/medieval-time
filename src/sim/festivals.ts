@@ -25,7 +25,9 @@ export function organise(s: GameState, rng: Rng, id: string, choiceId: string): 
   if (festivalWait(s, def) > 0) return { ok: false, reason: 'cooldown' };
   const choice = def.choices.find((c) => c.id === choiceId);
   if (!choice || !choiceAllowed(s, def, choice)) return { ok: false, reason: 'cost' };
-  const neighbor = def.neighbor ? rng.pick(neighborsFor(s, def.neighbor)).id : null;
+  // in a bourg every neighbour is joined to it: the guests come from one of the villages it absorbed
+  const pool = def.neighbor ? (neighborsFor(s, def.neighbor).length ? neighborsFor(s, def.neighbor) : s.neighbors) : [];
+  const neighbor = pool.length ? rng.pick(pool).id : null;
   s.events.pending = { id, subject: null, choice: null, outcome: null, neighbor };
   resolve(s, rng, EVENTS, choiceId);
   return { ok: true };
