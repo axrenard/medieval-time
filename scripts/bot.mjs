@@ -14,12 +14,15 @@ const { storageCapacity, dailyBalance, forestFactor } = await L('/src/sim/econom
 const { canPlace } = await L('/src/sim/build.ts');
 const { EVENTS } = await L('/src/content/events.ts');
 const { choicesOf, choiceAllowed, resolve, dismiss } = await L('/src/sim/events.ts');
-const { intendant, stewardWait } = await L('/src/sim/diplomacy.ts');
-const { clearCommons } = await L('/src/sim/territory.ts');
+const { intendant, stewardWait, trade, gift, ally, proposeUnion, conquer, ourStrength, ABSORB } = await L('/src/sim/diplomacy.ts');
+const { clearCommons, buildPalisade, buildWall } = await L('/src/sim/territory.ts');
+const { marketTrade } = await L('/src/sim/market.ts');
+const { cityGoal } = await L('/src/sim/bourg.ts');
 const { createRng } = await L('/src/sim/rng.ts');
 
 const YEARS = Number(process.argv[2] ?? 5);
-const PREFER = { lord_letter: 'pay', lord_tax: 'gold', lord_envoy: 'welcome', miller_settles: 'welcome', smith_settles: 'welcome', families_come: 'welcome', winter_cloaks: 'give', chapel_bell: 'cast' };
+const PREFER = { lord_letter: 'pay', lord_tax: 'gold', lord_envoy: 'welcome', miller_settles: 'welcome', smith_settles: 'welcome', families_come: 'welcome', winter_cloaks: 'give', chapel_bell: 'cast',
+  charter: 'buy', burghers_riot: 'yield', militia_call: 'arm', night_watch: 'set', fair: 'cloth', church_consecration: 'feast', merchant_repay: 'repay', bourg_levy: 'gold', brigands: 'hunt' };
 
 function play(seed) {
   const s = newGame(seed); const rng = createRng(seed * 7);
@@ -47,7 +50,7 @@ function play(seed) {
   const deathsBefore = () => s.chronicle.length;
   for (let day = 0; day < YEARS * 32; day++) {
     // ---- build order
-    const pop = s.villagers.length, beds = housingCapacity(s), v = s.rank === 'village';
+    const pop = s.villagers.length, beds = housingCapacity(s), v = s.rank !== 'hamlet', b = s.rank === 'bourg' || s.rank === 'city';
     if (beds - pop < 3) tryBuild('hut');
     if (!count('field')) tryBuild('field');
     if (!count('woodcutter')) tryBuild('woodcutter');
@@ -60,6 +63,8 @@ function play(seed) {
     if (count('well') && !count('chapel')) tryBuild('chapel');
     if (count('chapel') && s.res.stone > 40 && storageCapacity(s) < 400 && count('storehouse') < 2) tryBuild('storehouse');
     if (pop > 18 && count('field') < 3) tryBuild('field');
+    // enough granaries for a winter: about 12 food a head
+    if (count('chapel') && storageCapacity(s) < pop * 12 && s.res.stone > 15) tryBuild('storehouse');
     if (count('storehouse') && count('woodcutter') < 2) tryBuild('woodcutter');
     if (pop > 24 && count('woodcutter') < 3) tryBuild('woodcutter');
     if (v) {
@@ -67,10 +72,34 @@ function play(seed) {
       if (pop > 38 && count('brewery') < 2 && count('forge')) tryBuild('brewery');
       if (pop > 38 && count('pasture') < 2 && count('forge')) tryBuild('pasture');
       if (pop > 38 && count('weaver') < 2 && count('pasture') >= 2) tryBuild('weaver');
-      if (pop > 30 && count('field') < 4) tryBuild('field');
+      if (pop > 30 && count('field') < Math.ceil(pop / 11)) tryBuild('field');
       const hut = s.buildings.find((b) => b.type === 'hut' && b.built);
       if (hut && s.res.cloth >= 3 && s.res.beer >= 3 && s.res.wood > 80) upgradeHut(s, hut.id);
-      if (s.res.wood > 150 && s.res.tools > 8) clearCommons(s);
+      if (s.res.wood > 150 && s.res.tools > 8 && (stats.cleared ?? 0) < 2 && clearCommons(s).ok) stats.cleared = (stats.cleared ?? 0) + 1;
+      // ---- sell the surplus to the neighbours (one lot every other day)
+      const buyer = s.neighbors.find((n) => !n.absorbed);
+      if (buyer) for (const r of ['cloth', 'beer', 'tools', 'stone']) if (s.res[r] > (r === 'tools' ? 30 : 60) && trade(s, buyer.id, r, 'sell').ok) break;
+      // ---- towards the bourg: befriend and join the neighbours, or take the warlike ones
+      for (const n of s.neighbors.filter((x) => !x.absorbed)) {
+        if (n.allied && n.relation >= ABSORB.unionRelation) proposeUnion(s, n.id);
+        else if (!n.allied && n.relation >= 40) ally(s, n.id);
+        else if (n.temper === 'warlike' && ourStrength(s) > n.strength * ABSORB.conquestFactor * 1.15) conquer(s, n.id, rng);
+        else if (s.res.gold > 40) gift(s, n.id);
+      }
+      if (!s.flags.palisade && s.res.wood > 160) buildPalisade(s);
+    }
+    if (b) {
+      for (const t of ['bakery', 'stonecutter', 'guild']) if (!count(t)) { tryBuild(t); break; }
+      if (count('stonecutter', true) && s.res.ashlar >= 70 && !count('church')) tryBuild('church');
+      if (count('church') && count('guild') < 3 && s.res.gold > 80) tryBuild('guild');
+      if (pop > 40 && count('bakery') < 2) tryBuild('bakery');
+      if (count('church', true) && !s.flags.wall) buildWall(s);
+      s.taxRate = averageHappiness(s) > 70 ? 'normal' : 'low';
+      // the market: sell what piles up
+      for (const r of ['cloth', 'beer', 'wood', 'stone', 'food']) if (s.res[r] > storageCapacity(s) * 0.8) marketTrade(s, r, 'sell');
+      if (s.res.tools < 5 && s.res.gold > 120) marketTrade(s, 'tools', 'buy');
+      // gold buys food before a famine
+      if (s.res.food < pop * 4 && s.res.gold > 100) for (let i = 0; i < 3; i++) marketTrade(s, 'food', 'buy');
     }
     // ---- steward: sell surplus wood when short of écus (hamlet)
     if (!stewardWait(s) && s.res.gold < 25 && s.res.wood > 120) intendant(s, 'wood', 'sell');
@@ -87,12 +116,13 @@ function play(seed) {
     want.artisan = Math.min(jobCapacity(s, 'artisan'), s.res.tools < 10 ? 4 : 1);
     if (v) {
       want.shepherd = jobCapacity(s, 'shepherd'); want.weaver = jobCapacity(s, 'weaver');
-      want.brewer = jobCapacity(s, 'brewer'); want.miller = jobCapacity(s, 'miller');
+      want.brewer = winter && s.res.food < 400 ? 0 : jobCapacity(s, 'brewer'); want.miller = jobCapacity(s, 'miller');
       want.miner = Math.min(jobCapacity(s, 'miner'), 1); want.smith = Math.min(jobCapacity(s, 'smith'), s.res.iron > 3 ? 1 : 0);
     }
+    if (b) { want.baker = s.res.bread > 120 ? 0 : jobCapacity(s, 'baker'); want.mason = Math.min(jobCapacity(s, 'mason'), s.res.stone > 30 ? 2 : 0); want.quarrier = jobCapacity(s, 'quarrier'); }
     // keep two free hands while something is being built (they are the builders)
     let left = adults - (sites() ? 2 : 0);
-    for (const j of ['farmer', 'woodcutter', 'hunter', 'quarrier', 'artisan', 'miller', 'shepherd', 'weaver', 'brewer', 'miner', 'smith']) { const n = Math.max(0, Math.min(want[j] ?? 0, left)); setJobTarget(s, j, n); left -= n; }
+    for (const j of ['farmer', 'woodcutter', 'hunter', 'quarrier', 'miller', 'baker', 'mason', 'artisan', 'shepherd', 'weaver', 'brewer', 'miner', 'smith']) { const n = Math.max(0, Math.min(want[j] ?? 0, left)); setJobTarget(s, j, n); left -= n; }
     // ---- a day of play
     for (let k = 0; k < TICKS_PER_DAY; k++) {
       step(s);
@@ -109,20 +139,23 @@ function play(seed) {
     }
     if (s.today.hungry) stats.hungryDays++;
     if (s.ended) { stats.log.push('FIN (plus personne)'); break; }
-    if (s.rank === 'village' && stats.village === null) stats.village = dayOf(s.tick);
+    if (s.rank !== 'hamlet' && stats.village === null) stats.village = dayOf(s.tick);
+    if (b && stats.bourg === undefined) stats.bourg = dayOf(s.tick);
+    if (s.rank === 'city' && stats.city === undefined) stats.city = dayOf(s.tick);
     const d = dayOf(s.tick);
     if (d % 8 === 0) {
-      const b = dailyBalance(s);
-      stats.log.push(`${['Pri', 'Été', 'Aut', 'Hiv'][seasonOf(d)]}${Math.floor(d / 32) + 1} p${s.villagers.length}/${housingCapacity(s)} h${Math.round(averageHappiness(s))} f${Math.round(s.res.food)}(${(b.made.food - b.used.food).toFixed(0)}) w${Math.round(s.res.wood)} st${Math.round(s.res.stone)} t${Math.round(s.res.tools)} g${Math.round(s.res.gold)}${v ? ` c${s.res.cloth.toFixed(0)} b${s.res.beer.toFixed(0)} i${s.res.iron.toFixed(0)}` : ''} ${s.rank === 'village' ? 'V' : 'H'} F${count('field', true)} WC${count('woodcutter', true)} sites${sites()} farmers${s.villagers.filter((x) => x.job === 'farmer').length}/${adults}`);
+      const bal = dailyBalance(s);
+      stats.log.push(`${['Pri', 'Été', 'Aut', 'Hiv'][seasonOf(d)]}${Math.floor(d / 32) + 1} p${s.villagers.length}/${housingCapacity(s)} h${Math.round(averageHappiness(s))} f${Math.round(s.res.food)}(${(bal.made.food - bal.used.food).toFixed(0)}) w${Math.round(s.res.wood)} st${Math.round(s.res.stone)} t${Math.round(s.res.tools)} g${Math.round(s.res.gold)}${v ? ` c${s.res.cloth.toFixed(0)} b${s.res.beer.toFixed(0)} i${s.res.iron.toFixed(0)}` : ''} ${s.rank[0].toUpperCase()}${b ? ` br${s.res.bread.toFixed(0)} as${s.res.ashlar.toFixed(0)} goal[${cityGoal(s).filter((g) => g.done).map((g) => g.id)}] abs${s.neighbors.filter((n) => n.absorbed).length}` : v ? ` abs${s.neighbors.filter((n) => n.absorbed).length} rel[${s.neighbors.map((n) => `${n.temper[0]}${Math.round(n.relation)}${n.allied ? "A" : ""}${n.absorbed ? "X" : ""}s${n.strength}`)}] us${Math.round(ourStrength(s))}` : ''} F${count('field', true)} WC${count('woodcutter', true)} sites${sites()} farmers${s.villagers.filter((x) => x.job === 'farmer').length}/${adults}`);
     }
   }
   const deaths = s.chronicle.filter((e) => /death|winter\.deaths/.test(e.key)).length;
-  return { seed, village: stats.village, hungryDays: stats.hungryDays, deathsEntries: deaths, pop: s.villagers.length, houses: count('house'), buildings: s.buildings.length, log: stats.log };
+  if (process.env.CHRON) for (const e of s.chronicle.filter((e) => e.day >= Number(process.env.CHRON))) console.log("  ", e.day, e.key, JSON.stringify(e.params ?? {}));
+  return { seed, bourg: stats.bourg, city: stats.city, village: stats.village, hungryDays: stats.hungryDays, deathsEntries: deaths, pop: s.villagers.length, houses: count('house'), buildings: s.buildings.length, log: stats.log };
 }
 
 for (const seed of (process.argv[3] ?? '1,2,3').split(',').map(Number)) {
   const r = play(seed);
-  console.log(`\n== seed ${r.seed}: village au jour ${r.village}, jours de faim ${r.hungryDays}, pop finale ${r.pop}, maisons ${r.houses}`);
+  console.log(`\n== seed ${r.seed}: village au jour ${r.village}, bourg ${r.bourg}, ville ${r.city}, jours de faim ${r.hungryDays}, pop finale ${r.pop}, maisons ${r.houses}`);
   console.log(r.log.join('\n'));
 }
 await sv.close();

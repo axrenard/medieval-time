@@ -16,7 +16,7 @@ const bourg = (): GameState => {
   const s = newGame(1);
   s.rank = 'bourg';
   for (const n of s.neighbors) n.absorbed = 'union';
-  s.res.gold = 300; s.res.ashlar = 300; s.res.tools = 50; s.res.wood = 500;
+  s.res.gold = 1000; s.res.ashlar = 300; s.res.tools = 50; s.res.wood = 500;
   return s;
 };
 const ev: PendingEvent = { id: 'x', subject: null, choice: null, outcome: null, neighbor: null };
@@ -39,7 +39,7 @@ describe('the bourg’s threats', () => {
   it('brigands are fought like a battle', () => {
     const s = bourg();
     applyEffects(s, fixedRng([0.5]), [{ battle: 'brigands', then: [{ res: 'gold', add: 30 }], otherwise: [{ res: 'gold', add: -30 }] }], ev);
-    expect(s.res.gold).toBe(ourStrength(s) > 14 ? 330 : 270);
+    expect(s.res.gold).toBe(ourStrength(s) > 14 ? 1030 : 970);
   });
   it('a rival market drags our prices down', () => {
     const s = bourg();

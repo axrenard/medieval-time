@@ -11,10 +11,10 @@ export const TAX_RATES = Object.keys(BOURG_TAX) as TaxRate[];
 export const taxRateOf = (s: GameState): TaxRate => s.taxRate ?? 'low';
 
 /** The burghers want their liberties a while after the bourg is born: the charter, bought from the lord or granted. */
-export const CHARTER = { afterDays: 16, price: 120 };
+export const CHARTER = { afterDays: 16, price: 200 };
 
 /** What a bourg needs to become a town (the town itself comes in a later version). */
-export const CITY = { pop: 100, guilds: 3 };
+export const CITY = { pop: 80, guilds: 3 };
 export type GoalStep = { id: 'pop' | 'wall' | 'church' | 'guilds' | 'council'; done: boolean; n?: number; of?: number };
 export function cityGoal(s: GameState): GoalStep[] {
   const built = (type: string) => s.buildings.filter((b) => b.type === type && b.built).length;

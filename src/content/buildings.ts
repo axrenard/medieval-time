@@ -48,8 +48,8 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   house: { size: [2, 2], cost: { wood: 40, stone: 15, tools: 2 }, workDays: 0, housing: 6, placement: 'any' },
   bakery: { size: [2, 2], cost: { wood: 30, stone: 15, tools: 2 }, workDays: 4, job: 'baker', slots: 2, placement: 'any', bourg: true },
   stonecutter: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 3 }, workDays: 4, job: 'mason', slots: 2, placement: 'any', bourg: true },
-  guild: { size: [2, 2], cost: { wood: 40, ashlar: 10, gold: 40 }, workDays: 8, placement: 'any', bourg: true },
-  church: { size: [3, 3], cost: { wood: 40, ashlar: 60, tools: 6, gold: 60 }, workDays: 16, placement: 'any', unique: true, bourg: true },
+  guild: { size: [2, 2], cost: { wood: 40, ashlar: 10, gold: 80 }, workDays: 8, placement: 'any', bourg: true },
+  church: { size: [3, 3], cost: { wood: 40, ashlar: 60, tools: 6, gold: 150 }, workDays: 16, placement: 'any', unique: true, bourg: true },
   // raised all around the land (like the palisade), never placed
   wall: { size: [2, 2], cost: {}, workDays: 0, placement: 'any', unique: true, bourg: true },
 };

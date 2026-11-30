@@ -9,7 +9,7 @@ export const BOURG_LIFE: EventDef[] = [
     id: 'charter', when: [], weight: 0, forced: true,
     choices: [
       { id: 'grant', effects: [{ flag: 'council', set: true }, { relation: 'lord', add: -25 }, { mood: 8 }], chronicle: true },
-      { id: 'buy', requires: [{ res: 'gold', gte: 120 }], effects: [{ res: 'gold', add: -120 }, { flag: 'council', set: true }, { relation: 'lord', add: 5 }, { mood: 5 }], chronicle: true },
+      { id: 'buy', requires: [{ res: 'gold', gte: 200 }], effects: [{ res: 'gold', add: -200 }, { flag: 'council', set: true }, { relation: 'lord', add: 5 }, { mood: 5 }], chronicle: true },
       { id: 'refuse', effects: [{ mood: -12 }, { relation: 'lord', add: 10 }, { later: 'burghers_riot', days: 8 }], chronicle: true },
     ],
   },

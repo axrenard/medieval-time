@@ -15,7 +15,7 @@ import { fixedRng } from '../helpers';
 const bourg = () => {
   const s = newGame(1);
   s.rank = 'bourg';
-  s.res = { wood: 300, stone: 300, food: 300, gold: 300, tools: 50, wool: 0, cloth: 50, beer: 50, iron: 0, bread: 50, ashlar: 300 };
+  s.res = { wood: 300, stone: 300, food: 300, gold: 1000, tools: 50, wool: 0, cloth: 50, beer: 50, iron: 0, bread: 50, ashlar: 300 };
   return s;
 };
 const put = (s: GameState, type: BuildingType): Building => {

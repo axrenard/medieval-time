@@ -15,7 +15,7 @@ export const frBourg: Record<string, string> = {
   'event.charter.title': 'La charte de franchise',
   'event.charter.text': 'Les bourgeois de {hamlet} se présentent en corps, chaperon à la main : ils veulent une charte qui fixe leurs libertés, l’impôt et un conseil élu. Le seigneur {lord}, lui, n’aime pas qu’on lui prenne la main.',
   'event.charter.choice.grant': 'Accorder la charte (le seigneur sera fâché)',
-  'event.charter.choice.buy': 'Acheter la charte au seigneur (120 écus)',
+  'event.charter.choice.buy': 'Acheter la charte au seigneur (200 écus)',
   'event.charter.choice.refuse': 'Refuser : le bourg obéit à son seigneur',
   'event.charter.result.grant': 'On scelle la charte sur la place. Le seigneur apprend la nouvelle avec un mauvais sourire.',
   'event.charter.result.buy': 'Le seigneur empoche les écus et appose son sceau : tout le monde est content, surtout lui.',
