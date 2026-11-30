@@ -1,0 +1,14 @@
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+const [out, query = ''] = process.argv.slice(2);
+const server = await createServer({ root: process.cwd(), server: { port: 4181, strictPort: true }, logLevel: 'silent' });
+await server.listen();
+const browser = await chromium.launch({ channel: 'msedge' });
+const page = await (await browser.newContext({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 })).newPage();
+const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto('http://localhost:4181/gallery.html' + query);
+await page.waitForFunction(() => window.galleryReady, null, { timeout: 60000 });
+await page.waitForTimeout(500);
+await page.screenshot({ path: out, fullPage: true });
+console.log(errors);
+await browser.close(); await server.close();

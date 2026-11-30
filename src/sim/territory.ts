@@ -1,6 +1,8 @@
 import { occupancy, rectOf } from './grid';
 import { idx, inBounds, neighborOwner, OWNER_COMMON, OWNER_HAMLET } from './map';
 import { dayOf } from './calendar';
+import { trigger } from './events';
+import { createRng } from './rng';
 import { addRelation } from './strength';
 import { atLeast, type GameState } from './types';
 
@@ -93,6 +95,9 @@ export function clearCommons(s: GameState): LandResult {
   return { ok: true };
 }
 
+/** Land bought may not be empty: one time in two, the families who lived there ask to join the village. */
+export const SETTLERS = { chance: 0.5 };
+
 /** Buy land from the lord, unless he scorns the village. */
 export function buyLand(s: GameState): LandResult {
   const b = LAND.buy;
@@ -103,6 +108,7 @@ export function buyLand(s: GameState): LandResult {
   if (!gainLand(s, b.tiles, 'common')) return { ok: false, reason: 'noLand' };
   s.res.gold -= b.gold;
   s.landWait = { ...s.landWait, buy: dayOf(s.tick) + b.days };
+  if (createRng(s.tick * 31 + s.seed).chance(SETTLERS.chance)) trigger(s, 'land_settlers');
   return { ok: true };
 }
 

@@ -80,3 +80,27 @@ describe('what the story leaves behind', () => {
     expect(e.when).toContainEqual({ flag: 'relic', is: true });
   });
 });
+
+describe('people on the land bought', () => {
+  it('buying land from the king: one time in two, the families who lived there ask to join', { timeout: 30000 }, async () => {
+    const { buyLand, LAND, SETTLERS } = await import('../../src/sim/territory');
+    expect(SETTLERS.chance).toBe(0.5);
+    let asked = 0;
+    for (let k = 0; k < 20; k++) {
+      const s = village(); s.res.gold = 500; s.lord.relation = 50; s.tick = (100 + k * 7) * TICKS_PER_DAY;
+      expect(buyLand(s).ok).toBe(true);
+      if (s.events.pending?.id === 'land_settlers' || s.events.scheduled.some((e) => e.id === 'land_settlers')) asked++;
+      expect(s.res.gold).toBe(500 - LAND.buy.gold);
+    }
+    expect(asked).toBeGreaterThan(3);
+    expect(asked).toBeLessThan(17);
+  });
+  it('the families can be welcomed, made tenants, or sent away; the king’s offer of land brings them too', () => {
+    const e = EVENTS.find((x) => x.id === 'land_settlers')!;
+    expect(e.forced).toBe(true);
+    expect(e.choices.map((c) => c.id)).toEqual(['welcome', 'tenants', 'away']);
+    expect(e.choices[0].effects).toContainEqual({ arrive: 3 });
+    const offer = EVENTS.find((x) => x.id === 'land_offer')!.choices.find((c) => c.id === 'buy')!;
+    expect(JSON.stringify(offer.effects)).toContain('land_settlers');
+  });
+});

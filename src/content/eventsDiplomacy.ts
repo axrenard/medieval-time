@@ -50,9 +50,18 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
     ],
   },
   {
+    // families were living on the land just bought
+    id: 'land_settlers', when: [], weight: 0, forced: true,
+    choices: [
+      { id: 'welcome', requires: [{ res: 'food', gte: 15 }], effects: [{ res: 'food', add: -15 }, { arrive: 3 }, { mood: 2 }], chronicle: true },
+      { id: 'tenants', effects: [{ res: 'gold', add: 15 }, { mood: -1 }] },
+      { id: 'away', effects: [{ mood: -4 }, { relation: 'lord', add: 3 }] },
+    ],
+  },
+  {
     id: 'land_offer', when: [{ rank: 'village' }, { minDay: 32 }, { lordRelation: { gte: -15 } }], weight: 2, cooldown: 128,
     choices: [
-      { id: 'buy', requires: [{ res: 'gold', gte: 30 }], effects: [{ res: 'gold', add: -30 }, { land: 40 }] },
+      { id: 'buy', requires: [{ res: 'gold', gte: 30 }], effects: [{ res: 'gold', add: -30 }, { land: 40 }, { chance: 0.5, then: [{ later: 'land_settlers', days: 1 }] }] },
       { id: 'decline', effects: [] },
     ],
   },
