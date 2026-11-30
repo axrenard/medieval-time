@@ -4,7 +4,7 @@ import { TRAITS } from '../content/traits';
 import { canPlace, findSpot } from './build';
 import { JOBS } from './jobs';
 import { placeMark } from './marks';
-import { VILLAGE_NOTABLES } from '../content/names';
+import { LORD_NAMES, VILLAGE_NOTABLES } from '../content/names';
 import { createRng } from './rng';
 import { foundDiplomacy, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
@@ -68,6 +68,8 @@ function migrate(s: GameState): GameState {
     const n = VILLAGE_NOTABLES.merchant;
     s.villagers.push(makeVillager(s, createRng(s.seed + 1), { ageYears: n.age, sex: n.sex, name: n.name, role: 'merchant' }));
   }
+  // the lord of the old saves is now the king (decision of 30/11)
+  if (s.lord && /^(Sire|Dame) /.test(s.lord.name)) s.lord.name = LORD_NAMES[s.seed % LORD_NAMES.length];
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));
   if (s.version === 2) {

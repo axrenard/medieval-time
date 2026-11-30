@@ -68,11 +68,11 @@ export const frVillage: Record<string, string> = {
   'event.sheep_sickness.result.pray.else': 'La maladie gagne tout le troupeau. La laine de l’année est perdue.',
 
   'event.rich_vein.title': 'Un filon',
-  'event.rich_vein.text': 'Les mineurs remontent en criant : une veine de fer épaisse comme un bras. Le seigneur aimerait sans doute en entendre parler.',
+  'event.rich_vein.text': 'Les mineurs remontent en criant : une veine de fer épaisse comme un bras. Le roi aimerait sans doute en entendre parler.',
   'event.rich_vein.choice.dig': 'La creuser pour le village',
-  'event.rich_vein.choice.sell': 'Vendre le droit au seigneur',
+  'event.rich_vein.choice.sell': 'Vendre le droit au roi',
   'event.rich_vein.result.dig': 'Le fer s’entasse près de la mine.',
-  'event.rich_vein.result.sell': 'Le seigneur paie bien, et s’en souviendra.',
+  'event.rich_vein.result.sell': 'Le roi paie bien, et s’en souviendra.',
 
   'event.winter_cloaks.title': 'Des manteaux pour l’hiver',
   'event.winter_cloaks.text': 'Le froid mord. Le drap de l’année pourrait faire des manteaux pour les plus pauvres et les malades.',
@@ -90,10 +90,10 @@ export const frVillage: Record<string, string> = {
   'chronicle.chapel_bell.cast': 'La chapelle de {hamlet} reçoit sa cloche.',
 
   'event.aldric_clearing.title': 'Les terres d’Aldric',
-  'event.aldric_clearing.text': '{ambitious} veut défricher un bout de forêt commune pour lui et ses amis. Le seigneur n’aime pas qu’on se serve sans demander.',
+  'event.aldric_clearing.text': '{ambitious} veut défricher un bout de forêt commune pour lui et ses amis. Le roi n’aime pas qu’on se serve sans demander.',
   'event.aldric_clearing.choice.allow': 'Le laisser faire',
   'event.aldric_clearing.choice.forbid': 'L’interdire',
-  'event.aldric_clearing.result.allow': 'La frontière avance. Le seigneur fronce le sourcil.',
+  'event.aldric_clearing.result.allow': 'La frontière avance. Le roi fronce le sourcil.',
   'event.aldric_clearing.result.forbid': '{ambitious} rumine dans son coin.',
 
   'event.elder_loom.title': 'Le métier de l’Ancienne',

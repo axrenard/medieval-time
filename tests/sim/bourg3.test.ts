@@ -93,3 +93,21 @@ describe('towards the town', () => {
     expect(b.rank).toBe('bourg');
   });
 });
+
+describe('the king', () => {
+  it('rules from the start, and the lord of an old save becomes a king', async () => {
+    const { LORD_NAMES } = await import('../../src/content/names');
+    const { deserialize, serialize } = await import('../../src/sim/save');
+    expect(LORD_NAMES.every((n) => !/^(Sire|Dame) /.test(n))).toBe(true);
+    const s = newGame(5);
+    expect(LORD_NAMES).toContain(s.lord.name);
+    s.lord.name = 'Sire Bérenger de Montfaucon';
+    expect(LORD_NAMES).toContain(deserialize(serialize(s)).lord.name);
+  });
+  it('the chief of a bourg is named its lord in the chronicle', () => {
+    const s = bourg(); s.rank = 'village';
+    checkRank(s);
+    expect(s.rank).toBe('bourg');
+    expect(s.chronicle.at(-1)?.params?.chief).toBeTruthy();
+  });
+});

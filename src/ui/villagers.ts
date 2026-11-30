@@ -7,13 +7,15 @@ import { occupancy } from '../sim/grid';
 import { ADULT_AGE, assignWorkers } from '../sim/jobs';
 import { chief, isFamily } from '../sim/people';
 import { rebuild } from '../sim/ruins';
-import type { GameState, Villager } from '../sim/types';
+import { atLeast, type GameState, type Villager } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { moodWord } from './hud';
 
+/** A role's name: the chief of a bourg is its lord. */
+const roleName = (v: Villager, s: GameState) => t(v.role === 'chief' && atLeast(s.rank, 'bourg') ? 'role.chief.lord' : `role.${v.role}`);
 const jobLabel = (v: Villager, s: GameState) =>
-  v.role === 'chief' || v.role === 'priest' ? t(`role.${v.role}`)
+  v.role === 'chief' || v.role === 'priest' ? roleName(v, s)
     : ageYears(v.birthDay, dayOf(s.tick)) < ADULT_AGE ? t('ui.villager.child') : t(`job.one.${v.job ?? 'idle'}`);
 
 function dl(rows: [string, string][]) {
@@ -53,7 +55,7 @@ export function mountVillagers(ctx: UiContext) {
       if (!v) return { sig: 'gone', title: t('ui.villagers'), body: () => h('p', {}, t('ui.none')) };
       const home = s.buildings.find((b) => b.id === v.home);
       const rows: [string, string][] = [
-        ...(v.role ? [[t('ui.villager.role'), t(`role.${v.role}`)] as [string, string]] : []),
+        ...(v.role ? [[t('ui.villager.role'), roleName(v, ctx.getState())] as [string, string]] : []),
         [t('ui.villager.age'), t('ui.villager.years', { n: ageYears(v.birthDay, dayOf(s.tick)) })],
         ...(v.traits.length ? [[t('ui.villager.traits'), v.traits.map((tr) => t(`trait.${tr}`)).join(', ')] as [string, string]] : []),
         [t('ui.villager.job'), jobLabel(v, s)],
@@ -131,7 +133,7 @@ export function mountVillagers(ctx: UiContext) {
     const sig = `${familyOnly}|${head?.id}|` + sorted.map((v) => `${v.id}:${v.job}:${v.role}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
     const body = () => {
       const rows = sorted.map((v) => h('li', {}, h('button', { class: 'item', onclick: () => show(`villager:${v.id}`, villagerCard(v.id)) },
-        h('span', { class: 'name' }, v.role && v.role !== 'chief' ? `${v.name}, ${t(`role.${v.role}`)}` : v.name),
+        h('span', { class: 'name' }, v.role && v.role !== 'chief' ? `${v.name}, ${roleName(v, ctx.getState())}` : v.name),
         h('span', { class: 'cost' }, t('ui.villager.years', { n: ageYears(v.birthDay, day) })),
         h('span', { class: 'sub' }, `${jobLabel(v, s)} · ${moodWord(v.happiness)}${v.sick ? ' · ' + t('ui.villager.sick') : ''}`))));
       const top = h('div', { class: 'actions' },

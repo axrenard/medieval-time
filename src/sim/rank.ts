@@ -1,5 +1,6 @@
 import { dayOf } from './calendar';
 import { trigger } from './events';
+import { chief } from './people';
 import { cityGoal } from './bourg';
 import type { GameState } from './types';
 
@@ -23,7 +24,7 @@ export function checkRank(s: GameState): void {
   if (s.rank === 'village' && s.neighbors.length && s.neighbors.every((n) => n.absorbed)) {
     s.rank = 'bourg';
     s.bourgDay = dayOf(s.tick);
-    s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.bourg', params: { hamlet: s.hamletName } });
+    s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.bourg', params: { hamlet: s.hamletName, chief: chief(s)?.name ?? '' } });
     trigger(s, 'rank_bourg');
     return;
   }
