@@ -21,10 +21,13 @@ const { marketTrade } = await L('/src/sim/market.ts');
 const { cityGoal } = await L('/src/sim/bourg.ts');
 const { createRng } = await L('/src/sim/rng.ts');
 const { serialize } = await L('/src/sim/save.ts');
+const { foundVillage, freeSites, villagesOf, setVillageTax } = await L('/src/sim/domain.ts');
+const { sendCaravan, caravansOf } = await L('/src/sim/caravans.ts');
+const { startCampaign, campaignForce, enemyForce, campaignOf } = await L('/src/sim/war.ts');
 
 const YEARS = Number(process.argv[2] ?? 5);
 const PREFER = { lord_letter: 'pay', lord_tax: 'gold', royal_tax: 'gold', lord_envoy: 'welcome', miller_settles: 'welcome', smith_settles: 'welcome', families_come: 'welcome', winter_cloaks: 'give', chapel_bell: 'cast',
-  charter: 'buy', burghers_riot: 'yield', militia_call: 'arm', night_watch: 'set', fair: 'cloth', church_consecration: 'feast', merchant_repay: 'repay', bourg_levy: 'gold', brigands: 'hunt' };
+  charter: 'buy', burghers_riot: 'yield', village_revolt: 'concede', royal_war: 'pay', captain_settles: 'welcome', campaign_prepare: 'engines', campaign_battle: 'charge', campaign_siege: 'assault', town_siege: 'hold', militia_call: 'arm', night_watch: 'set', fair: 'cloth', church_consecration: 'feast', merchant_repay: 'repay', bourg_levy: 'gold', brigands: 'hunt' };
 
 function play(seed) {
   const s = newGame(seed); const rng = createRng(seed * 7);
@@ -106,6 +109,20 @@ function play(seed) {
       // gold buys food before a famine
       if (s.res.food < pop * 4 && s.res.gold > 100) for (let i = 0; i < 3; i++) marketTrade(s, 'food', 'buy');
     }
+    // ---- the town: villages, caravans, soldiers, arsenal, campaigns
+    const town = s.rank === 'city' || s.rank === 'kingdom';
+    if (town && s.kingdom) {
+      if (s.res.gold > 500 && freeSites(s).length) foundVillage(s, freeSites(s)[0], rng);
+      for (const vil of villagesOf(s)) setVillageTax(s, vil.id, vil.mood > 60 ? 'high' : vil.mood < 40 ? 'low' : 'normal');
+      if (!count('barracks') && s.res.gold > 300 && s.res.iron > 20) tryBuild('barracks');
+      if (count('barracks', true) && !count('arsenal') && s.res.gold > 900 && s.res.iron > 40 && s.res.ashlar > 60) tryBuild('arsenal');
+      if (!count('keep') && s.res.gold > 600 && s.res.ashlar > 80) tryBuild('keep');
+      if (!count('prison') && s.res.gold > 200 && s.res.ashlar > 20) tryBuild('prison');
+      if (!caravansOf(s).length && s.res.cloth > 60) sendCaravan(s, 'port', 'road', { cloth: 3 }, { spice: 1 }, 0);
+      const target = s.kingdom.towns.filter((t) => t.status !== 'dominated' && (t.kind !== 'capital' || s.kingdom.towns.every((x) => x.kind === 'capital' || x.status === 'dominated')))
+        .sort((a, b) => a.strength - b.strength)[0];
+      if (target && !campaignOf(s) && campaignForce(s) > enemyForce(s, target.kind) * 1.2) { const r = startCampaign(s, target.kind); if (r.ok) stats.log.push(`  campagne contre ${target.name} (${target.kind})`); }
+    }
     // ---- steward: sell surplus wood when short of écus (hamlet)
     if (!stewardWait(s) && s.res.gold < 25 && s.res.wood > 120) intendant(s, 'wood', 'sell');
     if (!stewardWait(s) && s.res.tools < 3 && s.res.gold > 90) intendant(s, 'tools', 'buy');
@@ -122,12 +139,13 @@ function play(seed) {
     if (v) {
       want.shepherd = jobCapacity(s, 'shepherd'); want.weaver = jobCapacity(s, 'weaver');
       want.brewer = winter && s.res.food < 400 ? 0 : jobCapacity(s, 'brewer'); want.miller = jobCapacity(s, 'miller');
-      want.miner = Math.min(jobCapacity(s, 'miner'), 1); want.smith = Math.min(jobCapacity(s, 'smith'), s.res.iron > 3 ? 1 : 0);
+      want.miner = Math.min(jobCapacity(s, 'miner'), s.rank === 'city' ? 3 : 1); want.smith = Math.min(jobCapacity(s, 'smith'), s.res.iron > 3 ? 1 : 0);
     }
     if (b) { want.baker = s.res.bread > 120 ? 0 : jobCapacity(s, 'baker'); want.mason = Math.min(jobCapacity(s, 'mason'), s.res.stone > 30 ? 2 : 0); want.quarrier = jobCapacity(s, 'quarrier'); }
     // keep two free hands while something is being built (they are the builders)
     let left = adults - (sites() ? 2 : 0);
-    for (const j of ['farmer', 'woodcutter', 'hunter', 'quarrier', 'miller', 'baker', 'mason', 'artisan', 'shepherd', 'weaver', 'brewer', 'miner', 'smith']) { const n = Math.max(0, Math.min(want[j] ?? 0, left)); setJobTarget(s, j, n); left -= n; }
+    if (s.rank === 'city') want.soldier = jobCapacity(s, 'soldier');
+    for (const j of ['farmer', 'woodcutter', 'hunter', 'quarrier', 'miller', 'baker', 'mason', 'artisan', 'shepherd', 'weaver', 'brewer', 'miner', 'smith', 'soldier']) { const n = Math.max(0, Math.min(want[j] ?? 0, left)); setJobTarget(s, j, n); left -= n; }
     // ---- a day of play
     for (let k = 0; k < TICKS_PER_DAY; k++) {
       step(s);
@@ -147,6 +165,7 @@ function play(seed) {
     if (s.rank !== 'hamlet' && stats.village === null) stats.village = dayOf(s.tick);
     if (b && stats.bourg === undefined) stats.bourg = dayOf(s.tick);
     if (s.rank === 'city' && stats.city === undefined) stats.city = dayOf(s.tick);
+    if (s.rank === 'kingdom' && stats.kingdom === undefined) stats.kingdom = dayOf(s.tick);
     const d = dayOf(s.tick);
     if (d % 8 === 0) {
       const bal = dailyBalance(s);
@@ -157,12 +176,12 @@ function play(seed) {
   // DUMP=file: keep the end of the game as a save (to look at it in the browser)
   if (process.env.DUMP) writeFileSync(process.env.DUMP, serialize(s));
   if (process.env.CHRON) for (const e of s.chronicle.filter((e) => e.day >= Number(process.env.CHRON))) console.log("  ", e.day, e.key, JSON.stringify(e.params ?? {}));
-  return { seed, bourg: stats.bourg, city: stats.city, village: stats.village, hungryDays: stats.hungryDays, deathsEntries: deaths, pop: s.villagers.length, houses: count('house'), buildings: s.buildings.length, log: stats.log };
+  return { seed, bourg: stats.bourg, city: stats.city, kingdom: stats.kingdom, towns: s.kingdom?.towns.map((t) => `${t.kind}:${t.status}`).join(' '), villages: s.kingdom?.villages.length, village: stats.village, hungryDays: stats.hungryDays, deathsEntries: deaths, pop: s.villagers.length, houses: count('house'), buildings: s.buildings.length, log: stats.log };
 }
 
 for (const seed of (process.argv[3] ?? '1,2,3').split(',').map(Number)) {
   const r = play(seed);
-  console.log(`\n== seed ${r.seed}: village au jour ${r.village}, bourg ${r.bourg}, ville ${r.city}, jours de faim ${r.hungryDays}, pop finale ${r.pop}, maisons ${r.houses}`);
+  console.log(`\n== seed ${r.seed}: village au jour ${r.village}, bourg ${r.bourg}, ville ${r.city}, royaume ${r.kingdom}, villes [${r.towns}], villages ${r.villages}, jours de faim ${r.hungryDays}, pop finale ${r.pop}, maisons ${r.houses}`);
   console.log(r.log.join('\n'));
 }
 await sv.close();
