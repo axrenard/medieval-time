@@ -25,12 +25,9 @@ export const frBourg: Record<string, string> = {
   'chronicle.charter.refuse': 'Le seigneur de {hamlet} refuse la charte de franchise aux bourgeois.',
   'event.burghers_riot.title': 'L’émeute des bourgeois',
   'event.burghers_riot.text': 'Les métiers ont fermé leurs échoppes. On a barricadé la rue des tisserands, et des pierres volent contre la maison commune : « La charte ! La charte ! »',
-  'event.burghers_riot.choice.yield': 'Céder : la charte et un conseil',
-  'event.burghers_riot.choice.repress': 'Réprimer : pendre un meneur',
+  'event.burghers_riot.choice.yield': 'Céder : la charte et un conseil élu',
   'event.burghers_riot.result.yield': 'Les barricades tombent, les cloches sonnent : le bourg a son conseil.',
-  'event.burghers_riot.result.repress': 'Un meneur est pendu à l’aube. Le bourg se tait, mais n’oublie pas.',
   'chronicle.burghers_riot.yield': 'Après une émeute, les bourgeois de {hamlet} obtiennent leur charte.',
-  'chronicle.burghers_riot.repress': 'L’émeute des bourgeois de {hamlet} est réprimée ; un meneur est pendu.',
 
   'event.militia_call.title': 'Une milice bourgeoise',
   'event.militia_call.text': 'Les maîtres des métiers proposent d’armer les bourgeois : piques, chapels de fer, un tour de garde chacun. Il faut du fer et des outils.',

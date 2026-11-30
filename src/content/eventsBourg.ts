@@ -16,8 +16,8 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'burghers_riot', when: [], weight: 0, forced: true,
     choices: [
+      // no repression without a charter (Axel, 30/11): the riot always ends with the council
       { id: 'yield', effects: [{ flag: 'council', set: true }, { mood: 6 }, { relation: 'lord', add: -15 }], chronicle: true },
-      { id: 'repress', effects: [{ kill: 'random' }, { mark: 'gallows' }, { mood: -10 }, { relation: 'lord', add: 10 }], chronicle: true },
     ],
   },
   // ---- the yearly fair, on the first day of summer (triggered by the market)

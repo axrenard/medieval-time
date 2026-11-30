@@ -7,7 +7,7 @@ import type { Rng } from './rng';
 import { addGrave } from './marks';
 import { makeVillager } from './state';
 import { atLeast, type GameState, type Villager } from './types';
-import { BOURG_TAX, taxRateOf } from './bourg';
+import { BOURG_TAX, hasCouncil, taxRateOf } from './bourg';
 import { WEATHER_EFFECTS } from './weather';
 
 const hasBuilt = (s: GameState, type: string) => s.buildings.some((b) => b.built && b.type === type);
@@ -25,7 +25,7 @@ export function happinessTarget(v: Villager, s: GameState): number {
   if (hasBuilt(s, 'well')) h += HAPPY.well;
   h += WEATHER_EFFECTS[s.weather].mood;
   // a bourg: the burghers' tax, and their council if they have one
-  if (atLeast(s.rank, 'bourg')) h += BOURG_TAX[taxRateOf(s)].mood + (s.flags.council ? HAPPY.council : 0) + (s.today.breadless ? -NEEDS.happy : NEEDS.happy);
+  if (atLeast(s.rank, 'bourg')) h += (hasCouncil(s) ? BOURG_TAX[taxRateOf(s)].mood + HAPPY.council : 0) + (s.today.breadless ? -NEEDS.happy : NEEDS.happy);
   if (hasBuilt(s, 'church')) h += HAPPY.church;
   const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;
   h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath * (hasBuilt(s, 'cemetery') ? HAPPY.cemeteryX : 1));

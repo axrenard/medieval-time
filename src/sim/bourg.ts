@@ -27,8 +27,11 @@ export function cityGoal(s: GameState): GoalStep[] {
   ];
 }
 
+/** The council of burghers (from the charter) is what levies the burghers' tax. */
+export const hasCouncil = (s: GameState) => atLeast(s.rank, 'bourg') && !!s.flags.council;
+
 export function seasonalBourg(s: GameState): void {
-  if (!atLeast(s.rank, 'bourg')) return;
+  if (!hasCouncil(s)) return;
   s.res.gold += BOURG_TAX[taxRateOf(s)].gold * mouths(s).adults;
 }
 

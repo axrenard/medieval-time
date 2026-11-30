@@ -91,7 +91,7 @@ describe('the burghers’ tax', () => {
   it('is paid each season by every adult, at the rate the chief sets', async () => {
     const { seasonalBourg, BOURG_TAX } = await import('../../src/sim/bourg');
     const { mouths } = await import('../../src/sim/economy');
-    const s = bourg(); s.res.gold = 0; s.taxRate = 'high';
+    const s = bourg(); s.res.gold = 0; s.taxRate = 'high'; s.flags.council = true;
     seasonalBourg(s);
     expect(s.res.gold).toBe(BOURG_TAX.high.gold * mouths(s).adults);
     const v = bourg(); v.rank = 'village'; v.res.gold = 0;
@@ -101,6 +101,7 @@ describe('the burghers’ tax', () => {
   it('a heavy tax saddens, no tax cheers', async () => {
     const { happinessTarget } = await import('../../src/sim/population');
     const s = bourg(); const v = s.villagers[0];
+    s.flags.council = true;
     s.taxRate = 'high'; const high = happinessTarget(v, s);
     s.taxRate = 'none'; const none = happinessTarget(v, s);
     expect(none).toBeGreaterThan(high);
@@ -124,7 +125,22 @@ describe('the charter of franchise', () => {
     expect(c.choices.map((x) => x.id)).toEqual(['grant', 'buy', 'refuse']);
     expect(c.choices[0].effects).toContainEqual({ flag: 'council', set: true });
     expect(c.choices[2].effects).toContainEqual({ later: 'burghers_riot', days: 8 });
-    expect(EVENTS.find((e) => e.id === 'burghers_riot')?.forced).toBe(true);
+    const riot = EVENTS.find((e) => e.id === 'burghers_riot')!;
+    expect(riot.forced).toBe(true);
+    // no repression without a charter: the riot always ends with the council
+    expect(riot.choices.map((x) => x.id)).toEqual(['yield']);
+    expect(riot.choices[0].effects).toContainEqual({ flag: 'council', set: true });
+  });
+  it('without a council, no burghers’ tax: neither écus nor gloom', async () => {
+    const { seasonalBourg } = await import('../../src/sim/bourg');
+    const { happinessTarget } = await import('../../src/sim/population');
+    const s = bourg(); s.res.gold = 0; s.taxRate = 'high';
+    seasonalBourg(s);
+    expect(s.res.gold).toBe(0);
+    const v = s.villagers[0];
+    const high = happinessTarget(v, s);
+    s.taxRate = 'none';
+    expect(happinessTarget(v, s)).toBe(high);
   });
   it('a council of burghers cheers the bourg', async () => {
     const { happinessTarget } = await import('../../src/sim/population');
