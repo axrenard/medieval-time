@@ -12,13 +12,16 @@ type Press = { x: number; y: number; t: number };
 export class Camera {
   zoom = 1;
   changed = true;
+  /** an asleep camera (its scene hidden) ignores the pointer and the wheel */
+  active = true;
   private pointers = new Map<number, { x: number; y: number }>();
   private down: Press | null = null;
   private pinch: { dist: number; zoom: number } | null = null;
   private tapHandlers: ((tile: Point, world: Point) => void)[] = [];
   private hoverHandlers: ((tile: Point | null) => void)[] = [];
 
-  constructor(private canvas: HTMLCanvasElement, private world: Container, private mapSize: number) {
+  /** bounds: where the screen's centre may go (in world units); without them, over the isometric map */
+  constructor(private canvas: HTMLCanvasElement, private world: Container, private mapSize: number, private bounds?: { l: number; t: number; r: number; b: number }) {
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', this.onDown);
     canvas.addEventListener('pointermove', this.onMove);
@@ -69,8 +72,9 @@ export class Camera {
   /** Keep the screen centre over the map. */
   private clamp() {
     const half = (this.mapSize * TILE_W) / 2;
+    const { l, t, r, b } = this.bounds ?? { l: -half, t: 0, r: half, b: this.mapSize * TILE_H };
     const c = this.screenToWorld(this.canvas.clientWidth / 2, this.canvas.clientHeight / 2);
-    const cx = Math.max(-half, Math.min(half, c.x)), cy = Math.max(0, Math.min(this.mapSize * TILE_H, c.y));
+    const cx = Math.max(l, Math.min(r, c.x)), cy = Math.max(t, Math.min(b, c.y));
     this.world.x += (c.x - cx) * this.zoom;
     this.world.y += (c.y - cy) * this.zoom;
     this.changed = true;
@@ -82,6 +86,7 @@ export class Camera {
   }
 
   private onDown = (e: PointerEvent) => {
+    if (!this.active) return;
     const p = this.local(e);
     this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, p);
@@ -94,6 +99,7 @@ export class Camera {
   };
 
   private onMove = (e: PointerEvent) => {
+    if (!this.active) return;
     const p = this.local(e);
     const prev = this.pointers.get(e.pointerId);
     if (!prev) {
@@ -113,6 +119,7 @@ export class Camera {
   };
 
   private onUp = (e: PointerEvent) => {
+    if (!this.active) { this.pointers.clear(); this.pinch = null; this.down = null; return; }
     const p = this.local(e);
     this.pointers.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
@@ -131,6 +138,7 @@ export class Camera {
 
   private onWheel = (e: WheelEvent) => {
     e.preventDefault();
+    if (!this.active) return;
     const p = this.local(e);
     this.zoomAt(p.x, p.y, this.zoom * Math.pow(1.0015, -e.deltaY));
   };
