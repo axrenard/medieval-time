@@ -29,7 +29,9 @@ export type Cond =
   /** at least that many soldiers in town */
   | { soldiers: { gte: number } }
   /** the rank is still below that one */
-  | { belowRank: Rank };
+  | { belowRank: Rank }
+  /** a captain in town */
+  | { captain: true };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -89,6 +91,10 @@ export type Effect =
   | { warLevy: true }
   | { warReturn: true }
   | { warFee: true }
+  /** a stage of the campaign (see war.ts): its outcome decides the text */
+  | { campaign: 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate' }
+  /** the enemy at our walls: held, or bought off */
+  | { siegeDefense: 'hold' | 'ransom' }
   /** how the revolt of the event's village ends (see domain.ts) */
   | { village: 'crush' | 'concede' | 'release' };
 

@@ -1,0 +1,159 @@
+// War on the towns of the kingdom (from the rank of town, with the arsenal): a campaign told in three stages
+// (preparation, battle, siege), each an event with its choices. A free town beaten pays tribute; beaten again, or after
+// two years of tribute, it is dominated. A defeat may bring the enemy to our walls. Taking the capital makes the chief king.
+import { ARMY, hasArsenal, soldiers, villageMen } from './army';
+import { dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR } from './calendar';
+import type { ActionResult } from './diplomacy';
+import { trigger } from './events';
+import { TOWNS, townOf } from './kingdom';
+import { byRole, chief } from './people';
+import type { Rng } from './rng';
+import { pillage } from './ruins';
+import { addRelation, ourStrength } from './strength';
+import { atLeast, type GameState, type TownKind } from './types';
+
+export const WAR = {
+  captain: 5, fortDominated: 10,
+  engines: { k: 1.2, wood: 40, tools: 10 }, mercenaries: { gold: 150, strength: 10 },
+  tribute: { tribute: 40, dominated: 80 }, tributeDays: 2 * DAYS_PER_YEAR,
+  kingAnger: { town: -15, capital: -100 },
+  death: { defeat: 1 / 3, assault: 1 / 4, starve: 1 / 10 }, starveFood: 60,
+  strikeBack: { chance: 0.5, days: DAYS_PER_SEASON, k: 0.8, ransom: 100 },
+};
+export type CampaignStep = 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate';
+
+const day = (s: GameState) => dayOf(s.tick);
+export const campaignOf = (s: GameState) => s.kingdom?.campaign ?? null;
+/** The soldiers marching with the campaign. */
+export const marching = (s: GameState) => s.away.filter((v) => v.campaign);
+const dominated = (s: GameState, kind: TownKind) => s.kingdom?.towns.some((t) => t.kind === kind && t.status === 'dominated') ?? false;
+
+/** Our army in the field: the soldiers sent (armed by the arsenal), the village men, the captain, a dominated fortress. */
+export function campaignForce(s: GameState): number {
+  const c = campaignOf(s);
+  const men = c ? marching(s).length : soldiers(s).length, vm = c ? c.villageMen : villageMen(s);
+  const raw = men * (ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0)) + vm * ARMY.villageMan
+    + (byRole(s, 'captain') ? WAR.captain : 0) + (dominated(s, 'fort') ? WAR.fortDominated : 0) + (c?.bonus ?? 0);
+  return raw * (c?.k ?? 1);
+}
+
+/** The town's might; the capital is helped by every town still free. */
+export function enemyForce(s: GameState, kind: TownKind): number {
+  const t = townOf(s, kind);
+  const help = kind === 'capital' ? s.kingdom!.towns.filter((x) => x.kind !== 'capital' && x.status === 'free').reduce((n, x) => n + x.strength / 2, 0) : 0;
+  return t.strength + help;
+}
+
+export function startCampaign(s: GameState, kind: TownKind): ActionResult {
+  if (!s.kingdom || !atLeast(s.rank, 'city') || s.rank === 'kingdom') return { ok: false, reason: 'rank' };
+  if (!hasArsenal(s)) return { ok: false, reason: 'arsenal' };
+  if (campaignOf(s)) return { ok: false, reason: 'busy' };
+  if (townOf(s, kind).status === 'dominated') return { ok: false, reason: 'dominated' };
+  const men = soldiers(s);
+  if (men.length < ARMY.war.minSoldiers) return { ok: false, reason: 'soldiers' };
+  const d = day(s);
+  for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.campaign = true; s.away.push(v); }
+  s.kingdom.campaign = { town: kind, depart: d, arrive: d + TOWNS[kind].roadDays, villageMen: villageMen(s), bonus: 0, k: 1, stage: 'march' };
+  addRelation(s.lord, kind === 'capital' ? WAR.kingAnger.capital : WAR.kingAnger.town);
+  s.chronicle.push({ day: d, key: 'chronicle.campaign', params: { hamlet: s.hamletName, town: townOf(s, kind).name } });
+  trigger(s, 'campaign_prepare');
+  return { ok: true };
+}
+
+/** The soldiers come home (some may have fallen: each with that chance). */
+function homecoming(s: GameState, rng: Rng, death: number): number {
+  let dead = 0;
+  for (const v of marching(s)) {
+    s.away.splice(s.away.indexOf(v), 1);
+    delete v.campaign;
+    if (rng.chance(death)) { dead++; s.recentDeaths.push(day(s)); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: day(s) }); continue; }
+    s.villagers.push(v);
+  }
+  if (s.kingdom) delete s.kingdom.campaign;
+  return dead;
+}
+
+/** A town beaten: tributary, or dominated if it already paid; the capital: the crown. */
+function victory(s: GameState, kind: TownKind, onlyTribute = false): void {
+  const t = townOf(s, kind), d = day(s);
+  if (kind === 'capital' && !onlyTribute) return crown(s);
+  if (t.status === 'free' || onlyTribute) { t.status = 'tribute'; t.tributeSince ??= d; }
+  else t.status = 'dominated';
+  t.relation = Math.min(t.relation, -20);
+  s.chronicle.push({ day: d, key: `chronicle.town.${t.status}`, params: { hamlet: s.hamletName, town: t.name } });
+}
+
+/** The capital taken: the chief is king, the town is the heart of a kingdom. */
+export function crown(s: GameState): void {
+  const d = day(s), capital = townOf(s, 'capital');
+  capital.status = 'dominated';
+  s.rank = 'kingdom';
+  s.chronicle.push({ day: d, key: 'chronicle.rank.kingdom', params: { hamlet: s.hamletName, chief: chief(s)?.name ?? '', lord: s.lord.name, town: capital.name } });
+  trigger(s, 'rank_kingdom');
+}
+
+/** One stage of the campaign, as chosen; true/false: won or lost (what the player reads), null: nothing to tell. */
+export function campaignStep(s: GameState, rng: Rng, how: CampaignStep): boolean | null {
+  const c = campaignOf(s);
+  if (!c) return null;
+  if (how === 'engines') { if (s.res.wood >= WAR.engines.wood && s.res.tools >= WAR.engines.tools) { s.res.wood -= WAR.engines.wood; s.res.tools -= WAR.engines.tools; c.k = WAR.engines.k; } return null; }
+  if (how === 'mercenaries') { if (s.res.gold >= WAR.mercenaries.gold) { s.res.gold -= WAR.mercenaries.gold; c.bonus += WAR.mercenaries.strength; } return null; }
+  if (how === 'fast') { c.arrive = Math.max(c.depart + 1, c.arrive - 2); return null; }
+  if (how === 'charge' || how === 'hold' || how === 'ruse') {
+    const ours = campaignForce(s), theirs = enemyForce(s, c.town);
+    const k = how === 'charge' ? (ours > theirs ? 1.2 : 0.85) : how === 'hold' ? (ours < theirs ? 1.15 : 0.95) : 1.15;
+    const won = ours * k * (0.8 + 0.4 * rng.next()) > theirs * (0.8 + 0.4 * rng.next());
+    if (won) { c.stage = 'siege'; trigger(s, 'campaign_siege'); return true; }
+    const kind = c.town;
+    homecoming(s, rng, WAR.death.defeat);
+    s.chronicle.push({ day: day(s), key: 'chronicle.campaign.lost', params: { hamlet: s.hamletName, town: townOf(s, kind).name } });
+    if (rng.chance(WAR.strikeBack.chance)) { s.kingdom!.besieger = kind; s.events.scheduled.push({ day: day(s) + WAR.strikeBack.days, id: 'town_siege', subject: null, neighbor: null }); }
+    return false;
+  }
+  // the siege
+  const kind = c.town;
+  if (how === 'starve') s.res.food = Math.max(0, s.res.food - WAR.starveFood);
+  homecoming(s, rng, how === 'assault' ? WAR.death.assault : how === 'starve' ? WAR.death.starve : 0);
+  victory(s, kind, how === 'negotiate');
+  return true;
+}
+
+/** The enemy before our walls: held, or bought off. */
+export function siegeDefense(s: GameState, rng: Rng, how: 'hold' | 'ransom'): boolean {
+  const kind = s.kingdom?.besieger;
+  if (s.kingdom) delete s.kingdom.besieger;
+  if (how === 'ransom' || !kind) { s.res.gold = Math.max(0, s.res.gold - WAR.strikeBack.ransom); return true; }
+  const won = ourStrength(s) * (0.8 + 0.4 * rng.next()) > enemyForce(s, kind) * WAR.strikeBack.k * (0.8 + 0.4 * rng.next());
+  if (!won) { pillage(s, rng, 2); s.res.gold = Math.max(0, s.res.gold - WAR.strikeBack.ransom); }
+  return won;
+}
+
+/** Each day: the army reaches the town it marches on. */
+export function dailyWar(s: GameState): void {
+  const c = campaignOf(s);
+  if (c && c.stage === 'march' && day(s) >= c.arrive) { c.stage = 'battle'; trigger(s, 'campaign_battle'); }
+}
+
+/** Each season: the tributes; after two years of tribute, a town is dominated. */
+export function seasonalWar(s: GameState): void {
+  if (!s.kingdom) return;
+  const d = day(s);
+  for (const t of s.kingdom.towns) {
+    if (t.kind === 'capital') continue;
+    if (t.status === 'tribute' && d - (t.tributeSince ?? d) >= WAR.tributeDays) {
+      t.status = 'dominated';
+      s.chronicle.push({ day: d, key: 'chronicle.town.dominated', params: { hamlet: s.hamletName, town: t.name } });
+    }
+    if (t.status !== 'free') s.res.gold += WAR.tribute[t.status];
+  }
+}
+
+/** What stands between the town and the crown. */
+export function kingdomGoal(s: GameState): { id: 'arsenal' | 'towns' | 'capital'; done: boolean; n?: number; of?: number }[] {
+  const towns = s.kingdom?.towns.filter((t) => t.kind !== 'capital') ?? [];
+  return [
+    { id: 'arsenal', done: hasArsenal(s) },
+    { id: 'towns', done: towns.every((t) => t.status === 'dominated'), n: towns.filter((t) => t.status === 'dominated').length, of: towns.length },
+    { id: 'capital', done: s.rank === 'kingdom' },
+  ];
+}

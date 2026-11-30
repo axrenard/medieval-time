@@ -64,6 +64,8 @@ export type TownStatus = 'free' | 'tribute' | 'dominated';
 /** A town, summed up like the neighbours (no economy of its own). */
 export interface Town {
   kind: TownKind; name: string; relation: number; strength: number; wealth: number; status: TownStatus;
+  /** the day it began to pay tribute */
+  tributeSince?: number;
   /** action -> day it becomes possible again */
   cooldowns: Record<string, number>;
 }
@@ -94,6 +96,10 @@ export interface Kingdom {
   /** a village lost in revolt: its site is free again on that day */
   lostSites?: Record<number, number>;
   caravans: Caravan[];
+  /** the army in the field against a town */
+  campaign?: { town: TownKind; depart: number; arrive: number; villageMen: number; bonus: number; k: number; stage: 'march' | 'battle' | 'siege' };
+  /** a town beaten us back, now marching on our walls */
+  besieger?: TownKind;
 }
 /** A caravan to a town (lots of each good to sell and to buy; gold: what the sales will bring; escort: the men at arms riding with it). */
 export interface Caravan {
@@ -135,6 +141,8 @@ export interface Villager {
   caravan?: number;
   /** a soldier away at the king's war (comes back with `levy`) */
   war?: boolean;
+  /** a soldier marching with the town's campaign */
+  campaign?: boolean;
   /** a notable's role, kept while they hold the chief's staff (a regent) */
   formerRole?: Role | null;
 }

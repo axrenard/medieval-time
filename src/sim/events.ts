@@ -18,6 +18,7 @@ import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } 
 import { gainLand, loseLand } from './territory';
 import { settleRevolt, villageStrength } from './domain';
 import { ARMY, soldiers, warAsked } from './army';
+import { campaignStep, siegeDefense } from './war';
 import { makeVillager } from './state';
 import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
 
@@ -66,6 +67,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('vassal' in c) return (s.vassalOf !== null) === c.vassal;
   if ('lordTemper' in c) return s.lord.temper === c.lordTemper;
   if ('soldiers' in c) return soldiers(s).length >= c.soldiers.gte;
+  if ('captain' in c) return !!byRole(s, 'captain');
   if ('belowRank' in c) return RANKS.indexOf(s.rank) < RANKS.indexOf(c.belowRank);
   if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
@@ -112,6 +114,9 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   p.neighborChief = n?.chief ?? '';
   p.tax = String(taxAmount(s).gold);
   p.village = s.kingdom?.villages.find((v) => v.id === ev.village)?.name ?? '';
+  // the town at war with us: the one we march on, or the one at our walls
+  const foe = s.kingdom?.campaign?.town ?? s.kingdom?.besieger;
+  p.town = (foe && s.kingdom?.towns.find((t) => t.kind === foe)?.name) ?? '';
   return p;
 }
 
@@ -285,6 +290,8 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
         s.villagers.push(v);
       }
     }
+    else if ('campaign' in e) { const won = campaignStep(s, rng, e.campaign); if (won !== null) outcome = won ? 'then' : 'else'; }
+    else if ('siegeDefense' in e) outcome = siegeDefense(s, rng, e.siegeDefense) ? 'then' : 'else';
     else if ('warFee' in e) s.res.gold = Math.max(0, s.res.gold - ARMY.war.fee * warAsked(s));
     else if ('teachChildren' in e) {
       for (const v of s.villagers) if (ageYears(v.birthDay, d) < ADULT_AGE && !v.traits.includes(e.teachChildren)) v.traits.push(e.teachChildren);

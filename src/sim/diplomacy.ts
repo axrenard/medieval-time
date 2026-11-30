@@ -239,6 +239,7 @@ export function dailyDiplomacy(s: GameState): void {
   const day = dayOf(s.tick);
   const queued = (id: string) => s.events.pending?.id === id || s.events.scheduled.some((e) => e.id === id);
   if (day >= 12 && s.events.history.lord_envoy === undefined && !queued('lord_envoy')) trigger(s, 'lord_envoy');
+  if (s.rank === 'kingdom') return; // the chief is king: no tax, no envoy, no punishment
   const tax = atLeast(s.rank, 'bourg') ? 'royal_tax' : 'lord_tax';
   if (day % DAYS_PER_YEAR === 20 && s.events.history[tax] !== day && !queued(tax)) trigger(s, tax);
   const last = s.events.history.lord_punitive;
