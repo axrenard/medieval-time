@@ -4,7 +4,7 @@ import { dayInSeason, dayOf, seasonOf, yearOf } from '../sim/calendar';
 import { dailyBalance, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
 import { averageHappiness } from '../sim/population';
-import { atLeast, BOURG_GOODS, GOODS, MAIN_RESOURCES as RESOURCES, type GameState, type Resource } from '../sim/types';
+import { atLeast, BOURG_GOODS, CITY_GOODS, GOODS, MAIN_RESOURCES as RESOURCES, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { num, signed } from './format';
@@ -60,6 +60,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
       const cap = storageCapacity(s);
       goodsRow.hidden = s.rank === 'hamlet';
       for (const r of BOURG_GOODS) res[r].el.hidden = !atLeast(s.rank, 'bourg');
+      for (const r of CITY_GOODS) res[r].el.hidden = !atLeast(s.rank, 'city');
       for (const r of ALL) {
         setText(res[r].value, String(Math.floor(s.res[r])));
         res[r].el.classList.toggle('low', RESOURCES.includes(r) && (r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10));

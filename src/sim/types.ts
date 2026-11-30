@@ -6,13 +6,17 @@ export type Resource = 'wood' | 'stone' | 'food' | 'gold' | 'tools'
   // the village's goods
   | 'wool' | 'cloth' | 'beer' | 'iron'
   // the bourg's goods: bread, cut stone (ashlar)
-  | 'bread' | 'ashlar';
-export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
+  | 'bread' | 'ashlar'
+  // the town's goods: hides (the hunters'), furs, paper, spices (bought only)
+  | 'hide' | 'fur' | 'paper' | 'spice';
+export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar', 'hide', 'fur', 'paper', 'spice'];
 /** Shown in the top bar; the goods are in the Village page. */
 export const MAIN_RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools'];
-export const GOODS: Resource[] = ['wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
+export const GOODS: Resource[] = ['wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar', 'hide', 'fur', 'paper', 'spice'];
 /** The bourg's goods (hidden before). */
 export const BOURG_GOODS: Resource[] = ['bread', 'ashlar'];
+/** The town's goods (hidden before). */
+export const CITY_GOODS: Resource[] = ['hide', 'fur', 'paper', 'spice'];
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
   // marks left by the story, never built by the player
   | 'cemetery' | 'pillory' | 'gallows'

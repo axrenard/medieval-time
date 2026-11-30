@@ -38,7 +38,7 @@ export function productivity(v: Villager, _s: GameState): number {
 
 
 export type Flow = Record<Resource, number>;
-const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0 });
+const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0, hide: 0, fur: 0, paper: 0, spice: 0 });
 
 /** A staffed mill near the field: its grain goes further. */
 function milled(s: GameState, field: Building | undefined): boolean {

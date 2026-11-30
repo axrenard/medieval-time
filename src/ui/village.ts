@@ -12,7 +12,7 @@ import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from
 import { FAUBOURG, faubourgNext, foundFaubourg } from '../sim/faubourg';
 import { callCrier, CRIER, crierPrice, crierWait } from '../sim/settlers';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
-import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
+import { atLeast, BOURG_GOODS, CITY_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
 import type { UiContext } from './context';
 import { h } from './dom';
@@ -48,7 +48,7 @@ export function mountVillage(ctx: UiContext) {
       ...(s.rank === 'hamlet' ? [] : [t('info.needs', { n: layers.artisan + layers.burgher, cloth: num(used.cloth), beer: num(used.beer), state: t(s.today.unclothed || s.today.thirsty ? 'info.needs.short' : 'info.needs.met') })]),
       ...(atLeast(s.rank, 'bourg') ? [t('info.bread', { n: layers.burgher, bread: num(used.bread), state: t(s.today.breadless ? 'info.needs.short' : 'info.needs.met') })] : []),
     ];
-    const resRows = RESOURCES.filter((r) => (s.rank !== 'hamlet' || !GOODS.includes(r)) && (atLeast(s.rank, 'bourg') || !BOURG_GOODS.includes(r))).map((r) => {
+    const resRows = RESOURCES.filter((r) => (s.rank !== 'hamlet' || !GOODS.includes(r)) && (atLeast(s.rank, 'bourg') || !BOURG_GOODS.includes(r)) && (atLeast(s.rank, 'city') || !CITY_GOODS.includes(r))).map((r) => {
       const stock = STORED.includes(r) ? `${Math.floor(s.res[r])} / ${cap}` : String(Math.floor(s.res[r]));
       const flows = r === 'gold' ? ['—', '—', '—'] : [num(made[r]), num(used[r]), signed(made[r] - used[r])];
       return [r, stock, ...flows];

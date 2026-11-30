@@ -25,6 +25,17 @@ const ring = (x: number, y: number) =>
  * (The écu: a gold coin stamped with a crown.)
  */
 const FILLED = {
+  // a stretched hide, tan
+  hide: '<path d="M6 4c2 1.5 4 1.5 6 0 2 1.5 4 1.5 6 0l-1 5 2 3-2 3 1 5c-2-1.5-4-1.5-6 0-2-1.5-4-1.5-6 0l1-5-2-3 2-3z" fill="#c9965a" stroke="#6b4320" stroke-width="1.3" stroke-linejoin="round"/>',
+  // a fur, brown and fluffy
+  fur: '<path d="M4 8c1-3 4-4 6-3 1-2 4-2 5 0 3-1 5 1 5 4 1 2 0 5-2 6 0 3-3 4-5 3-2 2-5 1-6-1-3 0-4-3-3-5-1-1-1-3 0-4z" fill="#7a5233" stroke="#3e2812" stroke-width="1.3" stroke-linejoin="round"/>' +
+    '<path d="M8 10c1 1 2 1 3 0M12 14c1 1 2 1 3 0M9 16c.8.8 1.6.8 2.4 0" stroke="#b08660" stroke-width="1.1" fill="none" stroke-linecap="round"/>',
+  // a sheet of paper, its corner turned
+  paper: '<path d="M6 3h9l4 4v14H6z" fill="#f7f1e1" stroke="#6b5640" stroke-width="1.3" stroke-linejoin="round"/><path d="M15 3v4h4" fill="#e4d8bc" stroke="#6b5640" stroke-width="1.1"/>' +
+    '<path d="M8.5 11h8M8.5 14h8M8.5 17h5" stroke="#8a7a62" stroke-width="1.1" stroke-linecap="round"/>',
+  // a little sack of red spice
+  spice: '<path d="M7 8c-2 3-3 7-1 10 2 2.5 10 2.5 12 0 2-3 1-7-1-10z" fill="#c9a06a" stroke="#6b4320" stroke-width="1.3" stroke-linejoin="round"/>' +
+    '<path d="M7 8c2-1 8-1 10 0l-1-3H8z" fill="#b0874f" stroke="#6b4320" stroke-width="1.2" stroke-linejoin="round"/><ellipse cx="12" cy="8.2" rx="4.2" ry="1.4" fill="#c2412b"/>',
   gold:
     '<circle cx="12" cy="12" r="10" fill="#e9b949" stroke="#8a5d00" stroke-width="1.6"/>' +
     '<circle cx="12" cy="12" r="7.2" fill="none" stroke="#b8860b" stroke-width="1"/>' +
@@ -111,7 +122,7 @@ export function icon(name: IconName, extraClass = ''): SVGElement {
   return el;
 }
 
-export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools', wool: 'wool', cloth: 'cloth', beer: 'beer', iron: 'iron', bread: 'bread', ashlar: 'ashlar' };
+export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools', wool: 'wool', cloth: 'cloth', beer: 'beer', iron: 'iron', bread: 'bread', ashlar: 'ashlar', hide: 'hide', fur: 'fur', paper: 'paper', spice: 'spice' };
 export const WEATHER_ICON: Record<Weather, IconName> = { normal: 'normal', rain: 'rain', drought: 'drought', good: 'good', snow: 'snow', bitter: 'bitter', mild: 'mild' };
 
 /** A cost as small icons: "20 [wood]  10 [stone]" (sign '−' for what is paid). */

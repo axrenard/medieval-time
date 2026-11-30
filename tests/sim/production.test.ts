@@ -14,7 +14,7 @@ import type { Building, BuildingType, GameState, Job } from '../../src/sim/types
 const village = () => {
   const s = newGame(1);
   s.rank = 'village';
-  s.res = { wood: 200, stone: 200, food: 200, gold: 100, tools: 30, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0 };
+  s.res = { wood: 200, stone: 200, food: 200, gold: 100, tools: 30, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0, hide: 0, fur: 0, paper: 0, spice: 0 };
   return s;
 };
 const put = (s: GameState, type: BuildingType): Building => {

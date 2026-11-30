@@ -122,10 +122,10 @@ describe('actions', () => {
     const s = newGame(1);
     s.rank = 'village'; // neighbours deal with villages only
     s.vassalOf = 0;
-    s.res = { wood: 55, stone: 0, food: 100, gold: 9, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0 };
+    s.res = { wood: 55, stone: 0, food: 100, gold: 9, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0, hide: 0, fur: 0, paper: 0, spice: 0 };
     s.tick = 8 * TICKS_PER_DAY;
     seasonalDiplomacy(s, fixedRng([0.5]));
-    expect(s.res).toEqual({ wood: 50, stone: 0, food: 90, gold: 9, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0 });
+    expect(s.res).toEqual({ wood: 50, stone: 0, food: 90, gold: 9, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0, hide: 0, fur: 0, paper: 0, spice: 0 });
   });
   it('buys freedom only with sixty gold', () => {
     const s = newGame(1);

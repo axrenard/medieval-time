@@ -6,7 +6,9 @@ import { builtHere } from './road';
 import { atLeast, type GameState, type Resource } from './types';
 
 export type Goods = Exclude<Resource, 'gold'>;
-export const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
+export const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar', 'spice'];
+/** Spices come from far away: the market sells them twice as dear (from the rank of town) and never buys them. */
+export const SPICE_DEAR = 2;
 
 /**
  * The bourg's market: no waiting, but each lot sold lowers that good's price (and each lot bought raises it);
@@ -24,11 +26,13 @@ const market = (s: GameState) => (s.market ??= { prices: {}, sales: 0 });
 export function marketPrice(s: GameState, res: Goods, side: 'buy' | 'sell'): number {
   const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
   const k = builtHere(s, 'hall') ? MARKET.hall[side] : MARKET[side];
-  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * k));
+  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * k * (res === 'spice' ? SPICE_DEAR : 1)));
 }
 
 export function marketTrade(s: GameState, res: Goods, side: 'buy' | 'sell'): ActionResult {
   if (!atLeast(s.rank, 'bourg')) return { ok: false, reason: 'rank' };
+  if (res === 'spice' && !atLeast(s.rank, 'city')) return { ok: false, reason: 'rank' };
+  if (res === 'spice' && side === 'sell') return { ok: false, reason: 'spiceSell' };
   const m = market(s), p = marketPrice(s, res, side), lot = lotOf(res), f = m.prices[res] ?? 1;
   if (side === 'buy') {
     if (s.res.gold < p) return { ok: false, reason: 'gold' };
