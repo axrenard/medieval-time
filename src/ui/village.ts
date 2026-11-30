@@ -39,6 +39,7 @@ export function mountVillage(ctx: UiContext) {
       t('info.fields', { pct: Math.round(FARM_SEASON[season] * WEATHER_EFFECTS[s.weather].farm * 100) }),
       season === 3 ? t('info.heat', { homes, n: num(heatPerDay(s)) }) : t('info.heatLater', { homes, n: num(homes * HEAT_PER_HUT) }),
       t('info.storage', { n: cap }),
+      ...(atLeast(s.rank, 'bourg') ? [t('info.bread', { bread: num(used.bread), state: t(s.today.breadless ? 'info.needs.short' : 'info.needs.met') })] : []),
       ...(s.rank === 'hamlet' ? [] : [t('info.needs', { cloth: num(used.cloth), beer: num(used.beer), state: t(s.today.unclothed || s.today.thirsty ? 'info.needs.short' : 'info.needs.met') })]),
     ];
     const resRows = RESOURCES.filter((r) => (s.rank !== 'hamlet' || !GOODS.includes(r)) && (atLeast(s.rank, 'bourg') || !BOURG_GOODS.includes(r))).map((r) => {

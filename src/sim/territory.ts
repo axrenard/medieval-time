@@ -2,7 +2,7 @@ import { occupancy, rectOf } from './grid';
 import { idx, inBounds, neighborOwner, OWNER_COMMON, OWNER_HAMLET } from './map';
 import { dayOf } from './calendar';
 import { addRelation } from './strength';
-import type { GameState } from './types';
+import { atLeast, type GameState } from './types';
 
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 /** The heart of the hamlet around the council is never given up. */
@@ -119,6 +119,22 @@ export function borderLength(s: GameState): number {
 /** A palisade all around the village's land: half a log per edge of border, and a few tools. */
 export const PALISADE = { woodPerEdge: 0.5, tools: 2 };
 export const palisadeCost = (s: GameState) => ({ wood: Math.ceil(borderLength(s) * PALISADE.woodPerEdge), tools: PALISADE.tools });
+
+/** A stone wall all around the bourg's land: half a block of ashlar per edge, and tools. */
+export const WALL = { ashlarPerEdge: 0.5, tools: 4 };
+export const wallCost = (s: GameState) => ({ ashlar: Math.ceil(borderLength(s) * WALL.ashlarPerEdge), tools: WALL.tools });
+
+export function buildWall(s: GameState): LandResult {
+  if (!atLeast(s.rank, 'bourg')) return { ok: false, reason: 'rank' };
+  if (s.flags.wall) return { ok: false, reason: 'already' };
+  const c = wallCost(s);
+  if (s.res.ashlar < c.ashlar || s.res.tools < c.tools) return { ok: false, reason: 'cost' };
+  s.res.ashlar -= c.ashlar;
+  s.res.tools -= c.tools;
+  s.flags.wall = true;
+  s.territoryRev++;
+  return { ok: true };
+}
 
 export function buildPalisade(s: GameState): LandResult {
   if (s.flags.palisade) return { ok: false, reason: 'already' };

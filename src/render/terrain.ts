@@ -69,7 +69,16 @@ export class TerrainLayer {
         }
       }
     g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
-    if (this.state.flags.palisade) {
+    if (this.state.flags.wall) {
+      // the stone wall: a grey band with crenels all along the border
+      for (const [a, b] of fence) {
+        g.poly([a.x, a.y, b.x, b.y, b.x, b.y - 12, a.x, a.y - 12]).fill(C.stone).stroke({ width: 0.8, color: C.stoneDark });
+        for (const k of [0.1, 0.45, 0.8]) {
+          const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, dx = (b.x - a.x) * 0.15, dy = (b.y - a.y) * 0.15;
+          g.poly([x, y - 12, x + dx, y + dy - 12, x + dx, y + dy - 16, x, y - 16]).fill(C.stoneLight);
+        }
+      }
+    } else if (this.state.flags.palisade) {
       // the palisade: pointed stakes all along the border
       for (const [a, b] of fence) for (const k of [0.17, 0.5, 0.83]) {
         const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;

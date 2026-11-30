@@ -4,13 +4,17 @@ export const START_RESOURCES = { wood: 80, stone: 30, food: 150, gold: 30, tools
 /** Production per worker per day (farmers: see FARM_SEASON). Builders: work-days per day. */
 /** Share of a farmer's yield by season (spring, summer, autumn, winter): early greens and beans in spring, nothing in winter. */
 export const FARM_SEASON = [0.5, 1, 1, 0];
-export const PROD = { woodcutter: 4, quarrier: 1.5, hunter: 3, farmer: 6, builder: 1, artisan: 0.5, shepherd: 2, weaver: 1, brewer: 2, miner: 1, smith: 1 };
+export const PROD = { woodcutter: 4, quarrier: 1.5, hunter: 3, farmer: 6, builder: 1, artisan: 0.5, shepherd: 2, weaver: 1, brewer: 2, miner: 1, smith: 1, baker: 2, mason: 1 };
 /** What the village workshops use for each unit they make. */
-export const INPUTS = { weaver: { wool: 2 }, brewer: { food: 1.5 }, smith: { iron: 1, wood: 1 } };
+export const INPUTS = { weaver: { wool: 2 }, brewer: { food: 1.5 }, smith: { iron: 1, wood: 1 }, baker: { food: 1 }, mason: { stone: 2 } };
+/** Each guild hall (up to max) makes the workshops yield more for the same inputs. */
+export const GUILD = { bonus: 0.1, max: 3 };
+/** Without a working mill, the bakers bake half as much. */
+export const NO_FLOUR = 0.5;
 /** A staffed mill: fields within its radius yield more. */
 export const MILL = { radius: 10, bonus: 1.3 };
 /** A village wants more than a hamlet: cloth and beer, per person and per day; each need met or missed moves happiness. */
-export const NEEDS = { cloth: 0.05, beer: 0.1, happy: 5 };
+export const NEEDS = { cloth: 0.05, beer: 0.1, happy: 5, bread: 0.1 };
 /** Enlarging a hut into a house (6 beds), in a village with cloth and beer in store. */
 export const HOUSE_COST = { wood: 20, stone: 15, tools: 1 };
 /** What one tool takes at the workshop. */
@@ -25,7 +29,7 @@ export const HEAT_PER_HUT = 1.5;
 export const FOREST_RADIUS = 6;
 
 /** cemeteryX: mourning is lighter when the dead rest in a cemetery. */
-export const HAPPY = { cemeteryX: 0.6, base: 50, fed: 10, hungry: -30, cold: -30, homeless: -20, chapel: 10, well: 5, council: 3, perDeath: -5, maxMourning: -15 };
+export const HAPPY = { cemeteryX: 0.6, base: 50, fed: 10, hungry: -30, cold: -30, homeless: -20, chapel: 10, well: 5, council: 3, church: 5, perDeath: -5, maxMourning: -15 };
 export const SICKNESS = { healerX: 0.7, daily: 0.002, coldX: 6, hungryX: 2, wellX: 0.5, recover: 0.15, death: 0.03 };
 export const OLD_AGE = { from: 50, perYear: 0.0005 };
 export const HUNGER_DEATH = { perDay: 0.03, max: 0.3 };

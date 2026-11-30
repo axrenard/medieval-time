@@ -347,6 +347,47 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       g.circle(hub.x, hub.y, 2.4).fill(C.woodDark);
       break;
     }
+    case 'bakery': {
+      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 17, roofH: 18, roof: 0xb5653d, roofDark: 0x8e4a2c, roofLight: 0xc77a4e });
+      // the bread oven, a dome of clay by the wall
+      const [x, y] = P(w * 0.97, h * 0.6);
+      g.ellipse(x, y, 8, 3.5).fill({ color: 0x000000, alpha: 0.2 });
+      g.ellipse(x, y - 4, 8, 7).fill(0xc08a5a).stroke({ width: 0.8, color: 0x6b4318 });
+      g.ellipse(x - 2, y - 2, 3, 2.2).fill(C.fire);
+      break;
+    }
+    case 'stonecutter': {
+      // an open lodge on posts, blocks of dressed stone stacked in front
+      diamond(g, w, h, C.rockGround);
+      house(g, w, h, { ...thatched, inset: 0.45, wallH: 14, roofH: 14, wall: C.woodLight, wallDark: C.wood, timber: false, door: false, window: false, chimney: false });
+      for (const [ix, iy] of [[w * 0.3, h * 0.92], [w * 0.55, h * 0.95], [w * 0.42, h * 0.8]] as const) {
+        const [x, y] = P(ix, iy);
+        g.poly([x - 6, y - 3, x, y - 6, x + 6, y - 3, x, y]).fill(0xd9d3c4);
+        g.poly([x - 6, y - 3, x, y, x, y + 4, x - 6, y + 1]).fill(0xb3ac9c);
+        g.poly([x + 6, y - 3, x, y, x, y + 4, x + 6, y + 1]).fill(0x958e7f);
+      }
+      break;
+    }
+    case 'guild': {
+      // a stone hall with a tall roof and the guilds' banner
+      house(g, w, h, { ...slate, inset: 0.2, wallH: 26, roofH: 22, roof: 0x3f6fa0, roofDark: 0x2f5682, roofLight: 0x5a86b4 });
+      const [x, y] = P(w * 0.5, h * 0.5);
+      g.moveTo(x, y - 48).lineTo(x, y - 66).stroke({ width: 1.6, color: C.woodDark });
+      g.poly([x, y - 66, x + 12, y - 63, x + 12, y - 55, x, y - 58]).fill(0xc9a227);
+      break;
+    }
+    case 'church': {
+      // a stone nave, a choir, a tall bell tower with a spire
+      house(g, w, h, { ...slate, inset: 0.3, wallH: 36, roofH: 34 });
+      const t = P(w * 0.85, h * 0.85);
+      g.rect(t[0] - 9, t[1] - 78, 18, 60).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+      g.rect(t[0] - 3, t[1] - 70, 6, 9).fill(0x2a2622);
+      g.poly([t[0] - 11, t[1] - 78, t[0] + 11, t[1] - 78, t[0], t[1] - 112]).fill(C.slateDark);
+      g.moveTo(t[0], t[1] - 112).lineTo(t[0], t[1] - 124).stroke({ width: 2, color: 0x4a3a20 });
+      g.moveTo(t[0] - 4, t[1] - 120).lineTo(t[0] + 4, t[1] - 120).stroke({ width: 2, color: 0x4a3a20 });
+      break;
+    }
+    case 'wall': break; // drawn along the border (terrain.ts)
     case 'cemetery': cemetery(g, 0); break;
     case 'fertilize': cropRows(g, 3); break; // only seen for an instant: the site turns into fertile land
     case 'tower': {

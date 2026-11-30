@@ -1,11 +1,11 @@
-import { BLESSED_FIELDS, FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, HEAT_PER_HUT, INPUTS, MILL, NEEDS, PROD, TOOL_COST } from '../content/balance';
+import { BLESSED_FIELDS, FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, GUILD, HEAT_PER_HUT, INPUTS, MILL, NEEDS, NO_FLOUR, PROD, TOOL_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { buffActive } from './buffs';
 import { progressConstruction } from './build';
 import { ageYears, dayOf, seasonOf, TICKS_PER_DAY } from './calendar';
 import { ADULT_AGE } from './jobs';
 import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
-import { RESOURCES, type Building, type GameState, type Job, type Resource, type Villager } from './types';
+import { atLeast, RESOURCES, type Building, type GameState, type Job, type Resource, type Villager } from './types';
 import { WEATHER_EFFECTS } from './weather';
 
 export const storageCapacity = (s: GameState) =>
@@ -45,9 +45,14 @@ function milled(s: GameState, field: Building | undefined): boolean {
   return s.buildings.some((m) => m.type === 'mill' && m.built && Math.hypot(m.x + 1 - fx, m.y + 1 - fy) <= MILL.radius
     && s.villagers.some((v) => v.job === 'miller' && v.work === m.id && !v.sick));
 }
-/** A workshop's output, and what it uses for it (negative). */
-const convert = (made: Partial<Flow>, n: number, inputs: Partial<Record<Resource, number>>): Partial<Flow> => {
-  const out: Partial<Flow> = { ...made };
+/** A staffed mill anywhere: flour for the bakers. */
+const flour = (s: GameState) => s.villagers.some((v) => v.job === 'miller' && v.work !== null && !v.sick);
+/** The guild halls standing (counted up to GUILD.max): the workshops' output goes up by GUILD.bonus each. */
+export const guildBonus = (s: GameState) => 1 + GUILD.bonus * Math.min(GUILD.max, s.buildings.filter((b) => b.type === 'guild' && b.built).length);
+/** A workshop's output (more with the guilds), and what it uses for it (negative). */
+const convert = (s: GameState, made: Partial<Flow>, n: number, inputs: Partial<Record<Resource, number>>): Partial<Flow> => {
+  const k = guildBonus(s);
+  const out: Partial<Flow> = Object.fromEntries(Object.entries(made).map(([r, x]) => [r, x * k]));
   for (const [r, k] of Object.entries(inputs) as [Resource, number][]) out[r] = (out[r] ?? 0) - k * n;
   return out;
 };
@@ -59,12 +64,14 @@ export function workerYield(s: GameState, job: Job, place: Building | undefined)
     case 'hunter': return place ? { food: PROD.hunter * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1) } : {};
     case 'woodcutter': return place ? { wood: PROD.woodcutter * forestFactor(s, place) } : {};
     case 'quarrier': return { stone: PROD.quarrier };
-    case 'artisan': return place ? { tools: PROD.artisan, wood: -PROD.artisan * TOOL_COST.wood, stone: -PROD.artisan * TOOL_COST.stone } : {};
+    case 'artisan': return place ? convert(s, { tools: PROD.artisan }, PROD.artisan, TOOL_COST) : {};
     case 'shepherd': return place ? { wool: PROD.shepherd } : {};
-    case 'weaver': return place ? convert({ cloth: PROD.weaver }, PROD.weaver, INPUTS.weaver) : {};
-    case 'brewer': return place ? convert({ beer: PROD.brewer }, PROD.brewer, INPUTS.brewer) : {};
+    case 'weaver': return place ? convert(s, { cloth: PROD.weaver }, PROD.weaver, INPUTS.weaver) : {};
+    case 'brewer': return place ? convert(s, { beer: PROD.brewer }, PROD.brewer, INPUTS.brewer) : {};
     case 'miner': return place ? { iron: PROD.miner } : {};
-    case 'smith': return place ? convert({ tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
+    case 'smith': return place ? convert(s, { tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
+    case 'baker': { const n = PROD.baker * (flour(s) ? 1 : NO_FLOUR); return place ? convert(s, { bread: n }, n, INPUTS.baker) : {}; }
+    case 'mason': return place ? convert(s, { ashlar: PROD.mason }, PROD.mason, INPUTS.mason) : {};
     default: return {};
   }
 }
@@ -105,6 +112,7 @@ export function dailyBalance(s: GameState): { made: Flow; used: Flow; byJob: Par
   used.food += foodEaten(s);
   used.wood += heatPerDay(s);
   if (s.rank !== 'hamlet') { used.cloth += NEEDS.cloth * s.villagers.length; used.beer += NEEDS.beer * s.villagers.length; }
+  if (atLeast(s.rank, 'bourg')) used.bread += NEEDS.bread * s.villagers.length;
   return { made, used, byJob };
 }
 
@@ -140,6 +148,11 @@ export function economyTick(s: GameState): void {
     if (s.res.beer < NEEDS.beer * n) s.today.thirsty = true;
     s.res.cloth = Math.max(0, s.res.cloth - NEEDS.cloth * n);
     s.res.beer = Math.max(0, s.res.beer - NEEDS.beer * n);
+    // a bourg's burghers also want their bread
+    if (atLeast(s.rank, 'bourg')) {
+      if (s.res.bread < NEEDS.bread * n) s.today.breadless = true;
+      s.res.bread = Math.max(0, s.res.bread - NEEDS.bread * n);
+    }
   }
 
   const heat = heatPerDay(s);

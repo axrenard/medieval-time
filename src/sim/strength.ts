@@ -23,10 +23,10 @@ export function addRelation(target: Lord | Neighbor, n: number): void {
 /** A palisade standing around the village's land. */
 export const hasPalisade = (s: GameState) => !!s.flags.palisade;
 
-/** Our men at arms: the adults (not the chief), +2 per guard, a seasoned chief, a palisade, and half of each ally. */
+/** Our men at arms: the adults (not the chief), +2 per guard, a seasoned chief, a palisade (a stone wall: more), and half of each ally. */
 export function ourStrength(s: GameState): number {
   const c = chief(s);
-  return workforce(s).length + 2 * s.villagers.filter((v) => v.job === 'guard').length + (c?.traits.includes('seasoned') ? 3 : 0) + (hasPalisade(s) ? 4 : 0) + (s.flags.arms ? 3 : 0)
+  return workforce(s).length + 2 * s.villagers.filter((v) => v.job === 'guard').length + (c?.traits.includes('seasoned') ? 3 : 0) + (s.flags.wall ? 8 : hasPalisade(s) ? 4 : 0) + (s.flags.arms ? 3 : 0)
     + s.neighbors.filter((n) => n.allied).reduce((sum, n) => sum + n.strength / 2, 0);
 }
 

@@ -25,7 +25,8 @@ export function happinessTarget(v: Villager, s: GameState): number {
   if (hasBuilt(s, 'well')) h += HAPPY.well;
   h += WEATHER_EFFECTS[s.weather].mood;
   // a bourg: the burghers' tax, and their council if they have one
-  if (atLeast(s.rank, 'bourg')) h += BOURG_TAX[taxRateOf(s)].mood + (s.flags.council ? HAPPY.council : 0);
+  if (atLeast(s.rank, 'bourg')) h += BOURG_TAX[taxRateOf(s)].mood + (s.flags.council ? HAPPY.council : 0) + (s.today.breadless ? -NEEDS.happy : NEEDS.happy);
+  if (hasBuilt(s, 'church')) h += HAPPY.church;
   const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;
   h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath * (hasBuilt(s, 'cemetery') ? HAPPY.cemeteryX : 1));
   return Math.max(0, Math.min(100, h));
