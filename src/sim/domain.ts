@@ -215,6 +215,6 @@ export function seasonalDomain(s: GameState, rng: Rng): void {
     else if (v.mood < DOMAIN.shrink) v.pop = Math.max(DOMAIN.minPop, v.pop - 1);
     const target = moodTarget(s, v);
     v.mood += Math.sign(target - v.mood) * Math.min(DOMAIN.step, Math.abs(target - v.mood));
-    if (!v.revolt && v.mood < DOMAIN.revolt) { v.revolt = true; trigger(s, 'village_revolt', null, null, v.id); }
+    if (!v.revolt && v.mood < DOMAIN.revolt - (v.provost?.traits.includes('seasoned') ? 5 : 0)) { v.revolt = true; trigger(s, 'village_revolt', null, null, v.id); }
   }
 }

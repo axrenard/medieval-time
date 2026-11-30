@@ -242,3 +242,15 @@ dl.stats dd.total { font-size: 16px; }
   .panel:not([hidden]) ~ .tutorial,
   .placing:not([hidden]) ~ .tutorial { display: none; }
 }
+
+/* the villages of the domain (Village page, kingdom map) */
+.domain .card, .site .card { border-bottom: 1px solid rgba(58, 42, 26, 0.2); padding: 8px 0 10px; }
+.dvillage .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.dvillage .row > span:first-child { color: var(--ink-soft); min-width: 7em; }
+.dvillage .seg .btn { padding: 4px 12px; min-height: 36px; }
+.dvillage .seg .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.dvillage .actions { margin: 6px 0; }
+.dvillage .done { color: var(--green); font-weight: 600; align-self: center; }
+.dvillage .provost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.dvillage h3 .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: #a8322a; color: #fff; }
+.town .kind { font-style: italic; color: var(--ink-soft); margin: 0; }

@@ -5,6 +5,9 @@ import { ourStrength, relationLabel } from '../sim/strength';
 import type { GameState, TownKind } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
+import { foundButton, villageCard } from './domain';
+import { freeSites, villageAt, villagesOf } from '../sim/domain';
+import { dayOf } from '../sim/calendar';
 
 /** "Royaume de Lotharingie", "Royaume d’Aragonne". */
 export const foreignLabel = (name: string) => t(/^[AEIOUYÉÈ]/i.test(name) ? 'kingdom.foreign.vowel' : 'kingdom.foreign', { name });
@@ -33,20 +36,21 @@ export function mountKingdom(ctx: UiContext) {
   }
 
   function siteCard(s: GameState, i: number): HTMLElement {
-    const n = s.neighbors[i];
-    if (n?.absorbed) return h('div', { class: 'site', 'data-site': String(i) }, h('p', {}, t('site.owned', { hamlet: s.hamletName })));
-    return h('div', { class: 'site', 'data-site': String(i) }, h('p', {}, t('site.free.text')));
+    const v = villageAt(s, i), redraw = () => render(ctx.getState());
+    if (v) return h('div', { class: 'site', 'data-site': String(i) }, h('p', { class: 'note' }, t('site.owned', { hamlet: s.hamletName })), villageCard(ctx, s, v, redraw));
+    const lost = (s.kingdom?.lostSites?.[i] ?? 0) - dayOf(s.tick);
+    if (!freeSites(s).includes(i)) return h('div', { class: 'site', 'data-site': String(i) }, h('p', {}, t('site.lost', { n: Math.max(0, lost) })));
+    return h('div', { class: 'site', 'data-site': String(i) }, h('p', {}, t('site.free.text')), h('div', { class: 'actions' }, foundButton(ctx, s, i, redraw)));
   }
 
   function render(s: GameState) {
     if (!shown || !s.kingdom) return;
     if (shown.kind === 'town') ctx.panel.open('kingdom:town', townOf(s, shown.town).name, townCard(s, shown.town));
     else {
-      const n = s.neighbors[shown.site];
-      ctx.panel.open('kingdom:site', n?.absorbed ? n.name : t('site.free'), siteCard(s, shown.site));
+      ctx.panel.open('kingdom:site', villageAt(s, shown.site)?.name ?? t('site.free'), siteCard(s, shown.site));
     }
   }
-  const sig = (s: GameState) => JSON.stringify([shown, s.kingdom?.towns, s.lord.relation, ourStrength(s)]);
+  const sig = (s: GameState) => JSON.stringify([shown, s.kingdom?.towns, s.lord.relation, ourStrength(s), villagesOf(s), freeSites(s)]);
 
   return {
     showTown(kind: TownKind) { shown = { kind: 'town', town: kind }; const s = ctx.getState(); signature = sig(s); render(s); },
@@ -54,6 +58,7 @@ export function mountKingdom(ctx: UiContext) {
     update(s: GameState) {
       const open = ctx.panel.current();
       if (open !== 'kingdom:town' && open !== 'kingdom:site') { shown = null; return; }
+      if (document.activeElement?.tagName === 'SELECT') return; // a list open in the card: not now
       const now = sig(s);
       if (now !== signature) { signature = now; render(s); }
     },

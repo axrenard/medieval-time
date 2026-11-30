@@ -9,6 +9,7 @@ import { mountDiplomacy } from './diplomacy';
 import { mountFestivals } from './festivals';
 import { mountVillage } from './village';
 import { mountKingdom } from './kingdom';
+import { mountDomain } from './domain';
 import type { KingdomHit } from '../render/kingdom/view';
 import { mountMarket } from './market';
 import { mountEndModal } from './endModal';
@@ -60,6 +61,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const village = mountVillage(ctx);
   const market = mountMarket(ctx);
   const kingdom = mountKingdom(ctx);
+  const domain = mountDomain(ctx);
   const tutorial = mountTutorialCard(root, ctx);
   const events = mountEventModal(root, ctx);
   const end = mountEndModal(root, ctx);
@@ -78,7 +80,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     { id: 'build', label: t('tab.buildings'), open: build.open },
     { id: 'festivals', label: t('tab.festivals'), open: festivals.open },
   ]);
-  panel.definePage('village', t('ui.village'), [...village.tabs, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
+  panel.definePage('village', t('ui.village'), [...village.tabs, domain.tab, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
   // the kingdom map, from the rank of town: the button swaps the views (and says where it leads back)
   const kingdomTxt = h('span', { class: 'txt' }, t('ui.kingdom'));
   const kingdomBtn = h('button', { class: 'btn', 'data-panel': 'kingdom', 'aria-label': t('ui.kingdom'), 'aria-pressed': 'false', hidden: true, onclick: () => { ctx.cancelPlacement(); ctx.toggleKingdom(); } }, icon('kingdom'), kingdomTxt);
@@ -112,6 +114,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       village.update(s);
       market.update(s);
       kingdom.update(s);
+      domain.update(s);
       const town = atLeast(s.rank, 'city'), on = town && ctx.kingdomShown();
       kingdomBtn.hidden = !town;
       kingdomBtn.setAttribute('aria-pressed', String(on));

@@ -202,7 +202,8 @@ try {
   const was = await mt(() => { const s = window.__mt.state(); const r = s.rank; s.rank = 'bourg'; window.__mt.setSpeed(0); return r; });
   await page.waitForTimeout(400);
   check(await page.locator('[data-panel=kingdom]').isHidden(), 'le bouton Royaume est caché avant la ville');
-  await mt(() => { window.__mt.state().rank = 'city'; });
+  // (a town: its three neighbours are joined to it)
+  const absorbed = await mt(() => { const s = window.__mt.state(); const was = s.neighbors.map((n) => n.absorbed ?? null); for (const n of s.neighbors) n.absorbed = 'union'; s.rank = 'city'; return was; });
   await page.waitForTimeout(400);
   check(await page.locator('[data-panel=kingdom]').isVisible(), 'le bouton Royaume paraît au rang de ville');
   await page.click('[data-panel=kingdom]');
@@ -214,6 +215,26 @@ try {
   const townName = await st(`s.kingdom.towns.find((t) => t.kind === '${townSpot.k}').name`);
   check((await page.locator('#panel-title').textContent()) === townName, `toucher une ville ouvre sa fiche (${townName})`);
   await page.click('.panel .close');
+  // the villages of the domain: the Villages tab, a tax set, a village founded from the map
+  await mt(() => { const s = window.__mt.state(); s.res.gold = 1000; });
+  await page.click('[data-panel=village]');
+  await page.click('.panel .tab[data-tab="village:villages"]');
+  await page.waitForTimeout(300);
+  check(await page.locator('.dvillage').count() === 3, 'l’onglet Villages montre les 3 villages du domaine');
+  const vid = await page.locator('.dvillage').first().getAttribute('data-village');
+  await page.locator('.dvillage').first().locator('[data-tax=high]').click();
+  check(await st(`s.kingdom.villages.find((v) => v.id === ${vid}).tax`) === 'high', 'le bouton « lourd » fixe l’impôt du village');
+  await page.screenshot({ path: `${outDir}/check-villages.png` });
+  await page.click('[data-panel=village]');
+  const free = await st('[3, 4, 5].find((i) => !s.kingdom.villages.some((v) => v.site === i))');
+  const fp = await mt((i) => window.__mt.kingdomToClient(i), free);
+  await page.mouse.click(fp.x, fp.y);
+  await page.waitForTimeout(300);
+  await page.click(`[data-found="${free}"]`);
+  await page.waitForTimeout(300);
+  check(await st('s.kingdom.villages.length') === 4, 'fonder un village depuis la carte du royaume');
+  await page.screenshot({ path: `${outDir}/check-founded.png` });
+  await page.click('.panel .close');
   const z0 = await mt(() => window.__mt.zooms());
   await page.mouse.move(500, 450); await page.mouse.wheel(0, -400); await page.waitForTimeout(200);
   const z1 = await mt(() => window.__mt.zooms());
@@ -222,7 +243,7 @@ try {
   await page.click('[data-panel=kingdom]');
   await page.waitForTimeout(300);
   check(await mt(() => window.__mt.scene()) === 'village', 'le bouton Ville ramène au village');
-  await mt((r) => { window.__mt.state().rank = r; window.__mt.setSpeed(1); }, was);
+  await mt(([r, a]) => { const s = window.__mt.state(); s.rank = r; s.neighbors.forEach((n, i) => { if (a[i]) n.absorbed = a[i]; else delete n.absorbed; }); delete s.kingdom; window.__mt.setSpeed(1); }, [was, absorbed]);
 
   // the end of the hamlet, then reloading the last save brings it back alive
   await page.click('[data-panel=menu]');
@@ -323,10 +344,16 @@ try {
   check(await smallButtons() === 0, 'mobile : boutons de l’événement assez grands');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : l’événement tient en largeur');
   await p2.screenshot({ path: `${outDir}/check-phone-event.png` });
-  await p2.evaluate(() => { window.__mt.state().rank = 'city'; });
+  await p2.evaluate(() => { const s = window.__mt.state(); s.events.pending = null; s.rank = 'city'; });
   await p2.waitForTimeout(400);
   const nav = await p2.evaluate(() => [...document.querySelectorAll('nav.bar button')].filter((b) => !b.hidden).map((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
   check(nav.length === 6 && nav.every(Boolean), `mobile : les six boutons du bas tiennent dans l’écran à la ville (${nav.length})`);
+  await p2.evaluate(() => { const s = window.__mt.state(); for (const n of s.neighbors) n.absorbed = 'union'; window.__mt.kingdom(true); window.__mt.kingdom(false); });
+  await p2.click('[data-panel=village]');
+  await p2.click('.panel .tab[data-tab="village:villages"]');
+  await p2.waitForTimeout(300);
+  check(await p2.locator('.dvillage').count() === 3 && await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : l’onglet Villages tient en largeur');
+  await p2.screenshot({ path: `${outDir}/check-phone-villages.png` });
   await phone.close();
 } finally {
   await browser.close();
