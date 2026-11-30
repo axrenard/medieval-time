@@ -151,42 +151,189 @@ pictures['church-glass'] = church(true);
 
 // ---------- work ----------
 
-// the workshops: a daub-and-thatch building, and what the trade leaves outside
-const workshop = (name, seed, props, { roof = 'thatch', chimney = true } = {}) => {
-  const a = new Art(2, 2, 0.3);
-  a.shadow(0.8);
-  a.daubWalls(0, 15, { posts: [0, 0.5, 1], seed });
-  a.door('L', 0.5, 0, 0.18, 11);
-  a.window('R', 0.5, 6, { width: 0.12, height: 4.5 });
-  a.roof(15, 18, { o: 0.1, kind: roof, ridgeK: 0.85, seed: seed + 1 });
-  if (chimney) a.chimney(1.2, 0.9, 26, 6);
-  props(a);
-  pictures[name] = a;
-};
-workshop('woodcutter', 51, (a) => { a.logs(1.88, 1.35); a.stump(1.9, 0.75); });
-workshop('hunter', 53, (a) => a.hides(1.9, 1.05), { chimney: false });
-workshop('workshop', 55, (a) => { a.bench(1.9, 1.15); a.logs(1.85, 0.55); });
-workshop('weaver', 57, (a) => a.cloth(1.9, 1.05));
-workshop('brewery', 59, (a) => { a.barrel(1.92, 1.45); a.barrel(1.92, 0.9); a.barrel(1.75, 1.75); }, { roof: 'tiles' });
-workshop('bakery', 61, (a) => { a.oven(1.75, 1.45); a.sack(1.9, 0.75); }, { roof: 'tiles' });
+// Each trade its own house: the walls (daub, stone, planks, logs), the roof (thatch, tiles, slate, shingles, stone slabs,
+// hipped or gabled) and what stands outside tell the trade from afar.
 
-// the storehouse: a barn of planks on a stone footing, a double door, a loft door and its hoist beam
+/** Lines across a gable (log courses, boards): horizontal (`step` apart) or upright (`boards` of them). */
+const gableLines = (a, z, rh, { step = 0, boards = 0, colour = PAL.timberDark } = {}) => {
+  const top = (t) => z + rh * (1 - Math.abs(2 * t - 1));
+  if (step) for (let zz = z + step; zz < z + rh - 1; zz += step) { const d = (zz - z) / rh / 2; a.line(a.R(d, zz), a.R(1 - d, zz), colour, 0.8, ' stroke-opacity="0.7"'); }
+  for (let k = 1; k < boards; k++) { const t = k / boards; a.line(a.R(t, z), a.R(t, top(t)), colour, 0.6, ' stroke-opacity="0.6"'); }
+};
+
+// the woodcutter: a log cabin under shingles, a long woodpile, the sawhorse and the chopping block
+{
+  const a = new Art(2, 2, 0.32);
+  a.shadow(0.8);
+  a.logWalls(0, 14, { log: 3.5 });
+  a.door('L', 0.3, 0, 0.18, 10);
+  a.window('L', 0.75, 5, { width: 0.1, height: 4, shutters: false });
+  a.gableRoof(14, 17, { o: 0.12, kind: 'shingle', wall: PAL.logShade, seed: 51 });
+  gableLines(a, 14, 17, { step: 3.5 });
+  a.chimney(0.85, 1.0, 29, 6);
+  for (const ix of [1.0, 1.3, 1.6]) a.logs(ix, 1.95);
+  a.sawhorse(1.92, 1.15);
+  a.stump(1.9, 0.55);
+  pictures.woodcutter = a;
+}
+
+// the hunter: a low plank lodge under a gabled thatch, a stag's antlers on the gable, hides on frames, meat smoking
+{
+  const a = new Art(2, 2, 0.36);
+  a.shadow(0.75);
+  a.plankWalls(0, 14, { boards: 10 });
+  a.door('L', 0.45, 0, 0.18, 10.5);
+  const r = a.gableRoof(14, 15, { o: 0.1, kind: 'thatch', wall: PAL.wood, seed: 53 });
+  gableLines(a, 14, 15, { boards: 6 });
+  // the antlers, large and pale on the dark gable
+  const ant = lerp(a.R(0.5, 14), r.apex, 0.35);
+  a.antlers(ant);
+  a.antlers([ant[0], ant[1] - 0.6]);
+  a.hides(1.94, 0.5); a.hides(1.94, 1.2);
+  // the smoking rack: two posts, a bar, strips of meat
+  const p = a.spot(1.0, 1.95), q = a.spot(1.5, 1.95);
+  a.line(p, [p[0], p[1] - 12], PAL.timberDark, 1.2); a.line(q, [q[0], q[1] - 12], PAL.timberDark, 1.2);
+  a.line([p[0], p[1] - 11], [q[0], q[1] - 11], PAL.timberDark, 1.1);
+  for (let k = 1; k < 6; k++) { const m = lerp([p[0], p[1] - 11], [q[0], q[1] - 11], k / 6); a.line(m, [m[0], m[1] + 5], k % 2 ? '#8a3a2a' : '#a34a32', 1.6); }
+  a.ellipse(lerp(p, q, 0.5), 7, 2.4, '#4a4038', ' fill-opacity="0.7"');
+  a.ellipse(lerp(p, q, 0.5), 2.4, 1, '#e07a2a');
+  pictures.hunter = a;
+}
+
+// the workshop (tools): a stone footing, daub and timber, a roof of shingles; the bench, the grindstone, tools on the wall
+{
+  const a = new Art(2, 2, 0.3);
+  a.shadow(0.85);
+  a.stoneWalls(0, 5, { course: 5, seed: 54 });
+  a.daubWalls(5, 16, { posts: [0, 0.33, 0.66, 1], seed: 55 });
+  // a wide open door, dark inside, the tools hung on the wall beside it
+  a.quadL(0.22, 0.5, 0, 11, '#3b2f25');
+  a.line(a.L(0.22, 0), a.L(0.22, 11.5), PAL.timber, 1.6); a.line(a.L(0.5, 0), a.L(0.5, 11.5), PAL.timber, 1.6);
+  a.line(a.L(0.2, 11.5), a.L(0.52, 11.5), PAL.timber, 2);
+  const saw = a.L(0.66, 11), axe = a.L(0.8, 11);
+  a.poly([[saw[0] - 1, saw[1]], [saw[0] + 5, saw[1] + 3], [saw[0] + 5, saw[1] + 5.5], [saw[0] - 1, saw[1] + 2.5]], '#9aa2ab');
+  a.line(axe, [axe[0], axe[1] + 7], PAL.timberDark, 1.2);
+  a.poly([[axe[0] - 0.5, axe[1] + 1], [axe[0] + 3.5, axe[1] + 0.5], [axe[0] + 3.5, axe[1] + 4], [axe[0] - 0.5, axe[1] + 3]], '#7a8088');
+  a.roof(16, 17, { o: 0.1, kind: 'shingle', ridgeK: 0.85, seed: 56 });
+  a.chimney(1.2, 0.85, 27, 6);
+  // the hanging sign: a hammer
+  const s = a.R(0.15, 13);
+  a.line(s, [s[0] + 7, s[1] - 3.5], PAL.iron, 1);
+  a.poly([[s[0] + 4, s[1] - 2], [s[0] + 9, s[1] - 4.5], [s[0] + 9, s[1] + 2.5], [s[0] + 4, s[1] + 5]], PAL.woodLight, ` stroke="${PAL.timberDark}" stroke-width="0.6"`);
+  a.line([s[0] + 6.5, s[1] + 3], [s[0] + 6.5, s[1] - 1], PAL.iron, 1); a.line([s[0] + 5.2, s[1] - 0.6], [s[0] + 7.8, s[1] - 1.9], PAL.iron, 1.6);
+  a.bench(1.92, 1.2);
+  a.grindstone(1.9, 0.55);
+  a.logs(1.2, 1.95);
+  pictures.workshop = a;
+}
+
+// the weaver: daub under tiles, the cloth in bright colours drying on long lines, the dye vats
+{
+  const a = new Art(2, 2, 0.32);
+  a.shadow(0.8);
+  a.daubWalls(0, 15, { posts: [0, 0.5, 1], seed: 57 });
+  a.door('L', 0.3, 0, 0.16, 10);
+  a.window('L', 0.72, 6, { width: 0.14, height: 5 });
+  a.window('R', 0.3, 6, { width: 0.12, height: 5 });
+  a.roof(15, 17, { o: 0.1, kind: 'tiles', ridgeK: 0.85, seed: 58 });
+  // two drying lines along the right face, hung with cloth in the colours of the dyes
+  for (const [y0, y1, colours] of [[0.35, 0.95, ['#b8323a', '#e0b032']], [1.05, 1.65, ['#2f6fb0', '#4f8a3c']]]) {
+    const p = a.spot(1.95, y0), q = a.spot(1.95, y1);
+    a.line(p, [p[0], p[1] - 19], PAL.timberDark, 1.2); a.line(q, [q[0], q[1] - 19], PAL.timberDark, 1.2);
+    a.line([p[0], p[1] - 18], [q[0], q[1] - 18], PAL.timberDark, 0.8);
+    colours.forEach((c, k) => {
+      const m0 = lerp([p[0], p[1] - 18], [q[0], q[1] - 18], 0.1 + k * 0.45), m1 = lerp([p[0], p[1] - 18], [q[0], q[1] - 18], 0.45 + k * 0.45);
+      a.poly([m0, m1, [m1[0], m1[1] + 12], [m0[0], m0[1] + 12]], c, ` stroke="${PAL.timberDark}" stroke-width="0.4"`);
+    });
+  }
+  a.tub(1.0, 1.95, '#b8323a'); a.tub(1.3, 1.95, '#2f6fb0'); a.tub(1.6, 1.95, '#e0b032');
+  pictures.weaver = a;
+}
+
+// the brewery: a stone ground floor, daub above, tiles; the malt kiln behind with its pointed cap and white cowl,
+// barrels stacked by the door, the ale-stake (a bush on a pole) over it
+{
+  const a = new Art(2, 2, 0.3);
+  a.shadow(0.95);
+  {
+    const c = P(0.55, 1.05), H = 42;
+    const ring = (z, rx, ry, k = 14) => Array.from({ length: k + 1 }, (_, j) => { const t = Math.PI * j / k; return [c[0] - rx * Math.cos(t), c[1] + ry * Math.sin(t) - z]; });
+    a.poly([...ring(0, 12, 6), ...ring(H, 11, 5.5).reverse()], PAL.stone);
+    a.poly([...ring(0, 12, 6).slice(0, 8), ...ring(H, 11, 5.5).slice(0, 8).reverse()], PAL.stoneLight);
+    for (let z = 6; z < H; z += 6) { const r = ring(z, 12 - z / H, 6 - z / (2 * H)); for (let j = 0; j < r.length - 1; j++) a.line(r[j], r[j + 1], PAL.joint, 0.5, ' stroke-opacity="0.5"'); }
+    a.ellipse([c[0], c[1] - H], 12.5, 6, PAL.tileLine);
+    a.poly([[c[0] - 12.5, c[1] - H], [c[0], c[1] - H - 16], [c[0] + 12.5, c[1] - H], [c[0], c[1] - H + 6]], PAL.tile);
+    a.poly([[c[0], c[1] - H + 6], [c[0] + 12.5, c[1] - H], [c[0], c[1] - H - 16]], PAL.tileShade);
+    // a vent under the cap, a finial on its tip (the smoke of the kiln comes out there)
+    a.poly([[c[0] - 2.5, c[1] - H + 4], [c[0] + 2.5, c[1] - H + 4], [c[0] + 2.5, c[1] - H + 1], [c[0] - 2.5, c[1] - H + 1]], '#2a1a12');
+    a.line([c[0], c[1] - H - 16], [c[0], c[1] - H - 21], PAL.iron, 1.2);
+    a.circle([c[0], c[1] - H - 21.5], 1.3, PAL.gold);
+    a.points.chimney = { x: c[0], y: c[1] - H - 14 };
+  }
+  a.stoneWalls(0, 7, { course: 3.5, seed: 59 });
+  a.daubWalls(7, 17, { posts: [0, 0.5, 1], seed: 60 });
+  a.door('L', 0.5, 0, 0.22, 11, true);
+  a.window('R', 0.5, 9, { width: 0.12, height: 4.5 });
+  a.roof(17, 15, { o: 0.1, kind: 'tiles', ridgeK: 0.85, seed: 61 });
+  const pole = a.L(0.5, 13);
+  a.line(pole, [pole[0] - 9, pole[1] + 4], PAL.timberDark, 1.3);
+  a.circle([pole[0] - 10, pole[1] + 6], 3, '#4f7a34'); a.circle([pole[0] - 8, pole[1] + 7.5], 2.4, '#3e6529');
+  a.barrel(1.92, 1.6); a.barrel(1.92, 1.25); a.barrel(1.92, 0.9);
+  a.barrel(1.0, 1.95); a.barrel(1.25, 1.97);
+  pictures.brewery = a;
+}
+
+// the bakery: stone walls under tiles, a big domed oven against the right face, loaves on the board under the window
+{
+  const a = new Art(2, 2, 0.34);
+  a.shadow(0.9);
+  a.stoneWalls(0, 15, { course: 3.8, seed: 62 });
+  a.door('L', 0.3, 0, 0.16, 11, true);
+  a.window('L', 0.72, 6, { width: 0.18, height: 5, shutters: false });
+  a.roof(15, 15, { o: 0.1, kind: 'tiles', ridgeK: 0.85, seed: 63 });
+  a.chimney(1.15, 0.85, 25, 7);
+  // the oven: a clay dome on a stone base, the fire in its mouth, a little flue on top
+  const o = a.spot(1.98, 0.95);
+  a.poly([[o[0] - 13, o[1] - 3], [o[0] + 13, o[1] - 3], [o[0] + 13, o[1] + 2], [o[0] - 13, o[1] + 2]], PAL.stoneShade);
+  a.ellipse([o[0], o[1] - 5], 13, 10, '#c99a6a', ' stroke="#6b4318" stroke-width="0.8"');
+  a.ellipse([o[0] - 3, o[1] - 9], 6, 4, '#ddb488', ' fill-opacity="0.8"');
+  a.ellipse([o[0] - 4, o[1] - 1], 4, 3.4, '#2a1a12');
+  a.ellipse([o[0] - 4, o[1] - 0.5], 2.6, 2, '#f2a33a'); a.ellipse([o[0] - 4, o[1]], 1.3, 1, '#ffe08a');
+  a.poly([[o[0] + 3, o[1] - 13], [o[0] + 3, o[1] - 19], [o[0] + 7, o[1] - 19], [o[0] + 7, o[1] - 12]], PAL.stone);
+  // the board under the window, with loaves
+  const b0 = a.spot(1.1, 1.95), b1 = a.spot(1.55, 1.95);
+  a.poly([[b0[0], b0[1] - 7], [b1[0], b1[1] - 7], [b1[0], b1[1] - 5.5], [b0[0], b0[1] - 5.5]], PAL.woodLight);
+  for (const k of [0.15, 0.4, 0.65, 0.88]) { const m = lerp(b0, b1, k); a.ellipse([m[0], m[1] - 8.2], 3, 1.8, '#b9772f', ' stroke="#7a4a1a" stroke-width="0.5"'); }
+  a.line(b0, [b0[0], b0[1] - 6], PAL.timberDark, 1); a.line(b1, [b1[0], b1[1] - 6], PAL.timberDark, 1);
+  a.sack(1.9, 0.4);
+  pictures.bakery = a;
+}
+
+// the storehouse: a long barn of planks on a stone footing under a gabled roof of shingles; in the gable end, the cart door,
+// the loft door and the hoist beam with a crate on its rope; goods waiting along the side
 {
   const a = new Art(2, 2, 0.2);
-  a.shadow(0.95);
-  a.stoneWalls(0, 3, { course: 3, seed: 72 });
-  a.plankWalls(3, 25, { boards: 16 });
-  // the double door with its Z braces, the loft door above
-  a.quadL(0.32, 0.68, 3, 19, PAL.door);
-  a.line(a.L(0.5, 3), a.L(0.5, 19), PAL.doorDark, 1);
-  for (const [t0, t1] of [[0.32, 0.5], [0.5, 0.68]]) { a.line(a.L(t0, 5), a.L(t1, 17), PAL.doorDark, 1); a.line(a.L(t0, 11), a.L(t1, 11), PAL.doorDark, 0.8); }
-  a.quadL(0.42, 0.58, 20, 24.5, PAL.doorDark);
-  const hb = a.L(0.5, 25);
-  a.line(hb, [hb[0] - 4, hb[1] + 4], PAL.timberDark, 2);
-  a.line([hb[0] - 4, hb[1] + 4], [hb[0] - 4, hb[1] + 12], '#5a4a32', 0.8);
-  a.quadR(0.45, 0.55, 15, 19, PAL.doorDark);
-  a.roof(25, 20, { o: 0.1, kind: 'slate', ridgeK: 0.8, seed: 71 });
-  a.barrel(1.92, 1.35); a.sack(1.92, 0.85); a.sack(1.8, 0.62);
+  a.shadow(1);
+  a.stoneWalls(0, 4, { course: 4, seed: 72 });
+  a.plankWalls(4, 22, { boards: 18 });
+  for (const t of [0.2, 0.4, 0.6, 0.8]) a.quadL(t - 0.025, t + 0.025, 15, 19, PAL.doorDark);
+  const r = a.gableRoof(22, 22, { o: 0.12, kind: 'shingle', wall: PAL.wood, seed: 71 });
+  gableLines(a, 22, 22, { boards: 10 });
+  // the cart door with its Z braces
+  a.quadR(0.27, 0.73, 4, 19, PAL.door);
+  a.line(a.R(0.5, 4), a.R(0.5, 19), PAL.doorDark, 1);
+  for (const [t0, t1] of [[0.27, 0.5], [0.5, 0.73]]) { a.line(a.R(t0, 6), a.R(t1, 17), PAL.doorDark, 1); a.line(a.R(t0, 11.5), a.R(t1, 11.5), PAL.doorDark, 0.8); }
+  a.quadR(0.24, 0.76, 19, 20.5, PAL.timberDark);
+  // the loft door, the hoist beam out of the gable, a crate on its rope
+  a.quadR(0.42, 0.58, 25, 33, PAL.doorDark);
+  const beam = P(a.w - a.i, a.h / 2, 37), tip = P(a.w - a.i + 0.42, a.h / 2, 37);
+  a.line(beam, tip, PAL.timberDark, 2.2);
+  a.line(tip, P(a.w - a.i + 0.42, a.h / 2, 20), '#5a4a32', 0.8);
+  a.crate(a.w - a.i + 0.42, a.h / 2, 3.6, 13);
+  // crates, barrels and sacks along the long side
+  a.crate(0.55, 1.93, 4.5); a.crate(0.85, 1.93, 4.5); a.crate(0.7, 1.93, 4, 9);
+  a.barrel(1.2, 1.95); a.barrel(1.45, 1.95);
+  a.sack(1.7, 1.95); a.sack(1.82, 1.85);
   pictures.storehouse = a;
 }
 
@@ -286,19 +433,31 @@ workshop('bakery', 61, (a) => { a.oven(1.75, 1.45); a.sack(1.9, 0.75); }, { roof
   pictures.mill = a;
 }
 
-// the stonecutter: an open lodge on posts, the banker with a block being dressed, ashlar stacked outside
+// the stonecutter: a yard white with stone dust; the lodge built of big dressed blocks under a roof of stone slabs,
+// wide open on its workshop; ashlar stacked in a pyramid, rough blocks waiting, a block on the banker with mallet and chisel
 {
-  const a = new Art(2, 2, 0.35);
-  a.ground('#b7ad98', 0.05);
-  const post = (ix, iy, col) => a.line(P(ix, iy), P(ix, iy, 15), col, 2);
-  post(0.35, 0.35, PAL.timberDark); post(1.65, 0.35, PAL.timberDark); post(0.35, 1.65, PAL.timber);
-  const bench = P(1, 1.1);
-  a.poly([[bench[0] - 9, bench[1] - 6], [bench[0] + 1, bench[1] - 11], [bench[0] + 9, bench[1] - 7], [bench[0] - 1, bench[1] - 2]], PAL.woodLight);
-  a.block(1, 1.05, 4.5);
-  post(1.65, 1.65, PAL.timber);
-  a.roof(15, 14, { o: 0.12, kind: 'thatch', ridgeK: 0.85, seed: 95 });
-  a.block(1.85, 1.15, 5); a.block(1.85, 1.65, 5); a.block(1.65, 1.88, 5); a.block(1.85, 1.4, 4.5);
-  a.rock(0.25, 1.85, 6);
+  const a = new Art(2, 2, 0.36);
+  a.ground('#d3cbb9', 0.03);
+  for (const [ix, iy] of [[0.2, 1.3], [0.5, 1.85], [1.9, 0.3], [1.5, 1.92], [1.95, 1.6], [0.9, 1.95]]) a.ellipse(a.spot(ix, iy), 2.2, 1, PAL.stoneShade, ' fill-opacity="0.6"');
+  a.rock(0.25, 0.3, 6); a.rock(0.2, 1.7, 7);
+  a.stoneWalls(0, 15, { course: 5, seed: 94 });
+  // the open workshop on the left face: dark inside, a block on the banker in the opening
+  a.quadL(0.3, 0.78, 0, 10.5, '#4a4238');
+  a.quadL(0.27, 0.81, 10.5, 12.5, PAL.stoneShade);
+  a.block(0.95 + 0.0, 1.72, 4);
+  a.roof(15, 15, { o: 0.12, kind: 'lauze', ridgeK: 0.85, seed: 95 });
+  // the ashlar pyramid in front of the right face
+  for (const iy of [0.45, 0.8, 1.15]) a.block(1.9, iy, 5);
+  for (const iy of [0.62, 0.98]) a.block(1.9, iy, 5, 9);
+  a.block(1.9, 0.8, 5, 18);
+  // the banker by the front corner: a trestle, a big block being dressed, the mallet and the chisel
+  const b = a.spot(1.5, 1.95);
+  a.line([b[0] - 7, b[1] + 1], [b[0] - 7, b[1] - 6], PAL.timberDark, 1.4); a.line([b[0] + 7, b[1] + 1], [b[0] + 7, b[1] - 6], PAL.timberDark, 1.4);
+  a.poly([[b[0] - 9, b[1] - 6], [b[0] + 9, b[1] - 6], [b[0] + 9, b[1] - 8], [b[0] - 9, b[1] - 8]], PAL.woodLight);
+  a.block(1.5, 1.95, 5.5, 8);
+  a.line([b[0] + 6, b[1] - 12], [b[0] + 10, b[1] - 17], PAL.timberDark, 1.2);
+  a.poly([[b[0] + 8, b[1] - 19], [b[0] + 12, b[1] - 17], [b[0] + 11.5, b[1] - 14.5], [b[0] + 7.5, b[1] - 16.5]], PAL.wood);
+  a.line([b[0] - 4, b[1] - 15], [b[0] - 2, b[1] - 20], PAL.iron, 1.2);
   pictures.stonecutter = a;
 }
 
