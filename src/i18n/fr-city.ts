@@ -89,5 +89,7 @@ export const frCity: Record<string, string> = {
   'domain.reason.notAdult': 'Choisissez un adulte de la ville.',
   'domain.reason.role': 'Les personnages marquants et la famille du chef restent en ville.',
   'site.lost': 'Ces terres se repeuplent : libres dans {n} j.',
+  'alert.caravan.back': 'La caravane rentre de {town}, chargée.',
+  'alert.caravan.robbed': 'La caravane de {town} rentre pillée : la moitié est perdue.',
   'site.free.text': 'Personne n’y vit encore : une famille de la ville peut y fonder un village.',
 };

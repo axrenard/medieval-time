@@ -87,6 +87,16 @@ export interface Kingdom {
   villages: DomainVillage[];
   /** a village lost in revolt: its site is free again on that day */
   lostSites?: Record<number, number>;
+  caravans: Caravan[];
+}
+/** A caravan to a town (lots of each good to sell and to buy; gold: what the sales will bring; escort: the men at arms riding with it). */
+export interface Caravan {
+  id: number; town: TownKind; route: 'road' | 'river';
+  sell: Partial<Record<Exclude<Resource, 'gold'>, number>>; buy: Partial<Record<Exclude<Resource, 'gold'>, number>>;
+  gold: number; escort: number[];
+  depart: number; arrive: number; back: number;
+  /** rolled when it reaches the town */
+  robbed?: boolean;
 }
 
 /** steward: first day the lord's steward deals again (once a season). */
@@ -115,6 +125,8 @@ export interface Villager {
   role: Role | null; spouse: number | null; parents: number[]; educated: boolean;
   /** away at war: the day this soldier comes home */
   levy?: number;
+  /** riding with that caravan */
+  caravan?: number;
   /** a notable's role, kept while they hold the chief's staff (a regent) */
   formerRole?: Role | null;
 }
