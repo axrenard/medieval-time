@@ -28,5 +28,8 @@ export const frCity: Record<string, string> = {
   'town.soon': 'Le commerce et la guerre avec les villes viendront bientôt.',
   'site.owned': 'Village rattaché à {hamlet}.',
   'site.free': 'Terres libres',
+  'chronicle.village.founded': 'Une famille de {hamlet} part défricher des terres neuves : le village de {village} est fondé.',
+  'chronicle.village.lost': '{village} se détache de {hamlet} et se donne à une autre ville.',
+  'chronicle.youths': 'Des jeunes gens de {village} viennent chercher fortune à {hamlet}.',
   'site.free.text': 'Personne n’y vit encore. On pourra bientôt y fonder un village.',
 };

@@ -106,11 +106,12 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   p.neighbor = n?.name ?? '';
   p.neighborChief = n?.chief ?? '';
   p.tax = String(taxAmount(s).gold);
+  p.village = s.kingdom?.villages.find((v) => v.id === ev.village)?.name ?? '';
   return p;
 }
 
-const open = (s: GameState, id: string, subject: number | null, neighbor: number | null = null) => {
-  s.events.pending = { id, subject, choice: null, outcome: null, neighbor };
+const open = (s: GameState, id: string, subject: number | null, neighbor: number | null = null, village?: number) => {
+  s.events.pending = { id, subject, choice: null, outcome: null, neighbor, ...(village !== undefined ? { village } : {}) };
 };
 
 /** Once a day: due follow-ups first, then maybe a random event. */
@@ -121,6 +122,7 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
   for (const e of due) {
     s.events.scheduled.splice(s.events.scheduled.indexOf(e), 1);
     if (e.subject !== null && !alive(s, e.subject)) continue; // its subject is gone: the story moves on
+    if (e.village !== undefined && !s.kingdom?.villages.some((v) => v.id === e.village)) continue; // that village is no longer ours
     const def = defs.find((d) => d.id === e.id);
     if (def && !def.when.every((c) => holds(s, c))) continue; // no longer makes sense (someone died, things changed)
     let neighbor = e.neighbor;
@@ -129,7 +131,7 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
       if (neighbor !== null && !fits.some((n) => n.id === neighbor)) continue; // that neighbour is no longer the right one
       if (neighbor === null) { if (!fits.length) continue; neighbor = rng.pick(fits).id; }
     }
-    open(s, e.id, e.subject, neighbor);
+    open(s, e.id, e.subject, neighbor, e.village);
     return;
   }
   if (buffActive(s, 'chiefRest') || d - s.events.lastRandomDay < MIN_GAP_DAYS || !rng.chance(DAILY_CHANCE)) return;
@@ -145,9 +147,9 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
 }
 
 /** An event the game requires (succession, revolt, rank): now, or as soon as the current one is closed. */
-export function trigger(s: GameState, id: string, subject: number | null = null, neighbor: number | null = null): void {
-  if (s.events.pending) s.events.scheduled.push({ day: day(s), id, subject, neighbor });
-  else open(s, id, subject, neighbor);
+export function trigger(s: GameState, id: string, subject: number | null = null, neighbor: number | null = null, village?: number): void {
+  if (s.events.pending) s.events.scheduled.push({ day: day(s), id, subject, neighbor, ...(village !== undefined ? { village } : {}) });
+  else open(s, id, subject, neighbor, village);
 }
 
 function target(s: GameState, rng: Rng, who: Role | 'subject' | 'random', ev: PendingEvent): Villager | undefined {

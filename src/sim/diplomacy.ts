@@ -249,7 +249,7 @@ export function dailyDiplomacy(s: GameState): void {
 export function seasonalDiplomacy(s: GameState, rng: Rng): void {
   for (const n of s.neighbors) {
     // a conquered village pays its tribute; an absorbed one is ours, it no longer drifts
-    if (n.absorbed === 'conquest') { s.res.gold += ABSORB.tribute.gold; s.res.food += ABSORB.tribute.food; }
+    if (n.absorbed === 'conquest' && !atLeast(s.rank, 'city')) { s.res.gold += ABSORB.tribute.gold; s.res.food += ABSORB.tribute.food; }
     if (n.absorbed) continue;
     n.strength = Math.max(5, n.strength + rng.int(-1, 3));
     n.pop = Math.max(8, n.pop + rng.int(-1, 3));

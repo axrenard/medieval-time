@@ -8,6 +8,7 @@ import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
 import { atLeast, RESOURCES, type Building, type GameState, type Job, type Resource, type Villager } from './types';
 import { WEATHER_EFFECTS } from './weather';
 import { layerCounts } from './layers';
+import { requisitionedBuilders } from './domain';
 
 export const storageCapacity = (s: GameState) =>
   s.buildings.reduce((n, b) => n + (b.built ? BUILDINGS[b.type].storage ?? 0 : 0), 0);
@@ -139,6 +140,8 @@ export function economyTick(s: GameState): void {
       for (const [r, n] of y) s.res[r] = Math.max(0, s.res[r] + n * p * k);
     }
   }
+  // men of the villages, requisitioned for the town's sites
+  builderWork += requisitionedBuilders(s) * PROD.builder * per;
   if (builderWork > 0) progressConstruction(s, builderWork * (buffActive(s, 'fastBuild') ? 1.25 : 1));
 
   s.res.food -= foodEaten(s) * per;

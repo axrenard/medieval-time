@@ -57,8 +57,33 @@ export interface Town {
   /** action -> day it becomes possible again */
   cooldowns: Record<string, number>;
 }
-/** The kingdom seen from the town: its towns, and the realm beyond the frontier. */
-export interface Kingdom { since: number; foreign: string; towns: Town[] }
+/** The villages of the town's domain, beyond the map: what each pays, how it is ruled. */
+export type VillageTax = 'low' | 'normal' | 'high';
+export type VillageYield = 'gold' | 'wood' | 'stone' | 'food';
+export type VillageWork = 'mill' | 'chapel' | 'palisade';
+export interface DomainVillage {
+  id: number; name: string;
+  /** its place on the kingdom map (0..5; the absorbed neighbours on 0..2) */
+  site: number;
+  origin: 'neighbor' | 'founded';
+  pop: number; mood: number; tax: VillageTax; yields: VillageYield; built: VillageWork[];
+  /** a townsman sent to govern it (kept whole: he comes back when recalled) */
+  provost: Villager | null;
+  /** men gone to work on the town's sites, until that day */
+  requisition?: { men: number; until: number };
+  revolt?: boolean;
+  /** the light tax promised to end a revolt, until that day */
+  concession?: number;
+  /** action -> day it becomes possible again */
+  cooldowns: Record<string, number>;
+}
+/** The kingdom seen from the town: its towns, the realm beyond the frontier, the villages of the domain. */
+export interface Kingdom {
+  since: number; foreign: string; towns: Town[];
+  villages: DomainVillage[];
+  /** a village lost in revolt: its site is free again on that day */
+  lostSites?: Record<number, number>;
+}
 
 /** steward: first day the lord's steward deals again (once a season). */
 export interface Lord {
@@ -102,6 +127,8 @@ export interface PendingEvent {
   neighbor: number | null;
   /** names as they were when the choice was made (someone may have died since) */
   params?: Record<string, string>;
+  /** the village of the domain the event is about */
+  village?: number;
 }
 
 export interface ChronicleEntry { day: number; key: string; params?: Record<string, string | number> }
@@ -125,7 +152,7 @@ export interface GameState {
     pending: PendingEvent | null;
     /** event id -> last day it fired */
     history: Record<string, number>;
-    scheduled: { day: number; id: string; subject: number | null; neighbor: number | null }[];
+    scheduled: { day: number; id: string; subject: number | null; neighbor: number | null; village?: number }[];
     lastRandomDay: number;
   };
   chronicle: ChronicleEntry[];

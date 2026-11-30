@@ -2,6 +2,7 @@
 // a mining town, the capital), and the realm beyond the frontier. Drawn from the seed alone.
 import { FOREIGN_NAMES, TOWN_NAMES } from '../content/names';
 import { dayOf } from './calendar';
+import { neighbourVillages } from './domain';
 import { createRng } from './rng';
 import { atLeast, type GameState, type Kingdom, type Town, type TownKind } from './types';
 
@@ -21,12 +22,14 @@ export function foundKingdom(s: GameState): Kingdom {
     kind, name: rng.pick([...TOWN_NAMES[kind]]), relation: kind === 'capital' ? 0 : rng.int(-10, 21),
     strength: vary(TOWNS[kind].strength), wealth: vary(TOWNS[kind].wealth), status: 'free', cooldowns: {},
   }));
-  return { since: dayOf(s.tick), foreign: rng.pick(FOREIGN_NAMES), towns };
+  return { since: dayOf(s.tick), foreign: rng.pick(FOREIGN_NAMES), towns, villages: neighbourVillages(s) };
 }
 
 /** A town gets its kingdom (once): when the bourg becomes a town, or when an older town is loaded. */
 export function ensureKingdom(s: GameState): void {
   if (!s.kingdom && atLeast(s.rank, 'city')) s.kingdom = foundKingdom(s);
+  // a kingdom from before the villages of the domain
+  if (s.kingdom) s.kingdom.villages ??= neighbourVillages(s);
 }
 
 export const townOf = (s: GameState, kind: TownKind): Town => s.kingdom!.towns.find((t) => t.kind === kind)!;
