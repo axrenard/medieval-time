@@ -106,37 +106,83 @@ pictures['chapel-bell'] = chapel(true);
 const church = (glass) => {
   const a = new Art(3, 3, 0.25);
   a.shadow(1);
-  a.stoneWalls(0, 34, { course: 5.5, seed: 41 });
-  // buttresses: narrow piers standing out of the walls
-  for (const t of [0.04, 0.5]) { a.quadL(t - 0.02, t + 0.02, 0, 30, PAL.stoneShade); a.quadL(t - 0.02, t + 0.02, 28, 30, PAL.joint); }
-  for (const t of [0.5, 0.96]) { a.quadR(t - 0.02, t + 0.02, 0, 30, PAL.joint); }
-  a.door('L', 0.3, 0, 0.12, 17, true);
-  for (const t of [0.2, 0.42, 0.64]) {
+  /** the two faces seen of a box from (x0, y0) to (x1, y1): L along its long side (y = y1), R its end (x = x1) */
+  const box = (x0, x1, y0, y1) => ({ L: (t, z) => P(x0 + t * (x1 - x0), y1, z), R: (t, z) => P(x1, y1 - t * (y1 - y0), z) });
+  const quad = (F, t0, t1, z0, z1, fill, extra) => a.poly([F(t0, z0), F(t1, z0), F(t1, z1), F(t0, z1)], fill, extra);
+  const courses = (F, z0, z1, step) => { for (let z = z0 + step; z < z1; z += step) a.line(F(0, z), F(1, z), PAL.joint, 0.5, ' stroke-opacity="0.45"'); };
+  /** a tall window or a door with a round head, on a face */
+  const arched = (F, t, w, z0, z1, fill) => {
+    const head = Array.from({ length: 9 }, (_, k) => { const th = Math.PI * k / 8; return F(t + w * Math.cos(th), z1 - w * 26 + w * 26 * Math.sin(th)); });
+    a.poly([F(t + w, z0), ...head, F(t - w, z0)], fill);
+  };
+  const STAINED = ['#b8323a', '#2f5fa8', '#d8a72a', '#2f8a5a'];
+
+  // the nave: long, its windows between pilasters, a gabled roof of tiles running back from the front
+  const nx0 = 0.2, nx1 = 2.15, ny0 = 0.75, ny1 = 2.25, wall = 30, rh = 24, o = 0.1, ym = (ny0 + ny1) / 2;
+  const N = box(nx0, nx1, ny0, ny1);
+  quad(N.L, 0, 1, 0, wall, PAL.stoneLight); quad(N.R, 0, 1, 0, wall, PAL.stone);
+  courses(N.L, 0, wall, 5.5); courses(N.R, 0, wall, 5.5);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) quad(N.L, t - 0.012, t + 0.012, 0, wall - 2, PAL.stoneShade);
+  quad(N.L, 0, 1, wall - 3, wall, PAL.stoneShade);
+  for (const t of [0.125, 0.375, 0.625, 0.875]) {
     if (glass) {
       // three colours of glass, lead between them
-      a.quadR(t - 0.03, t - 0.01, 12, 26, '#b8323a'); a.quadR(t - 0.01, t + 0.01, 12, 26, '#2f5fa8'); a.quadR(t + 0.01, t + 0.03, 12, 26, '#d8a72a');
-      a.quadR(t - 0.03, t + 0.03, 18.5, 19.5, '#2a2622');
-    } else a.quadR(t - 0.03, t + 0.03, 12, 26, PAL.glass);
+      arched(N.L, t, 0.04, 9, 24, '#2a2622');
+      quad(N.L, t - 0.033, t - 0.011, 10, 22, '#b8323a'); quad(N.L, t - 0.011, t + 0.011, 10, 22, '#2f5fa8'); quad(N.L, t + 0.011, t + 0.033, 10, 22, '#d8a72a');
+      quad(N.L, t - 0.033, t + 0.033, 15.5, 16.3, '#2a2622');
+    } else arched(N.L, t, 0.04, 9, 24, PAL.glass);
   }
-  a.roof(34, 28, { o: 0.1, kind: 'slate', ridgeK: 0.7, seed: 42 });
-  const x0 = 1.95, x1 = 2.8, y0 = 1.95, y1 = 2.8, top = 92;
-  const TL = (t, z) => P(x0 + t * (x1 - x0), y1, z), TR = (t, z) => P(x1, y1 - t * (y1 - y0), z);
-  a.poly([TL(0, 0), TL(1, 0), TL(1, top), TL(0, top)], PAL.stoneLight);
-  a.poly([TR(0, 0), TR(1, 0), TR(1, top), TR(0, top)], PAL.stone);
-  for (let z = 6; z < top; z += 6) { a.line(TL(0, z), TL(1, z), PAL.joint, 0.5, ' stroke-opacity="0.5"'); a.line(TR(0, z), TR(1, z), PAL.joint, 0.5, ' stroke-opacity="0.5"'); }
-  // the door of the tower, a round window, the belfry openings
-  a.poly([TL(0.35, 0), TL(0.65, 0), TL(0.65, 14), TL(0.5, 17), TL(0.35, 14)], PAL.door);
-  const rose = TR(0.5, 44);
-  a.circle(rose, 4, glass ? '#2f5fa8' : PAL.glass, ` stroke="${PAL.stoneShade}" stroke-width="1.2"`);
-  if (glass) a.circle(rose, 1.6, '#d8a72a');
-  for (const [F, t] of [[TL, 0.5], [TR, 0.5]]) a.poly([F(t - 0.14, 70), F(t + 0.14, 70), F(t + 0.14, 82), F(t, 85), F(t - 0.14, 82)], '#2a2622');
-  a.poly([TL(0, top), TL(1, top), TL(1, top + 3), TL(0, top + 3)], PAL.stoneShade);
-  a.poly([TR(0, top), TR(1, top), TR(1, top + 3), TR(0, top + 3)], PAL.joint);
-  const apex = P((x0 + x1) / 2, (y0 + y1) / 2, top + 3 + 40);
-  a.poly([TL(0, top + 3), TL(1, top + 3), apex], '#7d8894');
-  a.poly([TR(0, top + 3), TR(1, top + 3), apex], '#5f6a76');
-  a.line(apex, [apex[0], apex[1] - 12], '#4a3a20', 2);
-  a.line([apex[0] - 4, apex[1] - 8], [apex[0] + 4, apex[1] - 8], '#4a3a20', 2);
+  const A = P(nx0 - o, ny0 - o, wall - 1.5), B = P(nx1 + o, ny0 - o, wall - 1.5), C = P(nx1 + o, ny1 + o, wall - 1.5), D = P(nx0 - o, ny1 + o, wall - 1.5);
+  const R1 = P(nx0 - o, ym, wall + rh), R2 = P(nx1 + o, ym, wall + rh);
+  a.poly([A, B, R2, R1], PAL.tileShade);
+  a.poly([N.R(0, wall), N.R(1, wall), P(nx1, ym, wall + rh)], PAL.stone);
+  a.poly([D, C, R2, R1], PAL.tile);
+  for (const t of [0.2, 0.4, 0.6, 0.8]) a.line(lerp(D, R1, t), lerp(C, R2, t), PAL.tileLine, 0.8, ' stroke-opacity="0.6"');
+  a.joints((t, u) => lerp(lerp(D, C, t), lerp(R1, R2, t), u), 0.05, PAL.tileLine);
+  a.line(D, C, PAL.tileLine, 1.3); a.line(C, R2, PAL.tileLine, 1.6); a.line(R2, B, PAL.tileLine, 1.6); a.line(R1, R2, PAL.tileLine, 2);
+
+  // the bell tower in the middle of the front: a great rose window, a clock, the belfry, an onion dome and its cross
+  const tx0 = nx1, tx1 = 2.72, ty0 = 1.1, ty1 = 1.9, top = 104;
+  const T = box(tx0, tx1, ty0, ty1);
+  quad(T.L, 0, 1, 0, top, PAL.stoneLight); quad(T.R, 0, 1, 0, top, PAL.stone);
+  courses(T.L, 0, top, 6); courses(T.R, 0, top, 6);
+  for (const z of [36, 72]) { quad(T.L, 0, 1, z, z + 2.5, PAL.stoneShade); quad(T.R, 0, 1, z, z + 2.5, PAL.joint); }
+  // the rose window: a stone ring, twelve panes of coloured glass (dark glass before), the lead, a golden heart
+  const zc = 52, rt = 0.4, rz = 12;
+  const rim = (k, s = 1) => { const th = (Math.PI * 2 * k) / 12; return T.R(0.5 + rt * s * Math.cos(th), zc + rz * s * Math.sin(th)); };
+  a.poly(Array.from({ length: 24 }, (_, k) => rim(k / 2, 1.18)), PAL.stoneShade);
+  for (let k = 0; k < 12; k++) a.poly([T.R(0.5, zc), rim(k), rim(k + 1)], glass ? STAINED[k % 4] : PAL.glass);
+  for (let k = 0; k < 12; k++) a.line(T.R(0.5, zc), rim(k), '#2a2622', 0.7);
+  a.poly(Array.from({ length: 12 }, (_, k) => rim(k, 0.55)), 'none', ' stroke="#2a2622" stroke-width="0.7"');
+  a.poly(Array.from({ length: 12 }, (_, k) => rim(k, 0.25)), glass ? PAL.gold : PAL.stoneShade, ' stroke="#2a2622" stroke-width="0.6"');
+  // the clock above it
+  const clock = (k, s = 1) => { const th = (Math.PI * 2 * k) / 16; return T.R(0.5 + 0.17 * s * Math.cos(th), 80 + 5.5 * s * Math.sin(th)); };
+  a.poly(Array.from({ length: 16 }, (_, k) => clock(k)), '#f3efe2', ` stroke="${PAL.gold}" stroke-width="1"`);
+  a.line(T.R(0.5, 80), T.R(0.5, 84), '#2a2622', 0.9); a.line(T.R(0.5, 80), T.R(0.58, 80), '#2a2622', 0.9);
+  // the belfry: an arched opening on each face
+  for (const F of [T.L, T.R]) arched(F, 0.5, 0.12, 88, 100, '#2a2622');
+  // the cornice, the onion dome, the golden ball and the cross
+  quad(T.L, -0.03, 1.03, top, top + 3, PAL.stoneShade); quad(T.R, -0.03, 1.03, top, top + 3, PAL.joint);
+  const c = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, top + 3), wd = 20;
+  const onion = [[-0.8, 0], [-1.05, -6], [-1, -12], [-0.72, -19], [-0.32, -25], [-0.12, -29], [0, -33]];
+  a.poly([...onion.map(([x, y]) => [c[0] + x * wd, c[1] + y]), ...onion.slice(0, -1).reverse().map(([x, y]) => [c[0] - x * wd, c[1] + y])], '#6f7a86');
+  a.poly([...onion.map(([x, y]) => [c[0] - x * wd, c[1] + y])], '#56606b');
+  a.ellipse([c[0], c[1]], 0.85 * wd, 4, '#4d5660');
+  a.circle([c[0], c[1] - 35], 2.4, PAL.gold);
+  a.line([c[0], c[1] - 37], [c[0], c[1] - 49], '#4a3a20', 1.8);
+  a.line([c[0] - 4, c[1] - 45], [c[0] + 4, c[1] - 45], '#4a3a20', 1.8);
+
+  // the porch before the door: two posts of stone, a little gabled roof of tiles
+  const px0 = tx1, px1 = 2.95, py0 = 1.25, py1 = 1.75, pz = 15;
+  const Q = box(px0, px1, py0, py1);
+  arched(T.R, 0.5, 0.17, 0, 13, PAL.door);
+  quad(Q.L, 0.75, 1, 0, pz, PAL.stoneLight); quad(Q.R, 0, 0.12, 0, pz, PAL.stone); quad(Q.R, 0.88, 1, 0, pz, PAL.stone);
+  const pm = (py0 + py1) / 2;
+  a.poly([P(px0, py1 + 0.06, pz), P(px1 + 0.05, py1 + 0.06, pz), P(px1 + 0.05, pm, pz + 9), P(px0, pm, pz + 9)], PAL.tile);
+  a.poly([Q.R(0, pz), Q.R(1, pz), P(px1, pm, pz + 9)], PAL.stoneLight);
+  a.line(P(px1 + 0.05, py1 + 0.06, pz), P(px1 + 0.05, pm, pz + 9), PAL.tileLine, 1.4);
+  a.line(P(px1 + 0.05, pm, pz + 9), P(px1 + 0.05, py0 - 0.06, pz), PAL.tileLine, 1.4);
+  if (glass) a.poly(Array.from({ length: 10 }, (_, k) => { const th = (Math.PI * 2 * k) / 10; return Q.R(0.5 + 0.12 * Math.cos(th), pz + 3.5 + 2.2 * Math.sin(th)); }), PAL.gold);
   return a;
 };
 pictures.church = church(false);
