@@ -160,15 +160,20 @@ export class TerrainLayer {
     const m = this.state.map, road = m.road ?? [], g = this.road.clear();
     if (road.length < 2) return;
     const pts = road.map((p) => tileToScreen(p.x + 0.5, p.y + 0.5));
+    // the paved way stops at the river: the bridges carry it over
+    const dry = road.map((p) => m.terrain[idx(m, p.x, p.y)] !== T.ford);
     const along = (width: number, color: number) => {
-      g.moveTo(pts[0].x, pts[0].y);
-      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+      for (let k = 0; k < pts.length; k++) {
+        if (!dry[k]) continue;
+        if (k === 0 || !dry[k - 1]) g.moveTo(pts[k].x, pts[k].y); else g.lineTo(pts[k].x, pts[k].y);
+      }
       g.stroke({ width, color, cap: 'round', join: 'round' });
     };
     along(20, this.winter ? 0xb9c2c9 : 0x8a8070);
     along(16, this.winter ? 0xe8edf0 : 0xc2b8a3);
     // cobbles in rows across the way
     for (let k = 1; k < pts.length; k++) {
+      if (!dry[k] || !dry[k - 1]) continue;
       const a = pts[k - 1], b = pts[k], len = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
       for (let d = 2; d < len; d += 5)
         for (const side of [-5, 0, 5]) g.ellipse(a.x + ux * (d + (side ? 2.5 : 0)) - uy * side, a.y + uy * (d + (side ? 2.5 : 0)) + ux * side, 2, 1.1)
@@ -180,15 +185,45 @@ export class TerrainLayer {
       g.rect(p.x - 2, p.y - 9, 4, 9).fill(C.stoneLight).stroke({ width: 0.6, color: C.stoneDark });
       g.ellipse(p.x, p.y - 9, 2, 1).fill(C.stone);
     }
-    // the bridge: planks across the river, a railing on each side
+    // the bridges: one for each crossing of the river, from the bank before it to the bank after it
+    const wet = (k: number) => m.terrain[idx(m, road[k].x, road[k].y)] === T.ford;
     for (let k = 0; k < road.length; k++) {
-      if (m.terrain[idx(m, road[k].x, road[k].y)] !== T.ford) continue;
-      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
-      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, nx = -uy, ny = ux, c = pts[k];
-      const q = (s: number, t: number) => [c.x + ux * s + nx * t, c.y + uy * s + ny * t];
-      g.poly([...q(-20, -11), ...q(20, -11), ...q(20, 11), ...q(-20, 11)]).fill(C.wood).stroke({ width: 1, color: C.woodDark });
-      for (let s = -18; s <= 18; s += 4) g.moveTo(...(q(s, -11) as [number, number])).lineTo(...(q(s, 11) as [number, number])).stroke({ width: 0.8, color: C.woodDark, alpha: 0.6 });
-      for (const t of [-11, 11]) g.moveTo(q(-20, t)[0], q(-20, t)[1] - 6).lineTo(q(20, t)[0], q(20, t)[1] - 6).stroke({ width: 1.6, color: C.woodDark });
+      if (!wet(k) || (k > 0 && wet(k - 1))) continue;
+      let j = k;
+      while (j + 1 < road.length && wet(j + 1)) j++;
+      const a = road[Math.max(0, k - 1)], b = road[Math.min(road.length - 1, j + 1)];
+      this.drawBridge(g, { x: a.x + 0.5, y: a.y + 0.5 }, { x: b.x + 0.5, y: b.y + 0.5 });
+    }
+  }
+
+  /**
+   * A wooden bridge lying on the ground plane from bank to bank (tile coordinates): stone piers in the water,
+   * a deck of planks with its edge, posts and a rail on each side.
+   */
+  private drawBridge(g: Graphics, a: Point, b: Point): void {
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, half = 0.45, nx = -uy * half, ny = ux * half;
+    const H = 5;
+    /** a point of the bridge: s along it (tiles), t across it (-1..1), z above the water (px) */
+    const at = (s: number, t: number, z = H): [number, number] => {
+      const p = tileToScreen(a.x + ux * s + nx * t, a.y + uy * s + ny * t);
+      return [p.x, p.y - z];
+    };
+    // the piers, in the water under the deck
+    for (const f of [0.38, 0.62]) {
+      const [x, y] = at(len * f, 0, 0);
+      g.poly([x - 7, y + 2, x - 7, y - H, x + 7, y - H, x + 7, y + 2]).fill(C.stone).stroke({ width: 0.8, color: C.stoneDark });
+      g.ellipse(x, y + 2, 7, 2.2).fill({ color: 0xffffff, alpha: 0.35 });
+    }
+    // the edge of the deck on the side facing us, then the deck and its planks
+    const front = at(len / 2, 1)[1] > at(len / 2, -1)[1] ? 1 : -1;
+    g.poly([...at(0, front), ...at(len, front), ...at(len, front, H - 3), ...at(0, front, H - 3)]).fill(C.woodDark);
+    g.poly([...at(0, -1), ...at(len, -1), ...at(len, 1), ...at(0, 1)]).fill(this.winter ? 0xd9d2c4 : C.wood).stroke({ width: 0.8, color: C.woodDark });
+    for (let s = 0.12; s < len; s += 0.16) g.moveTo(...at(s, -1)).lineTo(...at(s, 1)).stroke({ width: 0.7, color: C.woodDark, alpha: 0.55 });
+    // the railings: posts, and a rail along their tops
+    for (const t of [-1, 1]) {
+      for (let s = 0.1; s <= len - 0.05; s += 0.35) { const [x, y] = at(s, t); g.moveTo(x, y).lineTo(x, y - 6).stroke({ width: 1.3, color: C.woodDark }); }
+      g.moveTo(...at(0.1, t, H + 6)).lineTo(...at(len - 0.05, t, H + 6)).stroke({ width: 1.4, color: C.woodDark });
     }
   }
 
