@@ -5,6 +5,10 @@ import { T, type Terrain } from '../sim/map';
 import { createRng } from '../sim/rng';
 import type { BuildingType, Job, Point } from '../sim/types';
 import { C } from './palette';
+import councilSvg from './art/council.svg?raw';
+
+/** The town hall's chimney top, as drawn in council.svg (printed by scripts/art/council.mjs). */
+const COUNCIL_CHIMNEY: Point = { x: 29.8, y: -21.3 };
 
 /** A baked texture and the point of it that sits on the object's anchor. */
 export interface Tex { texture: Texture; pivot: Point }
@@ -197,14 +201,11 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
   switch (type) {
     case 'hut': chimney = house(g, w, h, thatched); break;
     case 'storehouse': house(g, w, h, { ...slate, wall: C.woodLight, wallDark: C.wood, timber: false, wallH: 24 }); break;
-    case 'council': {
-      // the town hall: its fire is on the square in front (drawn outside the footprint, it overlapped the buildings below)
-      chimney = house(g, w, h, { ...slate, wall: C.plaster, wallDark: C.plasterDark, timber: true, chimney: true });
-      const pole = P(0.3, 0.3);
-      g.moveTo(pole[0], pole[1]).lineTo(pole[0], pole[1] - 62).stroke({ width: 2, color: C.woodDark });
-      g.poly([pole[0], pole[1] - 62, pole[0] + 16, pole[1] - 57, pole[0], pole[1] - 50]).fill(0x8e2f2f);
+    case 'council':
+      // the town hall: drawn apart as a vector picture (scripts/art/council.mjs); its fire is on the square in front
+      g.svg(councilSvg);
+      chimney = COUNCIL_CHIMNEY;
       break;
-    }
     case 'chapel': {
       house(g, w, h, { ...slate, inset: 0.35, wallH: 30, roofH: 30 });
       const t = P(0.9, 0.9);
