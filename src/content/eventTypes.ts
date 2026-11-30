@@ -101,6 +101,8 @@ export interface EventDef {
   /** never drawn at random: triggered by the game or by a follow-up */
   forced?: boolean;
   moral?: boolean;
+  /** an offer to settle in the village: more frequent, and back sooner, when the people are happy */
+  welcoming?: boolean;
   subject?: SubjectKind;
   /** the neighbouring village the event is about (drawn when it fires) */
   neighbor?: 'random' | 'hostile' | 'friendly' | 'ally' | 'overlord';

@@ -67,10 +67,19 @@ function holds(s: GameState, c: Cond): boolean {
 
 export { holds };
 
+/**
+ * Offers to settle follow the people's mood (Axel's rule): x 2 x happiness / 100, so as usual at 50, rarer when gloomy
+ * (never under a quarter), up to twice as likely when everyone is happy. It also brings them back sooner.
+ */
+export const WELCOME = { min: 0.25 };
+export const welcomeBoost = (s: GameState) => Math.max(WELCOME.min, (2 * averageHappiness(s)) / 100);
+/** The weight of an event in the daily draw. */
+export const eventWeight = (s: GameState, def: EventDef) => def.weight * (def.welcoming ? welcomeBoost(s) : 1);
+
 export function eligible(s: GameState, def: EventDef): boolean {
   if (def.forced) return false;
   const last = s.events.history[def.id];
-  if (last !== undefined && (def.once || day(s) - last < (def.cooldown ?? DEFAULT_COOLDOWN))) return false;
+  if (last !== undefined && (def.once || day(s) - last < (def.cooldown ?? DEFAULT_COOLDOWN) / (def.welcoming ? welcomeBoost(s) : 1))) return false;
   if (def.subject && !subjects(s, def.subject).length) return false;
   if (def.neighbor && !neighborsFor(s, def.neighbor).length) return false;
   // a hamlet only hears from its lord (an overlord, after a lost war, still makes demands)
@@ -124,8 +133,9 @@ export function dailyEvents(s: GameState, rng: Rng, defs: EventDef[]): void {
   if (buffActive(s, 'chiefRest') || d - s.events.lastRandomDay < MIN_GAP_DAYS || !rng.chance(DAILY_CHANCE)) return;
   const pool = defs.filter((def) => eligible(s, def)).sort((a, b) => b.weight - a.weight);
   if (!pool.length) return;
-  let r = rng.next() * pool.reduce((n, def) => n + def.weight, 0);
-  const def = pool.find((x) => (r -= x.weight) < 0) ?? pool[pool.length - 1];
+  const weight = (def: EventDef) => eventWeight(s, def);
+  let r = rng.next() * pool.reduce((n, def) => n + weight(def), 0);
+  const def = pool.find((x) => (r -= weight(x)) < 0) ?? pool[pool.length - 1];
   const subject = def.subject ? rng.pick(subjects(s, def.subject)).id : null;
   const neighbor = def.neighbor ? rng.pick(neighborsFor(s, def.neighbor)).id : null;
   open(s, def.id, subject, neighbor);
