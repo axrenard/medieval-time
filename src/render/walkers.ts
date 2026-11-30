@@ -9,6 +9,7 @@ import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { depthOf } from './objects';
 import { layerOfHome } from '../sim/layers';
+import { alongWay, partyPhase, ringSpot, TURNS, watchFestival } from './party';
 import { sprite, type Textures } from './textures';
 
 /** Changing zIndex re-sorts the whole object layer: only do it when the rounded depth changes. */
@@ -21,6 +22,8 @@ interface Wanderer { x: number; y: number; tx: number; ty: number; wait: number 
 interface Walker extends Wanderer {
   id: number; s: Sprite; texKey: string; path: Point[] | null; pathKey: string;
   anchor: Point; radius: number; phase: number; child: boolean; homeless: boolean; sick: boolean;
+  /** where it was last seen (or would come out: its door), whence it goes to a feast */
+  last: Point;
 }
 
 // Schedule as fractions of the day: go to work, work, come back; hidden at home at night.
@@ -109,6 +112,11 @@ export class Walkers {
   /** Tiles under a building one cannot walk through (the square and fields are open ground). */
   private blocked: Blocked = () => 0;
   private rnd = () => ((this.seed = (this.seed * 16807) % 2147483647) / 2147483647);
+  private occ: Int32Array | null = null;
+  /** a festival chosen, its window still open */
+  private armed = false;
+  /** the feast on the square: when it began (in days), its middle, each one's way there and place in the ring */
+  private party: { start: number; centre: Point; adults: number; children: number; ways: Map<number, { k: number; way: Point[] }> } | null = null;
 
   constructor(private layer: Container, private tex: Textures) {}
 
@@ -121,6 +129,7 @@ export class Walkers {
     const site = state.buildings.find((b) => !b.built && !b.ruined);
     const day = dayOf(state.tick);
     this.paths.clear();
+    this.occ = occ;
     const size = state.map.size;
     const solid = new Int32Array(size * size);
     for (let i = 0; i < occ.length; i++) {
@@ -152,7 +161,7 @@ export class Walkers {
         const s = sprite(this.tex.villagers[texKey]);
         this.layer.addChild(s);
         w = { id: v.id, s, texKey, path: null, pathKey: '', anchor: start, radius: 2, phase: (v.id % 7) * 0.006,
-          child, homeless: !home, sick: v.sick, x: start.x, y: start.y, tx: start.x, ty: start.y, wait: this.rnd() * 2 };
+          child, homeless: !home, sick: v.sick, x: start.x, y: start.y, tx: start.x, ty: start.y, wait: this.rnd() * 2, last: start };
         this.items.set(v.id, w);
       }
       if (w.texKey !== texKey) { w.s.texture = this.tex.villagers[texKey].texture; w.texKey = texKey; }
@@ -196,20 +205,49 @@ export class Walkers {
     return [...this.items.values()].flatMap((w) => (w.path ? [w.path] : []));
   }
 
+  /** A festival is held: everyone leaves what they are doing for the square, by the ways, to dance in a ring. */
+  private startParty(state: GameState, now: number): void {
+    const square = state.buildings.find((b) => b.type === 'square') ?? state.buildings.find((b) => b.type === 'council');
+    if (!square || !this.occ) return;
+    const goal = rectOf(square), who = [...this.items.values()].filter((w) => !w.sick).sort((a, b) => a.id - b.id);
+    const adults = who.filter((w) => !w.child), children = who.filter((w) => w.child);
+    const ways = new Map<number, { k: number; way: Point[] }>();
+    for (const group of [adults, children]) group.forEach((w, k) => {
+      const from = w.last, path = findPath(state, this.occ!, { x: Math.floor(from.x), y: Math.floor(from.y), w: 1, h: 1 }, goal);
+      ways.set(w.id, { k, way: [from, ...(path ?? []).map((q) => ({ x: q.x + 0.5, y: q.y + 0.5 }))] });
+    });
+    this.party = { start: now, centre: centerOf(square), adults: adults.length, children: children.length, ways };
+  }
+
   update(state: GameState, dtMs: number, dayFraction: number, night: boolean): void {
     const dtS = dtMs / 1000;
     const council = state.buildings.find((b) => b.type === 'square') ?? state.buildings.find((b) => b.type === 'council');
+    // a festival held: the feast on the square, until it is over
+    const now = dayOf(state.tick) + dayFraction, watch = watchFestival(this.armed, state.events.pending);
+    this.armed = watch.armed;
+    if (watch.start) this.startParty(state, now);
+    if (this.party && partyPhase(now - this.party.start).phase === 'over') this.party = null;
     for (const w of this.items.values()) {
       if (w.sick) { w.s.visible = false; continue; }
       w.s.pivot.y = this.tex.villagers[w.texKey].pivot.y;
       const f = dayFraction - w.phase;
       let pos: Point | null = null;
-      if (w.path && w.path.length) {
+      const feast = this.party?.ways.get(w.id);
+      if (this.party && feast) {
+        // there by the ways, round and round the middle hopping, back the same way
+        const { phase, t } = partyPhase(now - this.party.start), centre = this.party.centre;
+        const ring = (turn: number) => ringSpot(centre, feast.k, w.child ? this.party!.children : this.party!.adults, turn, w.child);
+        pos = phase === 'go' ? alongWay([...feast.way, ring(0)], t)
+          : phase === 'dance' ? ring(t * TURNS)
+          : alongWay([ring(TURNS), ...[...feast.way].reverse()], t);
+        w.s.visible = true;
+        if (phase === 'dance') w.s.pivot.y += Math.abs(Math.sin(performance.now() / 140 + w.id)) * 3;
+      } else if (w.path && w.path.length) {
         const p = f < GO[0] || f >= BACK[1] ? -1
           : f < GO[1] ? (f - GO[0]) / (GO[1] - GO[0])
           : f < BACK[0] ? 1
           : 1 - (f - BACK[0]) / (BACK[1] - BACK[0]);
-        if (p < 0) { w.s.visible = false; continue; }
+        if (p < 0) { w.s.visible = false; w.last = w.path[0]; continue; }
         const at = p * (w.path.length - 1), i = Math.floor(at), t = at - i;
         const a = w.path[i], b = w.path[Math.min(i + 1, w.path.length - 1)];
         pos = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
@@ -217,11 +255,12 @@ export class Walkers {
         // at work: a little bob, as if busy
         if (p === 1) w.s.pivot.y = this.tex.villagers[w.texKey].pivot.y + Math.abs(Math.sin(performance.now() / 180 + w.id)) * 1.5;
       } else {
-        if (night && !w.homeless) { w.s.visible = false; continue; }
+        if (night && !w.homeless) { w.s.visible = false; w.last = { x: w.x, y: w.y }; continue; }
         stepWander(w, w.anchor, w.radius, dtS, this.rnd, this.blocked);
         pos = { x: w.x, y: w.y };
         w.s.visible = true;
       }
+      if (!feast) w.last = pos;
       const sp = tileToScreen(pos.x, pos.y);
       w.s.position.set(sp.x, sp.y);
       setDepth(w.s, pos.x, pos.y);
