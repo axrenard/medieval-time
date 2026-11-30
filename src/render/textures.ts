@@ -380,11 +380,14 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       // a stone nave, a choir, a tall bell tower with a spire
       house(g, w, h, { ...slate, inset: 0.3, wallH: 36, roofH: 34 });
       const t = P(w * 0.85, h * 0.85);
-      g.rect(t[0] - 9, t[1] - 78, 18, 60).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
-      g.rect(t[0] - 3, t[1] - 70, 6, 9).fill(0x2a2622);
-      g.poly([t[0] - 11, t[1] - 78, t[0] + 11, t[1] - 78, t[0], t[1] - 112]).fill(C.slateDark);
-      g.moveTo(t[0], t[1] - 112).lineTo(t[0], t[1] - 124).stroke({ width: 2, color: 0x4a3a20 });
-      g.moveTo(t[0] - 4, t[1] - 120).lineTo(t[0] + 4, t[1] - 120).stroke({ width: 2, color: 0x4a3a20 });
+      // the tower rises well above the nave; its spire is lighter than the roof so it stands out
+      g.rect(t[0] - 9, t[1] - 100, 18, 82).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+      g.rect(t[0] + 1, t[1] - 100, 8, 82).fill(C.stone);
+      g.rect(t[0] - 3, t[1] - 92, 6, 10).fill(0x2a2622);
+      g.poly([t[0] - 11, t[1] - 100, t[0] + 11, t[1] - 100, t[0], t[1] - 138]).fill(0x7d8894).stroke({ width: 1, color: 0x3a4048 });
+      g.poly([t[0], t[1] - 100, t[0] + 11, t[1] - 100, t[0], t[1] - 138]).fill(0x5f6a76);
+      g.moveTo(t[0], t[1] - 138).lineTo(t[0], t[1] - 150).stroke({ width: 2, color: 0x4a3a20 });
+      g.moveTo(t[0] - 4, t[1] - 146).lineTo(t[0] + 4, t[1] - 146).stroke({ width: 2, color: 0x4a3a20 });
       break;
     }
     case 'wall': break; // drawn along the border (terrain.ts)
