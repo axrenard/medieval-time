@@ -3,8 +3,9 @@ import { lightAt } from '../../src/render/light';
 import { C } from '../../src/render/palette';
 
 describe('lightAt', () => {
-  it('is plain daylight at midday', () => {
-    expect(lightAt(0.4)).toBe(0xffffff);
+  it('is a warm, almost white daylight at midday', () => {
+    expect(lightAt(0.4)).toBe(C.day);
+    for (const s of [16, 8, 0]) expect((C.day >> s) & 255).toBeGreaterThanOrEqual(0xf0);
   });
   it('is night blue in the middle of the night', () => {
     expect(lightAt(0.9)).toBe(C.night);
