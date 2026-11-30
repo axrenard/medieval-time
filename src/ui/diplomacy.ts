@@ -5,7 +5,7 @@ import {
   ABSORB, ally, askHelp, buyFreedom, claimLand, conquer, COOLDOWN, proposeUnion, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
   type ActionResult, type Dealing,
 } from '../sim/diplomacy';
-import type { GameState, Neighbor, Resource } from '../sim/types';
+import { atLeast, type GameState, type Neighbor, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 
@@ -83,8 +83,8 @@ export function mountDiplomacy(ctx: UiContext) {
     return h('div', { class: 'steward', 'data-steward': '' },
       h('h4', {}, t('dip.steward')),
       h('div', { class: 'trade' }, select,
-        deal(t('dip.steward.sell', { n: lotOf(g), res: t(`res.${g}`).toLowerCase(), price: stewardPrice(g, 'sell') }), () => intendant(s, g, 'sell')),
-        deal(t('dip.steward.buy', { price: stewardPrice('tools', 'buy') }), () => intendant(s, 'tools', 'buy'))),
+        deal(t('dip.steward.buy', { n: lotOf('tools'), price: stewardPrice('tools', 'buy') }), () => intendant(s, 'tools', 'buy')),
+        deal(t('dip.sell', { n: lotOf(g), price: stewardPrice(g, 'sell') }), () => intendant(s, g, 'sell'))),
       h('p', { class: 'note' }, left ? t('dip.steward.next', { n: left }) : t('dip.steward.rule')));
   }
 
@@ -95,7 +95,7 @@ export function mountDiplomacy(ctx: UiContext) {
       h('p', { class: 'note' }, t('dip.lord.line', { temper: t(`temper.${s.lord.temper}`) })),
       h('dl', {},
         h('dt', {}, t('dip.relation')), h('dd', {}, t(`relation.${relationLabel(s.lord.relation)}`)),
-        h('dt', {}, t('dip.tax')), h('dd', {}, t('dip.tax.amount', { gold: tax.gold, food: tax.food }))),
+        h('dt', {}, t('dip.tax')), h('dd', {}, t(atLeast(s.rank, 'bourg') ? 'dip.tax.gold' : 'dip.tax.amount', { gold: tax.gold, food: tax.food }))),
       steward(s));
     const adults = workforce(s).length, guards = 2 * s.villagers.filter((v) => v.job === 'guard').length;
     const total = Math.floor(ourStrength(s));

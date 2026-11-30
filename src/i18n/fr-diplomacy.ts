@@ -28,7 +28,7 @@ export const frDiplomacy: Record<string, string> = {
   'event.lord_tax.result.plead.else': 'Le roi n’a rien voulu entendre : on paie en écus, en entier.',
   'event.lord_tax.result.refuse': 'Les collecteurs repartent les mains vides. Le roi n’oubliera pas.',
   'event.royal_tax.title': 'L’impôt du roi',
-  'event.royal_tax.text': 'Les collecteurs du roi {lord} sont là pour l’impôt de l’année : {tax} écus. Le roi ne veut plus de grain : son seigneur de {hamlet} paie en monnaie sonnante.',
+  'event.royal_tax.text': 'Les collecteurs du roi {lord} sont là pour l’impôt de l’année : {tax} écus, en monnaie sonnante. Le seigneur de {hamlet} doit payer.',
   'event.royal_tax.choice.gold': 'Payer en écus',
   'event.royal_tax.choice.plead': 'Plaider les temps difficiles',
   'event.royal_tax.choice.refuse': 'Refuser de payer',

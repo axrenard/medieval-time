@@ -37,6 +37,9 @@
 /* top bar */
 .hud { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: space-between; padding: 6px 10px; }
 .hud .res { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+/* the goods (village, bourg): their own line under the main resources */
+.hud .goods { flex-basis: 100%; padding-top: 4px; border-top: 1px solid var(--parchment-deep); font-size: 14px; }
+.hud .goods[hidden], .hud .chip[hidden] { display: none; }
 .chip { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
 .chip .ico { font-size: 18px; }
 .chip.low { color: var(--red); }
@@ -65,7 +68,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .bar .btn { display: inline-flex; align-items: center; gap: 6px; }
 
 /* panel: side on desktop, bottom sheet on phones */
-.panel { position: absolute; top: 70px; right: 8px; width: 360px; max-height: calc(100% - 160px); display: flex; flex-direction: column; }
+.panel { position: absolute; top: calc(var(--hud-bottom, 62px) + 8px); right: 8px; width: 360px; max-height: calc(100% - var(--hud-bottom, 62px) - 100px); display: flex; flex-direction: column; }
 .panel[hidden] { display: none; }
 .panel header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 14px; border-bottom: 2px solid var(--parchment-deep); }
 .panel h2 { margin: 0; font: 600 20px var(--serif); }

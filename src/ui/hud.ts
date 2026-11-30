@@ -4,7 +4,7 @@ import { dayInSeason, dayOf, seasonOf, yearOf } from '../sim/calendar';
 import { dailyBalance, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
 import { averageHappiness } from '../sim/population';
-import { MAIN_RESOURCES as RESOURCES, type GameState, type Resource } from '../sim/types';
+import { atLeast, BOURG_GOODS, GOODS, MAIN_RESOURCES as RESOURCES, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { num, signed } from './format';
@@ -30,9 +30,11 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
     const el = h('span', { class: 'chip', title: label }, ico, value);
     return { el, value, ico };
   };
-  const res = Object.fromEntries(RESOURCES.map((r) => [r, chip(RES_ICON[r], t(`res.${r}`))])) as Record<Resource, ReturnType<typeof chip>>;
+  // every resource has its chip: the goods on a second line, from the rank that makes them
+  const ALL: Resource[] = [...RESOURCES, ...GOODS];
+  const res = Object.fromEntries(ALL.map((r) => [r, chip(RES_ICON[r], t(`res.${r}`))])) as Record<Resource, ReturnType<typeof chip>>;
   // gained or lost per day, so a lean season shows before the stores run out (phones: food only)
-  const FLOWS = RESOURCES.filter((r) => r !== 'gold');
+  const FLOWS = ALL.filter((r) => r !== 'gold');
   const rates = Object.fromEntries(FLOWS.map((r) => [r, h('span', { class: r === 'food' ? 'rate' : 'rate minor', 'data-rate': r })])) as Record<Resource, HTMLElement>;
   for (const r of FLOWS) res[r].el.append(rates[r]);
   const pop = chip('population', t('res.population'));
@@ -42,9 +44,11 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
   const weather = h('span', { class: 'chip weather', role: 'img' });
   const speedBtns = SPEED_ICONS.map((name, i) =>
     h('button', { 'aria-label': t(`ui.speed.${i}`), title: t(`ui.speed.${i}`), onclick: () => ctx.setSpeed(i as Speed) }, icon(name)));
+  const goodsRow = h('div', { class: 'res goods', hidden: true }, ...GOODS.map((r) => res[r].el));
   const bar = h('div', { class: 'hud frame' },
     h('div', { class: 'res' }, ...RESOURCES.map((r) => res[r].el), pop.el, mood.el),
-    h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)));
+    h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)),
+    goodsRow);
   root.append(bar);
   // the bar's real height (it wraps on phones): panels, messages and banner are placed below it
   const publish = () => root.style.setProperty('--hud-bottom', `${Math.ceil(bar.getBoundingClientRect().bottom)}px`);
@@ -54,9 +58,11 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
   return {
     update(s: GameState) {
       const cap = storageCapacity(s);
-      for (const r of RESOURCES) {
+      goodsRow.hidden = s.rank === 'hamlet';
+      for (const r of BOURG_GOODS) res[r].el.hidden = !atLeast(s.rank, 'bourg');
+      for (const r of ALL) {
         setText(res[r].value, String(Math.floor(s.res[r])));
-        res[r].el.classList.toggle('low', r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10);
+        res[r].el.classList.toggle('low', RESOURCES.includes(r) && (r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10));
         if (r === 'tools') res[r].el.title = t('ui.tools');
         else if (r !== 'gold') res[r].el.title = `${t(`res.${r}`)} — ${t('ui.storage', { n: cap })}`;
       }
