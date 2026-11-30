@@ -1,0 +1,51 @@
+// Who comes to the village with an event, and by which way (pure: no drawing here).
+import { idx, T, type GameMap } from '../sim/map';
+import type { Point } from '../sim/types';
+
+export type VisitorKind = 'rider' | 'cart' | 'pilgrim' | 'traveller';
+
+/** The events that bring people to the square: the king's men ride in, merchants drive a cart, pilgrims and newcomers walk. */
+const KINDS: Record<VisitorKind, string[]> = {
+  rider: ['lord_envoy', 'lord_tax', 'royal_tax', 'lord_levy', 'lord_decree', 'land_offer', 'lord_letter', 'bourg_levy', 'jealous_lord', 'banquet', 'lord_punitive'],
+  cart: ['merchant', 'merchant_caravan', 'cloth_merchant', 'fair', 'market_day', 'merchant_loan', 'merchant_repay'],
+  pilgrim: ['pilgrims', 'relic_pilgrims'],
+  traveller: ['refugees', 'travellers_settle', 'families_come', 'land_settlers', 'fever_family'],
+};
+
+export function visitorKind(eventId: string): VisitorKind | null {
+  for (const [kind, ids] of Object.entries(KINDS) as [VisitorKind, string[]][]) if (ids.includes(eventId)) return kind;
+  return null;
+}
+
+/**
+ * The way in: along the royal road from some 30 tiles off (on one side or the other, by `side` in 0..1),
+ * to where the road comes nearest, then straight to the target (the square). Tile coordinates, tile centres.
+ */
+export function visitorRoute(m: GameMap, target: Point, side: number): Point[] {
+  const road = m.road ?? [];
+  if (!road.length) return [target];
+  let near = 0, best = Infinity;
+  road.forEach((p, k) => { const d = Math.hypot(p.x + 0.5 - target.x, p.y + 0.5 - target.y); if (d < best) { best = d; near = k; } });
+  const from = side < 0.5 ? Math.max(0, near - 30) : Math.min(road.length - 1, near + 30);
+  const step = from <= near ? 1 : -1;
+  const out: Point[] = [];
+  for (let k = from; k !== near + step; k += step) out.push({ x: road[k].x + 0.5, y: road[k].y + 0.5 });
+  out.push(target);
+  return out;
+}
+
+/** The river's course down the middle of its bed, from one edge of the map to the other (for the boats). */
+export function riverLine(m: GameMap): Point[] {
+  const wet = (x: number, y: number) => { const t = m.terrain[idx(m, x, y)]; return t === T.water || t === T.ford; };
+  // the river runs along the axis where its tiles spread the most
+  let minX = m.size, maxX = 0, minY = m.size, maxY = 0;
+  for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (wet(x, y)) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+  const vertical = maxY - minY >= maxX - minX;
+  const line: Point[] = [];
+  for (let a = 0; a < m.size; a++) {
+    let sum = 0, n = 0;
+    for (let b = 0; b < m.size; b++) if (vertical ? wet(b, a) : wet(a, b)) { sum += b; n++; }
+    if (n) line.push(vertical ? { x: sum / n + 0.5, y: a + 0.5 } : { x: a + 0.5, y: sum / n + 0.5 });
+  }
+  return line;
+}

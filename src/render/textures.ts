@@ -496,6 +496,78 @@ function priest(r: Renderer): Tex {
   return bake(r, g, 3);
 }
 
+// ---------- visitors (they come with events, along the royal road) ----------
+
+/** One of the king's men on horseback, the royal banner on his lance. */
+function rider(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 9, 2.6).fill({ color: 0x000000, alpha: 0.2 });
+  for (const x of [-6, -3.5, 4, 6.5]) g.moveTo(x, -6).lineTo(x + (x < 0 ? -0.6 : 0.6), 0).stroke({ width: 1.4, color: 0x4a3020 });
+  g.ellipse(0, -8, 8.5, 4).fill(0x8a5a32);
+  g.poly([6.5, -9, 11, -15, 13, -13.5, 9, -7]).fill(0x8a5a32);
+  g.poly([-8, -9, -12, -4, -10.5, -3.5]).fill(0x4a3020);
+  g.roundRect(-2.6, -18, 5.2, 9, 1.6).fill(0x2f4f8e);
+  g.circle(0, -20.5, 2.4).fill(C.skin);
+  g.moveTo(3.5, -6).lineTo(3.5, -32).stroke({ width: 1, color: 0x5a4a32 });
+  g.poly([3.5, -32, 12, -30, 3.5, -27]).fill(0x2f4f8e);
+  g.circle(6.5, -29.8, 0.9).fill(0xd8a72a);
+  return bake(r, g, 3);
+}
+
+/** A merchant's cart: a covered wagon on two wheels, drawn by a horse. */
+function cart(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 15, 3.2).fill({ color: 0x000000, alpha: 0.2 });
+  for (const x of [5, 8, 12, 14]) g.moveTo(x, -5).lineTo(x, 0).stroke({ width: 1.2, color: 0x4a3020 });
+  g.ellipse(10, -7, 5.5, 2.8).fill(0x7a5a3a);
+  g.poly([14.5, -8, 17.5, -12, 18.5, -11, 16, -6.5]).fill(0x7a5a3a);
+  g.moveTo(-2, -6).lineTo(6, -7).stroke({ width: 1, color: 0x4a3020 });
+  g.rect(-14, -11, 13, 6).fill(C.wood).stroke({ width: 0.6, color: C.woodDark });
+  g.poly([-14, -11, -12, -19, -3, -19, -1, -11]).fill(0xefe4c8).stroke({ width: 0.6, color: 0xb8a37a });
+  g.circle(-7.5, -4, 4).stroke({ width: 1.4, color: C.woodDark });
+  g.moveTo(-11.5, -4).lineTo(-3.5, -4).moveTo(-7.5, -8).lineTo(-7.5, 0).stroke({ width: 0.7, color: C.woodDark });
+  return bake(r, g, 3);
+}
+
+/** A pilgrim: a brown robe, a wide hat with its shell, a staff. */
+function pilgrim(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
+  g.poly([-4, 0, 4, 0, 3, -11, -3, -11]).fill(0x6b5038);
+  g.circle(0, -13.5, 2.6).fill(C.skin);
+  g.ellipse(0, -15.5, 5, 1.4).fill(0x4a3a28);
+  g.ellipse(0, -16.4, 2.4, 1.4).fill(0x4a3a28);
+  g.circle(1.5, -15.6, 0.8).fill(0xf4efe2);
+  g.moveTo(4.5, 1).lineTo(4.5, -19).stroke({ width: 1, color: 0x5a4a32 });
+  return bake(r, g, 3);
+}
+
+/** A traveller on the road, a bundle on the back. */
+function traveller(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
+  g.rect(-2.8, -4, 2, 4).fill(0x4a3a2a).rect(0.8, -4, 2, 4).fill(0x4a3a2a);
+  g.roundRect(-3.4, -11, 6.8, 8, 2).fill(0x6f7f5a);
+  g.circle(0, -13.5, 2.8).fill(C.skin);
+  g.ellipse(-3.8, -10, 3, 3.6).fill(0x9a7a50);
+  g.moveTo(-1, -12).lineTo(-5, -8).stroke({ width: 0.8, color: 0x5a4a32 });
+  return bake(r, g, 3);
+}
+
+/** A river barge: a flat hull, its load, the boatman with his pole. */
+function boat(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 1, 20, 4).fill({ color: 0x1f3a58, alpha: 0.3 });
+  g.poly([-20, -4, 20, -4, 16, 2, -16, 2]).fill(0x7a4f2a).stroke({ width: 0.8, color: 0x4a3018 });
+  g.poly([-20, -4, 20, -4, 18, -6, -18, -6]).fill(0x9a6a3a);
+  for (const x of [-8, -2]) g.rect(x, -11, 5, 5).fill(0xb98a5a).stroke({ width: 0.5, color: 0x6b4318 });
+  g.ellipse(6, -8, 3, 2.4).fill(0xd9c69a);
+  g.roundRect(11, -14, 4, 8, 1.4).fill(0x8a3a30);
+  g.circle(13, -16, 2).fill(C.skin);
+  g.moveTo(15, -16).lineTo(19, 2).stroke({ width: 0.9, color: 0x5a4a32 });
+  return bake(r, g, 3);
+}
+
 function chicken(r: Renderer): Tex {
   const g = new Graphics();
   g.ellipse(0, 0, 3, 1.2).fill({ color: 0x000000, alpha: 0.2 });
@@ -520,6 +592,8 @@ export interface Textures {
   rocks: { summer: Tex[]; winter: Tex[] };
   villagers: Record<string, Tex>;
   chicken: Tex;
+  /** the people who come with events, and the boats of the port */
+  visitors: { rider: Tex; cart: Tex; pilgrim: Tex; traveller: Tex; boat: Tex };
   /** by tier: 0 (fenced, empty) to 4 (12 graves) */
   cemetery: Tex[];
   ruins: Record<string, Tex>;
@@ -563,6 +637,7 @@ export function createTextures(r: Renderer): Textures {
     rocks: { summer: [0, 1, 2].map((k) => rock(r, false, 200 + k)), winter: [0, 1, 2].map((k) => rock(r, true, 200 + k)) },
     villagers,
     chicken: chicken(r),
+    visitors: { rider: rider(r), cart: cart(r), pilgrim: pilgrim(r), traveller: traveller(r), boat: boat(r) },
     cemetery: [0, 1, 2, 3, 4].map((tier) => { const g = new Graphics(); cemetery(g, tier); return bake(r, g); }),
     ruins: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, ruins(r, w, h)]; })),
     banner: bake(r, new Graphics().moveTo(0, 0).lineTo(0, -40).stroke({ width: 2, color: 0x3b2a1a }).poly([0, -40, 20, -35, 0, -28]).fill(0xffffff)),

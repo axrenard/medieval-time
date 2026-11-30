@@ -8,6 +8,7 @@ import { tileToScreen } from './iso';
 import { lightAt } from './light';
 import { ObjectLayer } from './objects';
 import { TerrainLayer } from './terrain';
+import { Visitors } from './visitors';
 import { createTextures, type Textures } from './textures';
 import { Walkers } from './walkers';
 
@@ -31,6 +32,8 @@ export function createView(app: Application, state: GameState): GameView {
   const terrain = new TerrainLayer(state, textures);
   const objects = new ObjectLayer(state, textures);
   const walkers = new Walkers(objects.container, textures);
+  // the people who come with events along the royal road, the barge of the port
+  const visitors = new Visitors(objects.container, textures);
   const effects = new Effects(textures);
   // the palisade or the wall: its pieces are sorted with the buildings, trees and villagers
   terrain.fenceLayer = objects.container;
@@ -77,6 +80,7 @@ export function createView(app: Application, state: GameState): GameView {
       terrain.animateWater(time);
       objects.sway(time);
       walkers.update(s, frame.dtMs, frame.dayFraction, isNight(frame.dayFraction));
+      visitors.update(s, frame.dtMs);
       effects.update(s, objects.chimneys, objects.fires, frame.dtMs, app.screen, season === 3);
     },
     pickVillager: (p) => walkers.pick(p, 12),
