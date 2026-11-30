@@ -2,6 +2,7 @@ import { dayOf } from './calendar';
 import { trigger } from './events';
 import { chief } from './people';
 import { cityGoal } from './bourg';
+import { ensureKingdom } from './kingdom';
 import type { GameState } from './types';
 
 export const VILLAGE_RANK = { pop: 20 };
@@ -16,6 +17,7 @@ export const LETTER_AGAIN = 8;
 export function checkRank(s: GameState): void {
   if (s.rank === 'bourg' && cityGoal(s).every((g) => g.done)) {
     s.rank = 'city';
+    ensureKingdom(s);
     s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.city', params: { hamlet: s.hamletName } });
     trigger(s, 'rank_city');
     return;

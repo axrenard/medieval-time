@@ -42,11 +42,23 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   | 'priest'
   // the bourg's merchant, who comes with the market
   | 'merchant';
-export type Rank = 'hamlet' | 'village' | 'bourg' | 'city';
+export type Rank = 'hamlet' | 'village' | 'bourg' | 'city' | 'kingdom';
 /** Ranks in order: a condition "village" also holds for a bourg. */
-export const RANKS: Rank[] = ['hamlet', 'village', 'bourg', 'city'];
+export const RANKS: Rank[] = ['hamlet', 'village', 'bourg', 'city', 'kingdom'];
 export const atLeast = (rank: Rank, min: Rank) => RANKS.indexOf(rank) >= RANKS.indexOf(min);
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
+
+/** The towns of the kingdom, beyond the map (from the rank of town): a merchant port, a fortress by the frontier, a mining town, the capital. */
+export type TownKind = 'port' | 'fort' | 'mine' | 'capital';
+export type TownStatus = 'free' | 'tribute' | 'dominated';
+/** A town, summed up like the neighbours (no economy of its own). */
+export interface Town {
+  kind: TownKind; name: string; relation: number; strength: number; wealth: number; status: TownStatus;
+  /** action -> day it becomes possible again */
+  cooldowns: Record<string, number>;
+}
+/** The kingdom seen from the town: its towns, and the realm beyond the frontier. */
+export interface Kingdom { since: number; foreign: string; towns: Town[] }
 
 /** steward: first day the lord's steward deals again (once a season). */
 export interface Lord {
@@ -142,6 +154,8 @@ export interface GameState {
   taxRate?: TaxRate;
   /** the day the village became a bourg */
   bourgDay?: number;
+  /** the kingdom beyond the map, from the rank of town */
+  kingdom?: Kingdom;
 }
 
 export type TaxRate = 'none' | 'low' | 'normal' | 'high';

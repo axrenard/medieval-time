@@ -3,7 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
 import { T, type Terrain } from '../sim/map';
 import { createRng } from '../sim/rng';
-import { RANKS, type BuildingType, type Job, type Point, type Rank } from '../sim/types';
+import { atLeast, RANKS, type BuildingType, type Job, type Point, type Rank } from '../sim/types';
 import { C } from './palette';
 import artPoints from './art/points.json';
 
@@ -191,7 +191,7 @@ function squareTex(r: Renderer, rank: Rank, season: Season): BuildingTex {
     fireRing(g, ...c);
   } else {
     // cobbles (bourg) or large flagstones (town), in rows across the square
-    const flag = rank === 'city';
+    const flag = atLeast(rank, 'city');
     diamond(g, w, h, winter ? 0xe3e8ec : flag ? 0xcfc6b4 : 0xb3a994);
     const step = flag ? 0.5 : 0.25;
     for (let iy = 0; iy < h - 1e-6; iy += step)

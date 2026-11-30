@@ -44,3 +44,13 @@ export const VILLAGE_NAMES = [
   'Malemort', 'Saint-Ouen-des-Prés', 'Fontbrune', 'Vieux-Moulin', 'Brasparts', 'Courtenay', 'Haute-Ronce', 'Pierrefeu',
   'Essarts-le-Roi', 'Val-d’Ombre', 'Montaigu', 'Ferté-aux-Loups',
 ];
+
+/** The towns of the kingdom, by kind (one is drawn for each). */
+export const TOWN_NAMES = {
+  port: ['Port-Sainte-Marie', 'Aiguemer', 'Saint-Malin', 'Havre-des-Grâces', 'Beaulieu-sur-Mer'],
+  fort: ['Castelroc', 'Montfort-la-Marche', 'Rochegarde', 'Haut-Bastion', 'Clairvaux-les-Murs'],
+  mine: ['Argentières', 'Fer-sur-Ronce', 'Mines-Saint-Éloi', 'Roche-Dorée', 'Plombières'],
+  capital: ['Montroyal', 'Aurelia', 'Saint-Denys-le-Roi', 'Lutèce-la-Grande', 'Royaumont'],
+} as const;
+/** The realm beyond the frontier. */
+export const FOREIGN_NAMES = ['Aragonne', 'Lotharingie', 'Austrasie', 'Bourgonde', 'Navarrie', 'Frise'];

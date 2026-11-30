@@ -5,6 +5,7 @@ import { canPlace, findSpot } from './build';
 import { JOBS } from './jobs';
 import { placeMark } from './marks';
 import { LORD_NAMES, VILLAGE_NOTABLES } from '../content/names';
+import { ensureKingdom } from './kingdom';
 import { createRng } from './rng';
 import { addRoyalRoad, placeRelay } from './road';
 import { foundDiplomacy, makeVillager, SQUARE_AT } from './state';
@@ -81,6 +82,8 @@ function migrate(s: GameState): GameState {
     if (s.events.pending) s.events.pending.neighbor = null;
     for (const e of s.events.scheduled) e.neighbor = null;
   }
+  // a town saved before the kingdom beyond the map
+  ensureKingdom(s);
   return s;
 }
 
