@@ -77,13 +77,26 @@ const chapel = (bell) => {
   for (const t of [0.25, 0.5, 0.75]) a.quadR(t - 0.025, t + 0.025, 9, 19, PAL.glass);
   for (const t of [0.2, 0.8]) a.quadL(t - 0.025, t + 0.025, 9, 19, PAL.glass);
   const r = a.roof(26, 24, { o: 0.12, kind: 'slate', ridgeK: 0.75, seed: 32 });
-  const b = lerp(r.R1, r.R2, 0.85);
-  a.poly([[b[0] - 5, b[1] + 2], [b[0] - 5, b[1] - 11], [b[0] + 5, b[1] - 11], [b[0] + 5, b[1] + 2]], PAL.woodLight);
-  a.poly([[b[0] - 3, b[1] - 2], [b[0] - 3, b[1] - 9], [b[0] + 3, b[1] - 9], [b[0] + 3, b[1] - 2]], '#3a2a1a');
-  if (bell) { a.poly([[b[0] - 2.4, b[1] - 3], [b[0] - 1.6, b[1] - 7.5], [b[0] + 1.6, b[1] - 7.5], [b[0] + 2.4, b[1] - 3]], PAL.gold); a.circle([b[0], b[1] - 2.6], 0.8, '#8a6a10'); }
-  a.poly([[b[0] - 7, b[1] - 11], [b[0], b[1] - 21], [b[0] + 7, b[1] - 11]], PAL.slateShade);
-  a.line([b[0], b[1] - 21], [b[0], b[1] - 30], '#4a3a20', 1.6);
-  a.line([b[0] - 3.5, b[1] - 26.5], [b[0] + 3.5, b[1] - 26.5], '#4a3a20', 1.6);
+  // the bell-cote on the ridge: a wooden turret, wide open under an arch, its little slate spire and the cross
+  const b = lerp(r.R1, r.R2, 0.85), K = 1.5;
+  /** a point of the bell-cote, from its foot on the ridge (px, scaled by K) */
+  const S = (dx, dy) => [b[0] + dx * K, b[1] + dy * K];
+  a.poly([S(-8, 3), S(-8, -18), S(8, -18), S(8, 3)], PAL.woodLight);
+  a.poly([S(4, 3), S(4, -18), S(8, -18), S(8, 3)], PAL.wood);
+  const arch = Array.from({ length: 9 }, (_, k) => { const t = Math.PI * k / 8; return S(5.5 * Math.cos(t), -12 - 3 * Math.sin(t)); });
+  a.poly([S(5.5, -1.5), ...arch, S(-5.5, -1.5)], '#3a2a1a');
+  if (bell) {
+    // the bell: hung from its yoke, a narrow crown flaring to a wide lip, the clapper under it
+    a.line(S(-5.5, -13.5), S(5.5, -13.5), PAL.timberDark, 1.6 * K);
+    a.poly([S(-2.4, -13), S(2.4, -13), S(3.2, -10), S(3.6, -6.5), S(5, -4.2), S(-5, -4.2), S(-3.6, -6.5), S(-3.2, -10)], PAL.gold, ' stroke="#8a6a10" stroke-width="0.8"');
+    a.poly([S(-1.6, -12.4), S(-0.4, -12.4), S(-1.2, -5), S(-3, -5)], '#ecd27a', ' fill-opacity="0.8"');
+    a.ellipse(S(0, -4.2), 5 * K, 1.1 * K, '#a8841a');
+    a.circle(S(0, -2.6), 1.3 * K, '#5a4a20');
+  }
+  a.poly([S(-10, -18), S(0, -32), S(10, -18)], PAL.slate);
+  a.poly([S(0, -32), S(10, -18), S(4, -18)], PAL.slateShade);
+  a.line(S(0, -32), S(0, -41), '#4a3a20', 1.8);
+  a.line(S(-3, -38), S(3, -38), '#4a3a20', 1.8);
   return a;
 };
 pictures.chapel = chapel(false);
