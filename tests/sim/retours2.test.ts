@@ -22,7 +22,7 @@ import { ourStrength } from '../../src/sim/strength';
 import type { BuildingType, GameState, Resource } from '../../src/sim/types';
 import { fixedRng } from '../helpers';
 
-const stock = (s: GameState, res: Partial<Record<Resource, number>> = {}) => { s.res = { wood: 999, stone: 999, food: 500, gold: 999, tools: 99, wool: 0, cloth: 0, beer: 0, iron: 0, ...res }; };
+const stock = (s: GameState, res: Partial<Record<Resource, number>> = {}) => { s.res = { wood: 999, stone: 999, food: 500, gold: 999, tools: 99, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0, ...res }; };
 const put = (s: GameState, type: BuildingType) => {
   const p = findSpot(s, type)!;
   const b = placeBuilding(s, type, p.x, p.y)!;

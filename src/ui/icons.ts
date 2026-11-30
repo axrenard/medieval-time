@@ -80,6 +80,15 @@ const FILLED = {
     '<path d="M5 13h9.5l-1-1.6H6z" fill="#b4bec7"/>' +
     '<path d="M7 11.5 9.5 7H19l2.5 4.5z" fill="#94a0ab" stroke="#2f363d" stroke-width="1.2" stroke-linejoin="round"/>' +
     '<path d="M9.5 7H19l-.8-1.4H10.3z" fill="#c9d1d8"/>',
+  // a round loaf
+  bread:
+    '<ellipse cx="12" cy="14" rx="9.5" ry="6.5" fill="#c98a3e" stroke="#6b4318" stroke-width="1.4"/>' +
+    '<path d="M7 11.5l2 3M11 10.5l2 3.5M15 11l2 3" stroke="#f1d39a" stroke-width="1.5" stroke-linecap="round"/>',
+  // a dressed block of stone
+  ashlar:
+    '<path d="M3 9.5 12 6l9 3.5-9 3.5z" fill="#d9d3c4" stroke="#4a463e" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M3 9.5v7l9 3.5v-7z" fill="#b3ac9c" stroke="#4a463e" stroke-width="1.2" stroke-linejoin="round"/>' +
+    '<path d="M21 9.5v7L12 20v-7z" fill="#958e7f" stroke="#4a463e" stroke-width="1.2" stroke-linejoin="round"/>',
   happy: face('#a9cf72', 'M8 14q4 4 8 0'),
   calm: face('#ecc95e', 'M8.5 15h7'),
   sad: face('#e0957a', 'M8 16.8q4-4 8 0'),
@@ -102,7 +111,7 @@ export function icon(name: IconName, extraClass = ''): SVGElement {
   return el;
 }
 
-export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools', wool: 'wool', cloth: 'cloth', beer: 'beer', iron: 'iron' };
+export const RES_ICON: Record<Resource, IconName> = { wood: 'wood', stone: 'stone', food: 'food', gold: 'gold', tools: 'tools', wool: 'wool', cloth: 'cloth', beer: 'beer', iron: 'iron', bread: 'bread', ashlar: 'ashlar' };
 export const WEATHER_ICON: Record<Weather, IconName> = { normal: 'normal', rain: 'rain', drought: 'drought', good: 'good', snow: 'snow', bitter: 'bitter', mild: 'mild' };
 
 /** A cost as small icons: "20 [wood]  10 [stone]" (sign '−' for what is paid). */

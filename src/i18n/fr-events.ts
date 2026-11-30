@@ -261,7 +261,7 @@ export const frEvents: Record<string, string> = {
   'event.rank_village.result.continue': 'Les cloches sonnent pour le nouveau village.',
   'chronicle.rank.village': '{hamlet} devient un village.',
   'event.rank_bourg.title': 'Le village devient bourg',
-  'event.rank_bourg.text': 'Les trois villages d’alentour sont désormais liés à {hamlet}, par l’amitié ou par les armes. On parle d’un bourg, de marchés, de murailles. La suite de son histoire viendra dans une prochaine version.',
+  'event.rank_bourg.text': 'Les trois villages d’alentour sont désormais liés à {hamlet}, par l’amitié ou par les armes. Un marchand, Lambert, s’installe sur la place : le bourg tient marché (page Village). Les bourgeois paieront l’impôt que vous fixerez, et réclameront bientôt leurs libertés.',
   'event.rank_bourg.choice.continue': 'Continuer',
   'event.rank_bourg.result.continue': 'Les cloches de toute la vallée sonnent pour le nouveau bourg.',
   'chronicle.rank.bourg': '{hamlet} devient un bourg : toute la vallée lui est liée.',

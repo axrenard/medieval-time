@@ -1,0 +1,47 @@
+import { dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, seasonOf } from './calendar';
+import { BASE_PRICE, lotOf, type ActionResult } from './diplomacy';
+import { trigger } from './events';
+import { MARKET_SHARE } from './strength';
+import { atLeast, type GameState, type Resource } from './types';
+
+export type Goods = Exclude<Resource, 'gold'>;
+
+/**
+ * The bourg's market: no waiting, but each lot sold lowers that good's price (and each lot bought raises it);
+ * prices come back towards the usual a little every day. The lord takes a share of the sales with his tax.
+ */
+export const MARKET = { buy: 1.2, sell: 0.8, step: 0.08, recover: 0.03, floor: 0.4, ceil: 1.8, lordShare: MARKET_SHARE };
+
+const market = (s: GameState) => (s.market ??= { prices: {}, sales: 0 });
+
+export function marketPrice(s: GameState, res: Goods, side: 'buy' | 'sell'): number {
+  const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
+  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * MARKET[side]));
+}
+
+export function marketTrade(s: GameState, res: Goods, side: 'buy' | 'sell'): ActionResult {
+  if (!atLeast(s.rank, 'bourg')) return { ok: false, reason: 'rank' };
+  const m = market(s), p = marketPrice(s, res, side), lot = lotOf(res), f = m.prices[res] ?? 1;
+  if (side === 'buy') {
+    if (s.res.gold < p) return { ok: false, reason: 'gold' };
+    s.res.gold -= p;
+    s.res[res] += lot;
+    m.prices[res] = Math.min(MARKET.ceil, f + MARKET.step);
+  } else {
+    if (s.res[res] < lot) return { ok: false, reason: 'stock' };
+    s.res[res] -= lot;
+    s.res.gold += p;
+    m.sales += p;
+    m.prices[res] = Math.max(MARKET.floor, f - MARKET.step);
+  }
+  return { ok: true };
+}
+
+/** Prices drift back to the usual; the fair comes on the first day of summer. */
+export function dailyMarket(s: GameState): void {
+  if (!atLeast(s.rank, 'bourg')) return;
+  const m = market(s);
+  for (const [r, f] of Object.entries(m.prices) as [Goods, number][])
+    m.prices[r] = Math.abs(f - 1) <= MARKET.recover ? 1 : f + Math.sign(1 - f) * MARKET.recover;
+  if (dayOf(s.tick) % DAYS_PER_YEAR === DAYS_PER_SEASON) trigger(s, 'fair');
+}

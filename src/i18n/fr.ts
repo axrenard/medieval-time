@@ -1,12 +1,14 @@
 // All player-facing French text lives here (keys are stable, values translatable later).
 import { frDiplomacy } from './fr-diplomacy';
 import { frEvents } from './fr-events';
+import { frBourg } from './fr-bourg';
 import { frVillage } from './fr-village';
 
 export const fr: Record<string, string> = {
   ...frEvents,
   ...frDiplomacy,
   ...frVillage,
+  ...frBourg,
   'game.title': 'Medieval Time',
   'test.hello': 'Bonjour {name}',
 
@@ -29,6 +31,17 @@ export const fr: Record<string, string> = {
   'building.forge.desc': 'Deux forgerons : chacun fait 1 outil par jour avec 1 fer et 1 bois (l’atelier en fait un tous les deux jours).',
   'building.mill.name': 'Moulin',
   'building.mill.desc': 'Un meunier : les champs à moins de 10 pas rendent 30 % de plus.',
+  'building.bakery.name': 'Boulangerie',
+  'building.bakery.desc': 'Deux boulangers : chacun fait 2 pains par jour avec 2 de nourriture (moitié moins sans moulin en marche).',
+  'building.stonecutter.name': 'Tailleur de pierre',
+  'building.stonecutter.desc': 'Deux tailleurs : chacun fait 1 pierre taillée par jour avec 2 pierres.',
+  'building.guild.name': 'Maison des corporations',
+  'building.guild.desc': 'Les métiers s’organisent : +10 % aux ateliers (tisserand, brasserie, forge, boulangerie, tailleur, atelier) par maison, 3 au plus.',
+  'building.church.name': 'Église de pierre',
+  'building.church.desc': 'La fierté du bourg : +5 de bonheur pour tous, en plus de la chapelle.',
+  'building.wall.name': 'Enceinte de pierre',
+  'building.wall.desc': 'Un mur de pierre taillée autour de toutes les terres : +8 de force, et les pillards ne l’abattent pas.',
+  'ui.bourgOnly': 'bourg',
   'building.house.name': 'Maison',
   'building.house.desc': 'Une cabane agrandie : 6 lits.',
   'building.palisade.name': 'Palissade',
@@ -99,6 +112,8 @@ export const fr: Record<string, string> = {
   'res.cloth': 'Drap',
   'res.beer': 'Bière',
   'res.iron': 'Fer',
+  'res.bread': 'Pain',
+  'res.ashlar': 'Pierre taillée',
   'ui.tools': 'Outils : faits à l’atelier, presque chaque bâtiment en demande.',
   'res.population': 'Habitants',
   'res.happiness': 'Bonheur',
@@ -117,6 +132,8 @@ export const fr: Record<string, string> = {
   'job.miner': 'Mineurs',
   'job.smith': 'Forgerons',
   'job.miller': 'Meuniers',
+  'job.baker': 'Boulangers',
+  'job.mason': 'Tailleurs de pierre',
   'job.guard': 'Gardes',
   'job.one.idle': 'sans métier',
   'job.one.builder': 'bâtisseur',
@@ -375,6 +392,7 @@ export const fr: Record<string, string> = {
   'role.miller': 'le meunier',
   'role.smith': 'la forgeronne',
   'role.priest': 'le curé',
+  'role.merchant': 'le marchand',
   'ui.villager.role': 'Rôle',
   'found.title': 'Fonder un hameau',
   'found.intro': 'Une poignée de familles, quelques cabanes, un feu de conseil sur les terres d’un seigneur. Tout reste à faire.',

@@ -64,6 +64,10 @@ function migrate(s: GameState): GameState {
     const p = findSpot(s, 'hut', true);
     if (p) { s.buildings.push({ id: s.nextId++, type: 'hut', x: p.x, y: p.y, built: true, progress: 3 }); priest.home = s.nextId - 1; }
   }
+  if (s.rank === 'bourg' && !s.villagers.some((v) => v.role === 'merchant')) {
+    const n = VILLAGE_NOTABLES.merchant;
+    s.villagers.push(makeVillager(s, createRng(s.seed + 1), { ageYears: n.age, sex: n.sex, name: n.name, role: 'merchant' }));
+  }
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));
   if (s.version === 2) {

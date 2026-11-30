@@ -3,10 +3,12 @@ import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
 import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
-import { VILLAGE_JOBS, workforce } from '../sim/jobs';
+import { jobOpen, workforce } from '../sim/jobs';
 import { averageHappiness, newcomersCap } from '../sim/population';
+import { lotOf } from '../sim/diplomacy';
+import { marketPrice, marketTrade, type Goods } from '../sim/market';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
-import { GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
+import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
 import type { UiContext } from './context';
 import { h } from './dom';
@@ -14,8 +16,9 @@ import { num, signed } from './format';
 import { icon, RES_ICON } from './icons';
 
 const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools'],
-  ['shepherd', 'wool'], ['weaver', 'cloth'], ['brewer', 'beer'], ['miner', 'iron'], ['smith', 'tools']];
-const STORED: Resource[] = ['wood', 'stone', 'food', 'wool', 'cloth', 'beer', 'iron'];
+  ['shepherd', 'wool'], ['weaver', 'cloth'], ['brewer', 'beer'], ['miner', 'iron'], ['smith', 'tools'], ['baker', 'bread'], ['mason', 'ashlar']];
+const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
+const STORED: Resource[] = RESOURCES.filter((r) => r !== 'gold' && r !== 'tools');
 
 /** The village's figures: stocks, what is made and used each day, output per worker, people. */
 export function mountVillage(ctx: UiContext) {
@@ -37,12 +40,12 @@ export function mountVillage(ctx: UiContext) {
       t('info.storage', { n: cap }),
       ...(s.rank === 'hamlet' ? [] : [t('info.needs', { cloth: num(used.cloth), beer: num(used.beer), state: t(s.today.unclothed || s.today.thirsty ? 'info.needs.short' : 'info.needs.met') })]),
     ];
-    const resRows = RESOURCES.filter((r) => s.rank !== 'hamlet' || !GOODS.includes(r)).map((r) => {
+    const resRows = RESOURCES.filter((r) => (s.rank !== 'hamlet' || !GOODS.includes(r)) && (atLeast(s.rank, 'bourg') || !BOURG_GOODS.includes(r))).map((r) => {
       const stock = STORED.includes(r) ? `${Math.floor(s.res[r])} / ${cap}` : String(Math.floor(s.res[r]));
       const flows = r === 'gold' ? ['—', '—', '—'] : [num(made[r]), num(used[r]), signed(made[r] - used[r])];
       return [r, stock, ...flows];
     });
-    const jobRows = MAKERS.filter(([job]) => s.rank !== 'hamlet' || !VILLAGE_JOBS.includes(job)).map(([job, r]) => {
+    const jobRows = MAKERS.filter(([job]) => jobOpen(s, job)).map(([job, r]) => {
       const j = byJob[job];
       return [job, r, String(j?.workers ?? 0), j?.workers ? num(j.made / j.workers) : '—', num(j?.made ?? 0)];
     });
@@ -58,6 +61,28 @@ export function mountVillage(ctx: UiContext) {
       [t('info.perHead'), t('info.perHeadValue', { n: num(s.villagers.length ? made.food / s.villagers.length : 0) })],
     ];
     return { resRows, jobRows, notes, people };
+  }
+
+  let good: Goods = 'cloth';
+  /** The bourg's market: one good at a time, its price for a lot, bought or sold at once. */
+  function marketSection(s: GameState): HTMLElement[] {
+    if (!atLeast(s.rank, 'bourg')) return [];
+    const select = h('select', { 'aria-label': t('dip.goods'), onchange: (e) => { good = (e.target as HTMLSelectElement).value as Goods; render(ctx.getState()); } },
+      ...MARKET_GOODS.map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === good) o.selected = true; return o; }));
+    const deal = (side: 'buy' | 'sell') => h('button', {
+      class: 'btn ghost', 'data-market': side,
+      onclick: () => {
+        const r = marketTrade(ctx.getState(), good, side);
+        ctx.toast(t(r.ok ? 'market.ok' : `market.reason.${r.reason}`));
+        ctx.onStateChanged();
+        render(ctx.getState());
+      },
+    }, t(side === 'buy' ? 'dip.buy' : 'dip.sell', { n: lotOf(good), price: marketPrice(s, good, side) }));
+    const f = s.market?.prices[good] ?? 1;
+    const trend = f < 0.95 ? t('market.trend.low') : f > 1.05 ? t('market.trend.high') : '';
+    return [h('h3', {}, t('market.title'), trend ? h('span', { class: 'tag' }, trend) : ''),
+      h('div', { class: 'trade' }, select, deal('buy'), deal('sell')),
+      h('p', { class: 'note' }, t('market.help', { sales: Math.round(s.market?.sales ?? 0) }))];
   }
 
   /** The land: its size, and from the rank of village the ways to make it grow. */
@@ -80,6 +105,9 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, t('land.help'))];
   }
 
+  // what the page shows: redrawn only when it changes
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([f, landWait(s, 'clear'), landWait(s, 'buy'), s.market, Math.floor(s.res.gold), s.taxRate]);
+
   function render(s: GameState) {
     const f = figures(s);
     const head = (...cols: string[]) => h('tr', {}, ...cols.map((c) => h('th', { scope: 'col' }, c)));
@@ -98,15 +126,16 @@ export function mountVillage(ctx: UiContext) {
           h('th', { scope: 'row' }, t(`job.${job}`)),
           ...cells.map((c, i) => h('td', {}, i && c !== '—' ? h('span', {}, c, ' ', icon(RES_ICON[r as Resource])) : c)))))),
       h('p', { class: 'note' }, t('info.jobsHelp')),
+      ...marketSection(s),
       ...territory(s),
       h('h3', {}, t('info.population')),
       h('dl', { class: 'stats' }, ...f.people.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
     );
-    signature = JSON.stringify([f, landWait(s, 'clear'), landWait(s, 'buy')]);
+    signature = sig(s, f);
   }
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('village', t('ui.village'), body); },
-    update(s: GameState) { if (ctx.panel.current() === 'village' && JSON.stringify([figures(s), landWait(s, 'clear'), landWait(s, 'buy')]) !== signature) render(s); },
+    update(s: GameState) { if (ctx.panel.current() === 'village' && sig(s, figures(s)) !== signature) render(s); },
   };
 }

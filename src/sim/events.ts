@@ -20,7 +20,7 @@ export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
 export const DEFAULT_COOLDOWN = 64;
 export const LEVY_DAYS = 8;
-const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest'];
+const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest', 'merchant'];
 
 const day = (s: GameState) => dayOf(s.tick);
 const alive = (s: GameState, id: number | null) => id !== null && (s.villagers.some((v) => v.id === id) || s.away.some((v) => v.id === id));
@@ -236,6 +236,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       const due = Math.floor(taxAmount(s)[e.tax] * (e.share ?? 1));
       if (s.res[e.tax] < due) addRelation(s.lord, -20);
       s.res[e.tax] = Math.max(0, s.res[e.tax] - due);
+      if (s.market) s.market.sales = 0;
     }
     else if ('levy' in e) {
       // men only, and never the chief's own family
@@ -278,6 +279,8 @@ function openRegency(s: GameState, heirId: number): boolean {
 }
 
 /** Applies the player's choice once; the result stays on screen until dismiss(). */
+export { apply as applyEffects };
+
 export function resolve(s: GameState, rng: Rng, defs: EventDef[], choiceId: string): void {
   const ev = s.events.pending;
   if (!ev || ev.choice !== null) return;

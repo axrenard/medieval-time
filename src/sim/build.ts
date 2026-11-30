@@ -3,7 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
 import { idx, inBounds, OWNER_HAMLET, T } from './map';
-import type { Building, BuildingType, GameState, Point, Resource } from './types';
+import { atLeast, type Building, type BuildingType, type GameState, type Point, type Resource } from './types';
 
 export type PlaceCheck =
   | { ok: true }
@@ -14,7 +14,7 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
   const { map } = state;
   const [w, h] = def.size;
   if (def.unique && state.buildings.some((b) => b.type === type)) return { ok: false, reason: 'unique' };
-  if (def.village && state.rank === 'hamlet') return { ok: false, reason: 'rank' };
+  if ((def.village && state.rank === 'hamlet') || (def.bourg && !atLeast(state.rank, 'bourg'))) return { ok: false, reason: 'rank' };
   if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
   let allFertile = true;
   for (let ty = y; ty < y + h; ty++)

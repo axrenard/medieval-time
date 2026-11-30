@@ -15,6 +15,7 @@ export function checkRank(s: GameState): void {
   // a village becomes a bourg once its three neighbours are absorbed (union or conquest)
   if (s.rank === 'village' && s.neighbors.length && s.neighbors.every((n) => n.absorbed)) {
     s.rank = 'bourg';
+    s.bourgDay = dayOf(s.tick);
     s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.bourg', params: { hamlet: s.hamletName } });
     trigger(s, 'rank_bourg');
     return;

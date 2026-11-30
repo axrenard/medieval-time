@@ -5,7 +5,7 @@ import { progressConstruction } from './build';
 import { ageYears, dayOf, seasonOf, TICKS_PER_DAY } from './calendar';
 import { ADULT_AGE } from './jobs';
 import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
-import type { Building, GameState, Job, Resource, Villager } from './types';
+import { RESOURCES, type Building, type GameState, type Job, type Resource, type Villager } from './types';
 import { WEATHER_EFFECTS } from './weather';
 
 export const storageCapacity = (s: GameState) =>
@@ -36,7 +36,7 @@ export function productivity(v: Villager, _s: GameState): number {
 
 
 export type Flow = Record<Resource, number>;
-const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0 });
+const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0 });
 
 /** A staffed mill near the field: its grain goes further. */
 function milled(s: GameState, field: Building | undefined): boolean {
@@ -149,7 +149,7 @@ export function economyTick(s: GameState): void {
   }
 
   const cap = storageCapacity(s);
-  for (const r of ['wood', 'stone', 'food', 'wool', 'cloth', 'beer', 'iron'] as Resource[]) {
+  for (const r of RESOURCES.filter((x) => x !== 'gold' && x !== 'tools')) {
     if (s.res[r] <= cap) continue;
     s.res[r] = cap;
     if (!s.alerts.some((a) => a.key === 'alert.storageFull' && a.day === day))

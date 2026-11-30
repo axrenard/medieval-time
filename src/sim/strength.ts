@@ -5,6 +5,8 @@ import type { GameState, Lord, Neighbor } from './types';
 
 export type RelationLabel = 'scorn' | 'displeased' | 'neutral' | 'kind' | 'protects';
 export const LORD_STRENGTH = 40;
+/** The lord's share of the market's sales (see market.ts). */
+export const MARKET_SHARE = 0.1;
 
 export function relationLabel(r: number): RelationLabel {
   if (r <= -50) return 'scorn';
@@ -36,5 +38,7 @@ export function taxAmount(s: GameState): { gold: number; food: number } {
   const k = s.lord.temper === 'greedy' ? 1.5 : 1;
   // a hamlet pays half the écus (it has few ways to earn them)
   const perHead = s.rank === 'hamlet' ? 1 : 2;
-  return { gold: Math.round(perHead * s.villagers.length * k), food: Math.round(3 * s.villagers.length * k) };
+  // a bourg: the lord also takes a share of the market's sales
+  const share = Math.round((s.market?.sales ?? 0) * MARKET_SHARE);
+  return { gold: Math.round(perHead * s.villagers.length * k) + share, food: Math.round(3 * s.villagers.length * k) };
 }

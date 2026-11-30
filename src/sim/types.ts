@@ -4,11 +4,15 @@ export const SAVE_VERSION = 3;
 
 export type Resource = 'wood' | 'stone' | 'food' | 'gold' | 'tools'
   // the village's goods
-  | 'wool' | 'cloth' | 'beer' | 'iron';
-export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools', 'wool', 'cloth', 'beer', 'iron'];
+  | 'wool' | 'cloth' | 'beer' | 'iron'
+  // the bourg's goods: bread, cut stone (ashlar)
+  | 'bread' | 'ashlar';
+export const RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
 /** Shown in the top bar; the goods are in the Village page. */
 export const MAIN_RESOURCES: Resource[] = ['wood', 'stone', 'food', 'gold', 'tools'];
-export const GOODS: Resource[] = ['wool', 'cloth', 'beer', 'iron'];
+export const GOODS: Resource[] = ['wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
+/** The bourg's goods (hidden before). */
+export const BOURG_GOODS: Resource[] = ['bread', 'ashlar'];
 export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter' | 'woodcutter' | 'quarry' | 'well' | 'chapel'
   // marks left by the story, never built by the player
   | 'cemetery' | 'pillory' | 'gallows'
@@ -17,9 +21,12 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   // the workshop (tools), the palisade (once), the village square in front of the town hall (never built by the player)
   | 'workshop' | 'palisade' | 'square'
   // the village: pasture, weaver, brewery, mine, forge, mill, and the house (a hut enlarged)
-  | 'pasture' | 'weaver' | 'brewery' | 'mine' | 'forge' | 'mill' | 'house';
+  | 'pasture' | 'weaver' | 'brewery' | 'mine' | 'forge' | 'mill' | 'house'
+  // the bourg: bakery, stonecutter, guild hall, stone church, stone wall (all around the land, like the palisade)
+  | 'bakery' | 'stonecutter' | 'guild' | 'church' | 'wall';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
-  | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller';
+  | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller'
+  | 'baker' | 'mason';
 export type Trait =
   // from the education of the chief's children (no character traits)
   | 'lettered' | 'seasoned' | 'courtly' | 'woodwise';
@@ -28,10 +35,13 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   // the village's notables, who come with the mill and the forge
   | 'miller' | 'smith'
   // the village's priest, who comes with the lord's letter
-  | 'priest';
+  | 'priest'
+  // the bourg's merchant, who comes with the market
+  | 'merchant';
 export type Rank = 'hamlet' | 'village' | 'bourg';
 /** Ranks in order: a condition "village" also holds for a bourg. */
 export const RANKS: Rank[] = ['hamlet', 'village', 'bourg'];
+export const atLeast = (rank: Rank, min: Rank) => RANKS.indexOf(rank) >= RANKS.indexOf(min);
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
 /** steward: first day the lord's steward deals again (once a season). */
@@ -114,7 +124,15 @@ export interface GameState {
   landWait?: { clear?: number; buy?: number };
   /** bumped when terrain changes (land fertilised): the view redraws the ground */
   terrainRev?: number;
+  /** the bourg's market: price factor of each good (1 = usual), écus earned since the lord's last tax */
+  market?: { prices: Partial<Record<Resource, number>>; sales: number };
+  /** the tax the bourg's burghers pay each season */
+  taxRate?: TaxRate;
+  /** the day the village became a bourg */
+  bourgDay?: number;
 }
+
+export type TaxRate = 'none' | 'low' | 'normal' | 'high';
 
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
