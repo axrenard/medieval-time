@@ -158,7 +158,9 @@ try {
   check(await st("s.buildings.filter((b) => b.type === 'square').length") === 1, 'la place du village est devant la mairie');
   check(await page.locator('.hud .chip .ico-tools').count() === 1, 'la barre du haut montre les outils');
   await page.evaluate(() => { const s = window.__mt.state(); s.res.food = 100; s.res.gold = 100; });
-  await page.click('[data-panel=festivals]');
+  await page.click('[data-panel=build]');
+  check(await page.locator('.panel [data-tab=festivals]').count() === 1, 'les Fêtes sont un onglet de Construire');
+  await page.click('[data-tab=festivals]');
   check(await page.locator('.fest .card.festival').count() === 5, 'le panneau Fêtes montre 5 fêtes');
   await page.click('[data-festival=feast] [data-choice=modest]');
   await page.waitForSelector('.modal.event [data-action=continue]');
@@ -255,7 +257,7 @@ try {
   await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
-  check(await p2.locator('.bar .btn').count() === 6, 'mobile : la barre du bas a ses 6 boutons');
+  check(await p2.locator('.bar .btn').count() === 5, 'mobile : la barre du bas a ses 5 boutons');
   await p2.click('[data-panel=village]');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : la page Village tient en largeur');
   await p2.screenshot({ path: `${outDir}/check-phone-village.png` });

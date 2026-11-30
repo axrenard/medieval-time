@@ -2,12 +2,13 @@ import './ui.css';
 import { t } from '../i18n/t';
 import type { GameView } from '../render/view';
 import { occupancy } from '../sim/grid';
-import type { GameState, Point } from '../sim/types';
+import { atLeast, type GameState, type Point } from '../sim/types';
 import { mountBuildMenu } from './buildMenu';
 import { mountChronicle } from './chronicle';
 import { mountDiplomacy } from './diplomacy';
 import { mountFestivals } from './festivals';
 import { mountVillage } from './village';
+import { mountMarket } from './market';
 import { mountEndModal } from './endModal';
 import { mountEventModal } from './eventModal';
 import { mountTutorialCard } from './tutorialCard';
@@ -53,6 +54,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const diplomacy = mountDiplomacy(ctx);
   const festivals = mountFestivals(ctx);
   const village = mountVillage(ctx);
+  const market = mountMarket(ctx);
   const tutorial = mountTutorialCard(root, ctx);
   const events = mountEventModal(root, ctx);
   const end = mountEndModal(root, ctx);
@@ -62,6 +64,15 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     { id: 'jobs', label: t('tab.jobs'), open: jobs.open },
     { id: 'villagers', label: t('tab.people'), open: villagers.openList },
   ]);
+  // the market goes with the diplomacy (trade), the feasts with the building (what the village raises)
+  panel.definePage('diplomacy', t('ui.diplomacy'), [
+    { id: 'diplomacy', label: t('tab.kingdom'), open: diplomacy.open },
+    { id: 'market', label: t('tab.market'), open: market.open, shown: () => atLeast(ctx.getState().rank, 'bourg') },
+  ]);
+  panel.definePage('build', t('ui.build'), [
+    { id: 'build', label: t('tab.buildings'), open: build.open },
+    { id: 'festivals', label: t('tab.festivals'), open: festivals.open },
+  ]);
   panel.definePage('village', t('ui.village'), [...village.tabs, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
   const toggle = (id: string, open: () => void) => () => (panel.page() === id ? panel.close() : open());
   const btn = (id: IconName, label: string, open: () => void) =>
@@ -70,7 +81,6 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('build', t('ui.build'), build.open),
     btn('villagers', t('ui.villagers'), jobs.open),
     btn('diplomacy', t('ui.diplomacy'), diplomacy.open),
-    btn('festivals', t('ui.festivals'), festivals.open),
     btn('village', t('ui.village'), village.open),
     btn('menu', t('ui.menu'), menu.open)));
   root.classList.toggle('has-banner', !base.storageAvailable);
@@ -89,6 +99,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       diplomacy.update(s);
       festivals.update(s);
       village.update(s);
+      market.update(s);
       tutorial.update(s);
       toasts.update(s);
       events.update(s);
