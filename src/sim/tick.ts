@@ -6,6 +6,7 @@ import { endChronicle, seasonalChronicle } from './chronicle';
 import { checkRank } from './rank';
 import { dailyMarket } from './market';
 import { dailyBourg, seasonalBourg } from './bourg';
+import { revoltDays, seasonalLegacy } from './legacy';
 import { dailyDiplomacy, seasonalDiplomacy } from './diplomacy';
 import { tutorialStep } from './tutorial';
 import { dailyEvents, trigger } from './events';
@@ -30,7 +31,7 @@ function dailyStory(s: GameState): void {
   }
   s.lowMoodDays = averageHappiness(s) < REVOLT.below ? s.lowMoodDays + 1 : 0;
   const aldric = byRole(s, 'ambitious');
-  if (s.lowMoodDays >= REVOLT.days && aldric && ageYears(aldric.birthDay, dayOf(s.tick)) >= ADULT_AGE) {
+  if (s.lowMoodDays >= revoltDays(s) && aldric && ageYears(aldric.birthDay, dayOf(s.tick)) >= ADULT_AGE) {
     s.lowMoodDays = 0;
     trigger(s, 'revolt');
   }
@@ -60,6 +61,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalPopulation(s, rng);
       seasonalDiplomacy(s, rng);
       seasonalBourg(s);
+      seasonalLegacy(s);
     }
     dailyStory(s);
     dailyDiplomacy(s);

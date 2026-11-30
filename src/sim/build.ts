@@ -1,4 +1,5 @@
 import { HOUSE_COST, TOWNHOUSE_COST } from '../content/balance';
+import { homeFinished } from './legacy';
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
@@ -79,6 +80,7 @@ export function progressConstruction(state: GameState, workDays: number): void {
       b.progress = BUILDINGS[b.type].workDays;
       if (b.type === 'fertilize') { fertilise(state, b); continue; }
       state.alerts.push({ key: 'alert.built', params: { building: b.type }, day: dayOf(state.tick) });
+      if (BUILDINGS[b.type].housing) homeFinished(state);
       const key = `chronicle.built.${b.type}`;
       if ((b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well') && !state.chronicle.some((e) => e.key === key))
         state.chronicle.push({ day: dayOf(state.tick), key });

@@ -178,6 +178,8 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .dip .tag, .village .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--green); color: #f6efd9; }
 .dip .vassal { background: rgba(142, 47, 47, 0.1); padding: 8px; border-radius: 6px; }
 .village ul.goal { list-style: none; margin: 4px 0; padding: 0; }
+.village ul.legacy { margin: 4px 0; padding-left: 18px; font-size: 14px; }
+.village ul.legacy li { margin: 2px 0; }
 .village ul.goal li { padding: 2px 0; }
 .village ul.goal li.done { color: var(--ink-soft); text-decoration: line-through; }
 /* the build menu's groups: a row of small buttons, the chosen one pressed */

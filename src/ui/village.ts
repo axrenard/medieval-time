@@ -5,6 +5,7 @@ import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/econom
 import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
 import { layerCounts } from '../sim/layers';
+import { activeLegacy } from '../sim/legacy';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
@@ -108,7 +109,7 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {
@@ -146,6 +147,8 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, t('info.jobsHelp')),
       h('h3', {}, t('info.population')),
       h('dl', { class: 'stats' }, ...f.people.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+      // the lasting marks of the story (a bell, a relic, a school, a reputation...)
+      ...(activeLegacy(s).length ? [h('h3', {}, t('legacy.title')), h('ul', { class: 'legacy' }, ...activeLegacy(s).map((l) => h('li', { 'data-legacy': l }, t(`legacy.${l}`))))] : []),
     );
   }
 

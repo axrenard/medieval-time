@@ -99,7 +99,7 @@ const NOTABLES: EventDef[] = [
   {
     id: 'carpenter_cross', when: [{ alive: 'carpenter' }, { alive: 'friar' }, { site: 'chapel' }], weight: 5, once: true,
     choices: [
-      { id: 'mediate', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { flag: 'reconciled', set: true }, { moodOf: 'carpenter', add: 5 }, { moodOf: 'friar', add: 5 }], chronicle: true },
+      { id: 'mediate', requires: [{ res: 'gold', gte: 5 }], effects: [{ res: 'gold', add: -5 }, { flag: 'reconciled', set: true }, { moodOf: 'carpenter', add: 5 }, { moodOf: 'friar', add: 5 }, { buff: 'fastBuild', days: 16 }], chronicle: true },
       { id: 'friar', effects: [{ moodOf: 'carpenter', add: -20 }] },
       { id: 'carpenter', effects: [{ moodOf: 'friar', add: -20 }] },
     ],
@@ -200,8 +200,13 @@ const VILLAGE: EventDef[] = [
     choices: [
       { id: 'eldest', effects: [{ mood: -2 }] },
       { id: 'lots', effects: [{ chance: 0.5, then: [{ mood: 1 }], otherwise: [{ mood: -3 }] }] },
-      { id: 'build', effects: [{ flag: 'promised_hut', set: true }] },
+      { id: 'build', effects: [{ flag: 'promised_hut', set: true }, { later: 'promised_hut_due', days: 24 }] },
     ],
+  },
+  {
+    // the promised hut is still not built (finishing any home in time cancels this)
+    id: 'promised_hut_due', when: [], weight: 0, forced: true,
+    choices: [{ id: 'sorry', effects: [{ mood: -6 }, { flag: 'promised_hut', set: false }], chronicle: true }],
   },
   {
     id: 'chief_illness', when: [{ minDay: 40 }], weight: 1, cooldown: 160,

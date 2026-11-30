@@ -146,6 +146,14 @@ export const VILLAGE_LIFE: EventDef[] = [
       { id: 'refuse', effects: [{ moodOf: 'priest', add: -5 }] },
     ],
   },
+  {
+    // the relic draws pilgrims to the chapel
+    id: 'relic_pilgrims', when: [V, { flag: 'relic', is: true }, { built: 'chapel' }], weight: 2, cooldown: 96,
+    choices: [
+      { id: 'welcome', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { res: 'gold', add: 15 }, { mood: 2 }] },
+      { id: 'no', effects: [] },
+    ],
+  },
   // ---- the village grows
   {
     id: 'families_come', when: [V, { freeBeds: 4 }, { mood: { gte: 55 } }], weight: 2, cooldown: 64, welcoming: true,

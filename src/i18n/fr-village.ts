@@ -85,7 +85,7 @@ export const frVillage: Record<string, string> = {
   'event.chapel_bell.text': 'Un village digne de ce nom a une cloche. Il faudrait du fer, des écus, et un fondeur de passage.',
   'event.chapel_bell.choice.cast': 'Fondre la cloche (8 fer, 20 écus)',
   'event.chapel_bell.choice.later': 'Plus tard',
-  'event.chapel_bell.result.cast': 'La cloche sonne pour la première fois. Tout le monde sort pour l’entendre.',
+  'event.chapel_bell.result.cast': 'La cloche sonne pour la première fois. Tout le monde sort pour l’entendre. Elle sonnera désormais les heures (+2 de bonheur).',
   'event.chapel_bell.result.later': 'La chapelle reste muette.',
   'chronicle.chapel_bell.cast': 'La chapelle de {hamlet} reçoit sa cloche.',
 
@@ -146,7 +146,13 @@ export const frVillage: Record<string, string> = {
   'event.priest_relic.text': 'Un pèlerin propose un os de saint Gilles, scellé dans un coffret de cuivre. Le père {priest} brûle d’envie de l’avoir pour la chapelle.',
   'event.priest_relic.choice.buy': 'Acheter la relique (25 écus)',
   'event.priest_relic.choice.refuse': 'Refuser poliment',
-  'event.priest_relic.result.buy': 'Les gens des environs viennent prier la relique. Le village en est fier.',
+  'event.priest_relic.result.buy': 'Les gens des environs viennent prier la relique. Le village en est fier (+2 de bonheur), les malades guérissent plus vite, et des pèlerins viendront.',
+  'event.relic_pilgrims.title': 'Des pèlerins pour la relique',
+  'event.relic_pilgrims.text': 'Des pèlerins, bâton à la main, viennent prier la relique de saint Gilles. Ils demandent le gîte et le couvert, et laissent une obole.',
+  'event.relic_pilgrims.choice.welcome': 'Les héberger',
+  'event.relic_pilgrims.choice.no': 'Les envoyer prier et repartir',
+  'event.relic_pilgrims.result.welcome': 'Les pèlerins prient, mangent et laissent quinze écus au tronc.',
+  'event.relic_pilgrims.result.no': 'Les pèlerins prient et repartent avant la nuit.',
   'event.priest_relic.result.refuse': 'Le pèlerin repart vers le village voisin.',
   'chronicle.priest_relic.buy': 'La chapelle de {hamlet} reçoit une relique de saint Gilles.',
 

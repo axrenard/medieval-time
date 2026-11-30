@@ -9,6 +9,7 @@ import { makeVillager } from './state';
 import { atLeast, type GameState, type Villager } from './types';
 import { BOURG_TAX, hasCouncil, taxRateOf } from './bourg';
 import { layerOf, wantsBread, wantsGoods } from './layers';
+import { LEGACY, legacyMood } from './legacy';
 import { WEATHER_EFFECTS } from './weather';
 
 const hasBuilt = (s: GameState, type: string) => s.buildings.some((b) => b.built && b.type === type);
@@ -26,6 +27,8 @@ export function happinessTarget(v: Villager, s: GameState): number {
   const chapel = hasBuilt(s, 'chapel');
   if (chapel) h += HAPPY.chapel;
   if (hasBuilt(s, 'well')) h += HAPPY.well;
+  // what the story left behind: a bell, a relic, stained glass, reforms
+  h += legacyMood(s);
   h += WEATHER_EFFECTS[s.weather].mood;
   // a bourg: the burghers' tax, and their council if they have one
   // a bourg: its council cheers everyone; the burghers want bread and feel the tax they pay
@@ -83,7 +86,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
       continue;
     }
     if (v.sick) {
-      if (rng.chance(SICKNESS.recover)) v.sick = false;
+      if (rng.chance(SICKNESS.recover * (s.flags.relic ? LEGACY.relicRecover : 1))) v.sick = false;
     } else {
       const p = SICKNESS.daily * (cold ? SICKNESS.coldX : 1) * (hungry ? SICKNESS.hungryX : 1) * (well ? SICKNESS.wellX : 1) * (s.flags.healer ? SICKNESS.healerX : 1);
       if (rng.chance(p)) v.sick = true;
