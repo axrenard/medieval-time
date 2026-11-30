@@ -43,8 +43,10 @@ export function villageCard(ctx: UiContext, s: GameState, v: DomainVillage, afte
   const select = h('select', { 'aria-label': t('domain.yield'), onchange: (e) => domainAct(ctx, () => setVillageYield(s, v.id, (e.target as HTMLSelectElement).value as VillageYield), after) },
     ...YIELDS.map((r) => { const o = h('option', { value: r }, t(`res.${r}`)); if (r === v.yields) o.selected = true; return o; }));
   const left = (key: string) => Math.max(0, (v.cooldowns[key] ?? 0) - d);
-  const req = v.requisition ? h('p', { class: 'note' }, t('domain.requisition.on', { n: v.requisition.men, d: Math.max(0, v.requisition.until - d) }))
-    : btn(left('requisition') ? t('domain.wait', { label: t('domain.requisition', { n: DOMAIN.requisition.men }), n: left('requisition') }) : t('domain.requisition', { n: DOMAIN.requisition.men }), act(() => requisition(s, v.id)), { 'data-requisition': '' });
+  const label = (key: string, n: number) => (left('requisition') ? t('domain.wait', { label: t(key, { n }), n: left('requisition') }) : t(key, { n }));
+  const req = v.requisition ? h('p', { class: 'note' }, t(v.requisition.kind === 'soldiers' ? 'domain.requisition.arms' : 'domain.requisition.on', { n: v.requisition.men, d: Math.max(0, v.requisition.until - d) }))
+    : h('span', { class: 'req' }, btn(label('domain.requisition', DOMAIN.requisition.men), act(() => requisition(s, v.id)), { 'data-requisition': '' }),
+      btn(label('domain.requisition.soldiers', Math.floor(v.pop / 4)), act(() => requisition(s, v.id, 'soldiers')), { 'data-requisition': 'soldiers' }));
   const gifts = (['food', 'beer', 'gold'] as const).map((k) => btn(t(`domain.gift.${k}`, { n: DOMAIN.gift[k] }), act(() => giftVillage(s, v.id, k))));
   const works = WORKS.map((w) => (v.built.includes(w) ? h('span', { class: 'done' }, `✓ ${t(`domain.work.${w}`)}`)
     : btn(t('domain.build', { work: t(`domain.work.${w}`), gold: DOMAIN.works[w] }), act(() => buildInVillage(s, v.id, w)), { 'data-work': w })));

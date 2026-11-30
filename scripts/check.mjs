@@ -225,6 +225,13 @@ try {
   await page.locator('.dvillage').first().locator('[data-tax=high]').click();
   check(await st(`s.kingdom.villages.find((v) => v.id === ${vid}).tax`) === 'high', 'le bouton « lourd » fixe l’impôt du village');
   await page.screenshot({ path: `${outDir}/check-villages.png` });
+  // the army: two soldiers
+  await mt(() => { const s = window.__mt.state(); s.villagers.filter((v) => v.role === null && v.birthDay < -16 * 32).slice(0, 2).forEach((v) => { v.job = 'soldier'; }); });
+  await page.click('.panel .tab[data-tab="village:army"]');
+  await page.waitForTimeout(300);
+  check((await page.locator('[data-army=soldiers]').textContent()) === '2', 'l’onglet Armée compte les soldats');
+  await page.screenshot({ path: `${outDir}/check-army.png` });
+  await mt(() => { for (const v of window.__mt.state().villagers) if (v.job === 'soldier') v.job = null; });
   await page.click('[data-panel=village]');
   const free = await st('[3, 4, 5].find((i) => !s.kingdom.villages.some((v) => v.site === i))');
   const fp = await mt((i) => window.__mt.kingdomToClient(i), free);
