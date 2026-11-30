@@ -3,6 +3,10 @@ import { t } from '../i18n/t';
 import { tileToScreen } from '../render/iso';
 import { C } from '../render/palette';
 import { createView, type GameView } from '../render/view';
+import { createKingdomView, type KingdomTarget, type KingdomView } from '../render/kingdom/view';
+import type { MapNames } from '../render/kingdom/draw';
+import { ensureKingdom } from '../sim/kingdom';
+import { foreignLabel } from '../ui/kingdom';
 import { findSpot, placeBuilding } from '../sim/build';
 import { dayFraction } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
@@ -17,12 +21,19 @@ import { createRng } from '../sim/rng';
 import { createAutosaver, createStore, probeStorage } from '../sim/save';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
-import type { BuildingType, GameState, Weather } from '../sim/types';
+import type { BuildingType, GameState, TownKind, Weather } from '../sim/types';
 import { mountUi, type Ui } from '../ui';
 import { askFounding } from '../ui/foundModal';
 import { advance, type Speed } from './clock';
 
 const UI_EVERY_MS = 150;
+
+/** What the kingdom map writes (the town's name, the towns', the villages of the domain). */
+const mapNames = (s: GameState): MapNames => ({
+  home: s.hamletName, sea: t('kingdom.sea'), title: t('kingdom.title', { lord: s.lord.name }), foreign: foreignLabel(s.kingdom!.foreign),
+  towns: Object.fromEntries(s.kingdom!.towns.map((x) => [x.kind, x.name])) as Record<TownKind, string>,
+  sites: Array.from({ length: 6 }, (_, i) => (s.neighbors[i]?.absorbed ? s.neighbors[i].name : null)),
+});
 
 /** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo ?marks ?ruins ?vassal ?land (a fresh game, never the saved one). */
 function debugGame(params: URLSearchParams): GameState {
@@ -71,6 +82,22 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   let lastRun: Speed = 1; // the speed before the last pause, that the space bar starts again
   let sinceUi = UI_EVERY_MS;
   const view: GameView = createView(app, state);
+  // the kingdom map: made the first time it is opened (a town only), then shown instead of the village
+  let kingdom: KingdomView | null = null;
+  const showKingdom = (on: boolean) => {
+    if (on) {
+      ensureKingdom(state);
+      if (!state.kingdom) return;
+      if (!kingdom) {
+        const k = createKingdomView(app, state, mapNames);
+        k.camera.onTap((_, world) => ui.handleKingdomTap(k.pick(world)));
+        kingdom = k;
+      }
+    }
+    kingdom?.setShown(on);
+    view.setShown(!on);
+    ui.update(state);
+  };
   if (params.has('zoom')) view.camera.setZoom(Number(params.get('zoom')));
 
   const ui: Ui = mountUi(uiRoot, {
@@ -104,6 +131,8 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       state.rng = rng.state();
       return out;
     },
+    toggleKingdom: () => showKingdom(!kingdom?.shown()),
+    kingdomShown: () => !!kingdom?.shown(),
     reloadLastSave: () => {
       const saved = store.load();
       if (!saved || typeof saved === 'string') return false;
@@ -130,7 +159,8 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       if (res.newSeason) autosave();
     }
     if (changed) view.sync(state);
-    view.update(state, { dtMs: tk.deltaMS, dayFraction: dayFraction(state.tick + acc) });
+    const frame = { dtMs: tk.deltaMS, dayFraction: dayFraction(state.tick + acc) };
+    if (kingdom?.shown()) kingdom.update(state, frame); else view.update(state, frame);
     sinceUi += tk.deltaMS;
     if (sinceUi >= UI_EVERY_MS || r.ticks > 0) { ui.update(state); sinceUi = 0; }
   });
@@ -171,6 +201,13 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       setSpeed: (s: Speed) => { speed = s; },
       fps: () => app.ticker.FPS,
       trigger: (id: string) => { trigger(state, id); ui.update(state); },
+      kingdom: (on: boolean) => showKingdom(on),
+      scene: () => (kingdom?.shown() ? 'kingdom' : 'village'),
+      zooms: () => ({ village: view.camera.zoom, kingdom: kingdom?.camera.zoom ?? null }),
+      kingdomToClient: (target: KingdomTarget) => {
+        const p = kingdom!.worldOf(target), q = kingdom!.camera.worldToScreen(p.x, p.y), r = app.canvas.getBoundingClientRect();
+        return { x: q.x + r.left, y: q.y + r.top };
+      },
       endNow: () => { state.villagers = []; endChronicle(state); ui.update(state); },
     };
   }

@@ -198,6 +198,32 @@ try {
   await page.click('[data-action=continue]');
   check(await st('s.res.gold') === gold2 + 12, `son choix ne s’applique qu’une fois (${gold2} → ${await st('s.res.gold')})`);
 
+  // ---- the town: the kingdom map, its towns ----
+  const was = await mt(() => { const s = window.__mt.state(); const r = s.rank; s.rank = 'bourg'; window.__mt.setSpeed(0); return r; });
+  await page.waitForTimeout(400);
+  check(await page.locator('[data-panel=kingdom]').isHidden(), 'le bouton Royaume est caché avant la ville');
+  await mt(() => { window.__mt.state().rank = 'city'; });
+  await page.waitForTimeout(400);
+  check(await page.locator('[data-panel=kingdom]').isVisible(), 'le bouton Royaume paraît au rang de ville');
+  await page.click('[data-panel=kingdom]');
+  await page.waitForTimeout(600);
+  check(await mt(() => window.__mt.scene()) === 'kingdom', 'le bouton Royaume montre la carte du royaume');
+  const townSpot = await mt(() => ['port', 'fort', 'mine', 'capital'].map((k) => ({ k, ...window.__mt.kingdomToClient(k) })).find((p) => p.y > 160 && p.y < 760 && p.x > 60 && p.x < 1000));
+  await page.mouse.click(townSpot.x, townSpot.y);
+  await page.waitForTimeout(300);
+  const townName = await st(`s.kingdom.towns.find((t) => t.kind === '${townSpot.k}').name`);
+  check((await page.locator('#panel-title').textContent()) === townName, `toucher une ville ouvre sa fiche (${townName})`);
+  await page.click('.panel .close');
+  const z0 = await mt(() => window.__mt.zooms());
+  await page.mouse.move(500, 450); await page.mouse.wheel(0, -400); await page.waitForTimeout(200);
+  const z1 = await mt(() => window.__mt.zooms());
+  check(z1.kingdom > z0.kingdom && z1.village === z0.village, 'la molette zoome la carte du royaume, pas le village');
+  await page.screenshot({ path: `${outDir}/check-kingdom.png` });
+  await page.click('[data-panel=kingdom]');
+  await page.waitForTimeout(300);
+  check(await mt(() => window.__mt.scene()) === 'village', 'le bouton Ville ramène au village');
+  await mt((r) => { window.__mt.state().rank = r; window.__mt.setSpeed(1); }, was);
+
   // the end of the hamlet, then reloading the last save brings it back alive
   await page.click('[data-panel=menu]');
   await page.click('[data-action=save]');
@@ -282,7 +308,7 @@ try {
   await p2.click('[data-group=homes]'); await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
-  check(await p2.locator('.bar .btn').count() === 5, 'mobile : la barre du bas a ses 5 boutons');
+  check(await p2.locator('.bar .btn:visible').count() === 5, 'mobile : la barre du bas a ses 5 boutons (6 à la ville)');
   await p2.click('[data-panel=village]');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : la page Village tient en largeur');
   await p2.screenshot({ path: `${outDir}/check-phone-village.png` });
@@ -297,6 +323,10 @@ try {
   check(await smallButtons() === 0, 'mobile : boutons de l’événement assez grands');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : l’événement tient en largeur');
   await p2.screenshot({ path: `${outDir}/check-phone-event.png` });
+  await p2.evaluate(() => { window.__mt.state().rank = 'city'; });
+  await p2.waitForTimeout(400);
+  const nav = await p2.evaluate(() => [...document.querySelectorAll('nav.bar button')].filter((b) => !b.hidden).map((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }));
+  check(nav.length === 6 && nav.every(Boolean), `mobile : les six boutons du bas tiennent dans l’écran à la ville (${nav.length})`);
   await phone.close();
 } finally {
   await browser.close();

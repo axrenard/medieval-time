@@ -70,6 +70,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 /* panel: side on desktop, bottom sheet on phones */
 .panel { position: absolute; top: calc(var(--hud-bottom, 62px) + 8px); right: 8px; width: 360px; max-height: calc(100% - var(--hud-bottom, 62px) - 100px); display: flex; flex-direction: column; }
 .panel[hidden] { display: none; }
+.bar .btn[hidden] { display: none; }
 .panel header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 14px; border-bottom: 2px solid var(--parchment-deep); }
 .panel h2 { margin: 0; font: 600 20px var(--serif); }
 .panel .close { min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent; font-size: 20px; }

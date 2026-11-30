@@ -1,5 +1,5 @@
 import {
-  ChartColumn, ChevronsRight, Cloud, CloudRain, CloudSnow, CloudSun, createElement, Dices, FastForward, Handshake, HousePlus, Menu,
+  ChartColumn, ChevronsRight, Crown, Cloud, CloudRain, CloudSnow, CloudSun, createElement, Dices, FastForward, Handshake, HousePlus, Menu,
   Pause, Pickaxe, Play, ScrollText, Sun, Sunrise, ThermometerSnowflake, Users, Wine, X, type IconNode,
 } from 'lucide';
 import type { Resource, Weather } from '../sim/types';
@@ -7,7 +7,7 @@ import { h } from './dom';
 
 // Interface icons: Lucide (ISC licence), drawn in the ink of the text unless a colour is set in ui.css.
 const LUCIDE = {
-  build: HousePlus, jobs: Pickaxe, villagers: Users, diplomacy: Handshake, festivals: Wine, village: ChartColumn, chronicle: ScrollText, menu: Menu, close: X, dice: Dices,
+  build: HousePlus, jobs: Pickaxe, villagers: Users, diplomacy: Handshake, festivals: Wine, village: ChartColumn, chronicle: ScrollText, kingdom: Crown, menu: Menu, close: X, dice: Dices,
   pause: Pause, play: Play, fast: ChevronsRight, faster: FastForward,
   normal: CloudSun, rain: CloudRain, drought: Sun, good: Sunrise, snow: CloudSnow, bitter: ThermometerSnowflake, mild: Cloud,
 } satisfies Record<string, IconNode>;

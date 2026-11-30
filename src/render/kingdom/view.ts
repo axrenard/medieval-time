@@ -30,7 +30,8 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   app.stage.addChild(container);
   const camera = new Camera(app.canvas, container, s.map.size, { l: 0, t: 0, r: g.w, b: g.h }, [0.2, 2]);
   camera.active = false;
-  const fit = () => Math.min(0.9, Math.max(0.3, app.canvas.clientWidth / 1300));
+  // as much of the map as the screen holds, but never so small that the names cannot be read
+  const fit = () => Math.min(0.9, Math.max(0.3, 1.15 * Math.min(app.canvas.clientWidth / g.w, app.canvas.clientHeight / g.h)));
 
   let still: Container | null = null, key = '', frames = 0, time = 0;
   const moving = new Container();
@@ -52,6 +53,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   // the sea's direction (for waves and the ship), from the coast
   const sd = (() => { const a = g.sea.at(-1)!, b = g.coast[0], l = Math.hypot(a.x - b.x, a.y - b.y); return { x: (a.x - b.x) / l, y: (a.y - b.y) / l }; })();
   const along = { x: -sd.y, y: sd.x };
+  const current = g.river.slice(3, -4);
   const waves = Array.from({ length: 26 }, (_, i) => {
     const c = g.coast[(i * 7) % g.coast.length];
     return { x: c.x + sd.x * (70 + ((i * 53) % 260)), y: c.y + sd.y * (70 + ((i * 53) % 260)), ph: i * 1.7 };
@@ -73,7 +75,8 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
       water.moveTo(x - along.x * 18, y - along.y * 18).quadraticCurveTo(x - sd.x * 8, y - sd.y * 8, x + along.x * 18, y + along.y * 18).stroke({ width: 2, color: K.ink, alpha: a * 0.6 });
     }
     // the current runs down to the sea
-    dashed(water, g.river, 10, 26, t * 30).stroke({ width: 3, color: K.riverLight, alpha: 0.9, cap: 'round' });
+    // (not over the towns at either end)
+    dashed(water, current, 10, 26, t * 30).stroke({ width: 3, color: K.riverLight, alpha: 0.9, cap: 'round' });
     clouds.clear();
     for (const c of cloudSet) {
       const span = g.w + c.w * 2, x = ((c.x0 + t * c.speed) % span) - c.w;
@@ -88,7 +91,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
     });
     // a ship sails back and forth off the port
     boat.clear();
-    const off = Math.sin(t * 0.08) * 220, bx = g.towns.port.x + sd.x * 120 + along.x * off, by = g.towns.port.y + sd.y * 120 + along.y * off;
+    const off = Math.sin(t * 0.08) * 220, bx = g.towns.port.x + sd.x * 220 + along.x * off, by = g.towns.port.y + sd.y * 220 + along.y * off;
     ship(boat, bx, by, 1.3);
     boat.scale.x = 1;
     flags.clear();

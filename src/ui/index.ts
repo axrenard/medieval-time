@@ -8,6 +8,8 @@ import { mountChronicle } from './chronicle';
 import { mountDiplomacy } from './diplomacy';
 import { mountFestivals } from './festivals';
 import { mountVillage } from './village';
+import { mountKingdom } from './kingdom';
+import type { KingdomHit } from '../render/kingdom/view';
 import { mountMarket } from './market';
 import { mountEndModal } from './endModal';
 import { mountEventModal } from './eventModal';
@@ -28,6 +30,8 @@ export type UiBase = Omit<UiContext, 'panel' | 'toast' | 'confirm' | 'startPlace
 export interface Ui {
   update(state: GameState): void;
   handleTap(tile: Point, world: Point): void;
+  /** a tap on the kingdom map: a town's card, a site's card, or back to our town */
+  handleKingdomTap(hit: KingdomHit): void;
   toast(message: string): void;
   ctx: UiContext;
 }
@@ -55,6 +59,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const festivals = mountFestivals(ctx);
   const village = mountVillage(ctx);
   const market = mountMarket(ctx);
+  const kingdom = mountKingdom(ctx);
   const tutorial = mountTutorialCard(root, ctx);
   const events = mountEventModal(root, ctx);
   const end = mountEndModal(root, ctx);
@@ -74,6 +79,9 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     { id: 'festivals', label: t('tab.festivals'), open: festivals.open },
   ]);
   panel.definePage('village', t('ui.village'), [...village.tabs, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
+  // the kingdom map, from the rank of town: the button swaps the views (and says where it leads back)
+  const kingdomTxt = h('span', { class: 'txt' }, t('ui.kingdom'));
+  const kingdomBtn = h('button', { class: 'btn', 'data-panel': 'kingdom', 'aria-label': t('ui.kingdom'), 'aria-pressed': 'false', hidden: true, onclick: () => { ctx.cancelPlacement(); ctx.toggleKingdom(); } }, icon('kingdom'), kingdomTxt);
   const toggle = (id: string, open: () => void) => () => (panel.page() === id ? panel.close() : open());
   const btn = (id: IconName, label: string, open: () => void) =>
     h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) }, icon(id), h('span', { class: 'txt' }, label));
@@ -82,6 +90,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('villagers', t('ui.villagers'), jobs.open),
     btn('diplomacy', t('ui.diplomacy'), diplomacy.open),
     btn('village', t('ui.village'), village.open),
+    kingdomBtn,
     btn('menu', t('ui.menu'), menu.open)));
   root.classList.toggle('has-banner', !base.storageAvailable);
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
@@ -102,9 +111,20 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       festivals.update(s);
       village.update(s);
       market.update(s);
+      kingdom.update(s);
+      const town = atLeast(s.rank, 'city'), on = town && ctx.kingdomShown();
+      kingdomBtn.hidden = !town;
+      kingdomBtn.setAttribute('aria-pressed', String(on));
+      const label = t(on ? 'ui.backToTown' : 'ui.kingdom');
+      if (kingdomTxt.textContent !== label) { kingdomTxt.textContent = label; kingdomBtn.setAttribute('aria-label', label); }
       tutorial.update(s);
       toasts.update(s);
       end.update(s);
+    },
+    handleKingdomTap(hit) {
+      if (events.isOpen() || ctx.getState().ended || !hit) return;
+      if (hit === 'home') return ctx.toggleKingdom();
+      if ('town' in hit) kingdom.showTown(hit.town); else kingdom.showSite(hit.site);
     },
     handleTap(tile, world) {
       if (events.isOpen() || ctx.getState().ended) return;

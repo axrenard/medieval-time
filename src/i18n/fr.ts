@@ -2,6 +2,7 @@
 import { frDiplomacy } from './fr-diplomacy';
 import { frEvents } from './fr-events';
 import { frBourg } from './fr-bourg';
+import { frCity } from './fr-city';
 import { frVillage } from './fr-village';
 
 export const fr: Record<string, string> = {
@@ -9,6 +10,7 @@ export const fr: Record<string, string> = {
   ...frDiplomacy,
   ...frVillage,
   ...frBourg,
+  ...frCity,
   'game.title': 'Medieval Time',
   'test.hello': 'Bonjour {name}',
 

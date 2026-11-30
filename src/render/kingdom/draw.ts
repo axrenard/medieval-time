@@ -245,7 +245,7 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   const put = (t: Text, x: number, y: number, rot = 0) => { t.position.set(x, y); t.rotation = rot; c.addChild(t); };
   put(label(names.home, 40, { bold: true }), g.home.x, g.home.y + 46);
   for (const k of Object.keys(g.towns) as TownKind[]) put(label(names.towns[k], k === 'capital' ? 38 : 32, { bold: k === 'capital' }), g.towns[k].x, g.towns[k].y + (k === 'capital' ? 58 : 44));
-  g.sites.forEach((p, i) => { const n = names.sites[i]; if (n) put(label(n, 24, { italic: true }), p.x, p.y + 34); });
+  g.sites.forEach((p, i) => { const n = names.sites[i]; if (n) put(label(n, 28, { italic: true }), p.x, p.y + 36); });
   // the realm beyond the frontier, along it, on its far side
   const f = g.frontier, mid = f[f.length >> 1], a = Math.atan2(f.at(-1)!.y - f[0].y, f.at(-1)!.x - f[0].x);
   const out = { x: mid.x - g.home.x, y: mid.y - g.home.y }, ol = Math.hypot(out.x, out.y);
@@ -254,7 +254,7 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   if (fx > 120 && fy > 120 && fx < g.w - 120 && fy < g.h - 120) put(label(names.foreign, 34, { italic: true, color: K.frontier, spacing: 6 }), fx, fy, rot);
   // the sea's name, out on the water
   const sd = { x: g.towns.port.x - g.home.x, y: g.towns.port.y - g.home.y }, sl = Math.hypot(sd.x, sd.y);
-  const sx = Math.min(g.w - 160, Math.max(160, g.towns.port.x + (sd.x / sl) * 200)), sy = Math.min(g.h - 120, Math.max(120, g.towns.port.y + (sd.y / sl) * 160));
+  const sx = Math.min(g.w - 160, Math.max(160, g.towns.port.x + (sd.x / sl) * 420)), sy = Math.min(g.h - 120, Math.max(120, g.towns.port.y + (sd.y / sl) * 380));
   put(label(names.sea, 30, { italic: true, color: 0x3e6a70, spacing: 8 }), sx, sy);
   // the title, in a cartouche
   const title = label(names.title, 34, { bold: true });

@@ -277,7 +277,7 @@ export const frEvents: Record<string, string> = {
   'event.rank_bourg.choice.continue': 'Continuer',
   'event.rank_bourg.result.continue': 'Les cloches de toute la vallée sonnent pour le nouveau bourg.',
   'event.rank_city.title': 'Le bourg devient ville',
-  'event.rank_city.text': 'Une enceinte de pierre, une église, des corporations, un conseil élu et quatre-vingts âmes : {hamlet} est une ville. Le roi {lord} la regarde désormais avec crainte. La suite de son histoire viendra dans une prochaine version.',
+  'event.rank_city.text': 'Une enceinte de pierre, une église, des corporations, un conseil élu et quatre-vingts âmes : {hamlet} est une ville. Le roi {lord} la regarde désormais avec crainte. Au-delà de la vallée s’ouvre le royaume : ses villes, sa capitale, des terres à prendre. Le bouton « Royaume » en montre la carte.',
   'event.rank_city.choice.continue': 'Continuer',
   'event.rank_city.result.continue': 'Les cloches de l’église sonnent à toute volée pour la nouvelle ville.',
   'chronicle.rank.city': '{hamlet} devient une ville.',

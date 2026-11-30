@@ -22,6 +22,9 @@ export interface UiContext {
   reloadLastSave(): boolean;
   /** runs a game action that needs chance (help, marriage, raid) with the game's own random generator */
   withRng<T>(fn: (rng: Rng) => T): T;
+  /** shows the kingdom map instead of the town, or the town again (from the rank of town) */
+  toggleKingdom(): void;
+  kingdomShown(): boolean;
   panel: PanelApi;
   toast(message: string): void;
   confirm(message: string, okLabel: string, danger?: boolean): Promise<boolean>;

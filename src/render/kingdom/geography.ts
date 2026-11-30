@@ -145,7 +145,7 @@ export function geography(seed: number, map: GameMap): Geography {
   for (let k = 0; k < 200 && mountains.length < 12; k++) {
     const a = mineA + (rng.next() - 0.5) * 1.2, d = KGEO.townDist.mine + (rng.next() - 0.35) * 420;
     const p = at(a, d);
-    if (clear(p, 70, 30, mountains, 55)) mountains.push(p);
+    if (clear(p, 110, 30, mountains, 55)) mountains.push(p);
   }
   const hills: KPoint[] = [];
   for (let k = 0; k < 300 && hills.length < 16; k++) {
@@ -156,7 +156,8 @@ export function geography(seed: number, map: GameMap): Geography {
   const want = 40 + rng.int(0, 21);
   for (let k = 0; k < 2000 && forests.length < want; k++) {
     const p = { x: rng.next() * w, y: rng.next() * h };
-    if (clear(p, 60, 30, [...mountains, ...hills, ...forests], 55)) forests.push(p);
+    // (room left under the towns and sites for their names)
+    if (clear(p, 85, 30, [...mountains, ...hills, ...forests], 55)) forests.push(p);
   }
 
   const g: Geography = { w, h, home, towns, sites, river, sea, coast, roads, frontier, mountains, hills, forests };
