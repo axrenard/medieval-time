@@ -65,7 +65,8 @@ export class Visitors {
   private seed = 7;
   private rnd = () => ((this.seed = (this.seed * 16807) % 2147483647) / 2147483647);
 
-  constructor(private layer: Container, private tex: Textures) {}
+  /** layer: the people, sorted with the buildings; water: the barge, under the bridges */
+  constructor(private layer: Container, private water: Container, private tex: Textures) {}
 
   update(s: GameState, dtMs: number): void {
     const dt = Math.min(0.1, dtMs / 1000);
@@ -150,7 +151,7 @@ export class Visitors {
       const line = riverLine(s.map);
       if (line.length < 2) return;
       const b = sprite(this.tex.visitors.boat);
-      this.layer.addChild(b);
+      this.water.addChild(b);
       this.boat = { s: b, line, pos: lengthOf(line) / 2, dir: 1 };
     }
     const boat = this.boat, len = lengthOf(boat.line);

@@ -297,7 +297,7 @@ export class TerrainLayer {
 
   /**
    * Where a way crosses the river off the royal road (whose bridge carries it over, drawn above the ways):
-   * a footbridge of planks over the water instead of a path.
+   * a small humped footbridge from bank to bank, with a rail on each side; the barge passes under it.
    */
   private footbridges(g: Graphics, ways: Point[][]): void {
     const m = this.state.map;
@@ -305,29 +305,53 @@ export class TerrainLayer {
       const x = Math.floor(p.x), y = Math.floor(p.y);
       return x >= 0 && y >= 0 && x < m.size && y < m.size && isWet(m.terrain[idx(m, x, y)]) && !isRoad(m, x, y);
     };
-    // each half step that lies over the water, once
-    const halves = new Map<string, [Point, Point]>();
-    for (const way of ways)
+    // each crossing once: from the bank where a way steps onto the water to the bank where it steps off
+    const crossings = new Map<string, [Point, Point]>();
+    for (const way of ways) {
+      let from: Point | null = null;
       for (let k = 1; k < way.length; k++) {
         const p = way[k - 1], q = way[k], mid = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
-        for (const [end, a, b] of [[p, p, mid], [q, mid, q]] as const)
-          if (overWater(end)) halves.set([a, b].map((r) => `${Math.round(r.x * 4)},${Math.round(r.y * 4)}`).sort().join('|'), [tileToScreen(a.x, a.y), tileToScreen(b.x, b.y)]);
+        if (!overWater(p) && overWater(q)) from = mid;
+        if (from && overWater(p) && !overWater(q)) {
+          const ends: [Point, Point] = [from, mid];
+          crossings.set(ends.map((r) => `${Math.round(r.x * 4)},${Math.round(r.y * 4)}`).sort().join('|'), ends);
+          from = null;
+        }
       }
-    if (!halves.size) return;
-    const strokeAll = (width: number, color: number) => {
-      for (const [p, q] of halves.values()) g.moveTo(p.x, p.y).lineTo(q.x, q.y);
-      g.stroke({ width, color, cap: 'round', join: 'round' });
-    };
-    strokeAll(15, C.woodDark);
-    strokeAll(12, this.winter ? 0xd9d2c4 : C.wood);
-    // the planks, across
-    for (const [p, q] of halves.values()) {
-      const len = Math.hypot(q.x - p.x, q.y - p.y);
-      if (len < 1) continue;
-      const ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
-      for (let d = 1.5; d < len; d += 3.5) { const x = p.x + ux * d, y = p.y + uy * d; g.moveTo(x + uy * 6, y - ux * 6).lineTo(x - uy * 6, y + ux * 6); }
     }
-    g.stroke({ width: 0.7, color: C.woodDark, alpha: 0.55 });
+    for (const [a, b] of crossings.values()) this.footbridge(g, a, b);
+  }
+
+  /** A small wooden footbridge from a to b (tile coordinates, on the banks): a humped deck of planks, posts and rails. */
+  private footbridge(g: Graphics, a0: Point, b0: Point): void {
+    const l0 = Math.hypot(b0.x - a0.x, b0.y - a0.y) || 1;
+    const ux = (b0.x - a0.x) / l0, uy = (b0.y - a0.y) / l0;
+    // it rests a little on each bank
+    const a = { x: a0.x - ux * 0.15, y: a0.y - uy * 0.15 }, len = l0 + 0.3, half = 0.2, nx = -uy * half, ny = ux * half;
+    const top = Math.min(9, 4 + len * 2.5);
+    const z = (s: number) => top * Math.sin((Math.PI * s) / len);
+    const at = (s: number, t: number, up = 0): [number, number] => {
+      const p = tileToScreen(a.x + ux * s + nx * t, a.y + uy * s + ny * t);
+      return [p.x, p.y - z(s) - up];
+    };
+    const steps: number[] = [];
+    for (let s = 0; s < len; s += 0.1) steps.push(s);
+    steps.push(len);
+    const edge = (t: number, up = 0) => steps.flatMap((s) => at(s, t, up));
+    const back = (t: number, up = 0) => [...steps].reverse().flatMap((s) => at(s, t, up));
+    const w = this.winter;
+    // the side of the deck facing us, then the deck and its planks
+    const front = at(len / 2, 1)[1] > at(len / 2, -1)[1] ? 1 : -1;
+    g.poly([...edge(front), ...back(front, -2.5)]).fill(C.woodDark);
+    g.poly([...edge(-1), ...back(1)]).fill(w ? 0xd9d2c4 : C.wood).stroke({ width: 0.7, color: C.woodDark });
+    for (let s = 0.1; s < len; s += 0.11) g.moveTo(...at(s, -1)).lineTo(...at(s, 1));
+    g.stroke({ width: 0.6, color: C.woodDark, alpha: 0.5 });
+    // posts and a rail on each side
+    for (const t of [-1, 1]) {
+      for (let s = 0.12; s <= len - 0.1; s += 0.3) { const [x, y] = at(s, t); g.moveTo(x, y).lineTo(x, y - 4.5); }
+      g.stroke({ width: 1, color: C.woodDark });
+      g.poly(steps.filter((s) => s >= 0.12 && s <= len - 0.1).flatMap((s) => at(s, t, 4.5)), false).stroke({ width: 1.1, color: C.woodDark });
+    }
   }
 
   cull(view: ViewRect): void {

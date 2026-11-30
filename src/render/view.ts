@@ -32,13 +32,14 @@ export function createView(app: Application, state: GameState): GameView {
   const terrain = new TerrainLayer(state, textures);
   const objects = new ObjectLayer(state, textures);
   const walkers = new Walkers(objects.container, textures);
-  // the people who come with events along the royal road, the barge of the port
-  const visitors = new Visitors(objects.container, textures);
+  // the people who come with events along the royal road; the barge of the port, on the water under the bridges
+  const river = new Container();
+  const visitors = new Visitors(objects.container, river, textures);
   const effects = new Effects(textures);
   // the palisade or the wall: its pieces are sorted with the buildings, trees and villagers
   terrain.fenceLayer = objects.container;
   terrain.drawBorder();
-  world.addChild(terrain.container, terrain.paths, terrain.road, terrain.border, objects.container, effects.smoke);
+  world.addChild(terrain.container, river, terrain.paths, terrain.road, terrain.border, objects.container, effects.smoke);
   app.stage.addChild(world, effects.sky);
 
   const camera = new Camera(app.canvas, world, state.map.size);
