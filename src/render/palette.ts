@@ -37,9 +37,8 @@ export const C = {
   day: 0xfffaf0,
   night: 0x8a93c4,
   dusk: 0xffcf9e,
-  bank: 0xc2a56e,
+  bank: 0xd6bd85,
   bankDark: 0x8a7448,
-  path: 0xa88a5a,
-  pathDark: 0x8c7048,
+  path: 0x9c7c4c,
   background: 0x2a3a22,
 };

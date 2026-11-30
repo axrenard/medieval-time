@@ -32,7 +32,7 @@ export function createView(app: Application, state: GameState): GameView {
   const objects = new ObjectLayer(state, textures);
   const walkers = new Walkers(objects.container, textures);
   const effects = new Effects(textures);
-  world.addChild(terrain.container, terrain.border, objects.container, effects.smoke);
+  world.addChild(terrain.container, terrain.paths, terrain.border, objects.container, effects.smoke);
   app.stage.addChild(world, effects.sky);
 
   const camera = new Camera(app.canvas, world, state.map.size);
@@ -46,7 +46,7 @@ export function createView(app: Application, state: GameState): GameView {
   const sync = (s: GameState) => {
     objects.syncBuildings(s, season);
     walkers.sync(s, occupancy(s));
-    terrain.setPaths(walkers.pathTiles(s.map.size));
+    terrain.setPaths(walkers.ways());
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

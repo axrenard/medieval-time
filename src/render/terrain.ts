@@ -1,6 +1,6 @@
 import { Container, Graphics, type Sprite } from 'pixi.js';
 import { idx, OWNER_COMMON, OWNER_HAMLET, T } from '../sim/map';
-import type { GameState } from '../sim/types';
+import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { C } from './palette';
 import { sprite, type Textures } from './textures';
@@ -18,7 +18,7 @@ const mix = (a: number, b: number, t: number) => {
 /** Broad patches over the meadow: lusher here, drier there (a slow wave, no texture of its own). */
 function meadowTint(x: number, y: number): number {
   const n = (Math.sin(x * 0.23 + 1.3) + Math.sin(y * 0.19 + 0.7) + Math.sin((x + y) * 0.13) + Math.sin((x - y) * 0.17 + 2.1)) / 4;
-  return mix(0xdde9cf, 0xfff2d2, (n + 1) / 2);
+  return mix(0xe4eed8, 0xfff6e2, (n + 1) / 2);
 }
 const isWet = (t: number) => t === T.water || t === T.ford;
 /** Neighbours across each edge of a tile, in the order of the bank textures: +x, +y, -x, -y. */
@@ -32,8 +32,8 @@ export class TerrainLayer {
   private chunks: { c: Container; bounds: ViewRect }[] = [];
   private tiles: { s: Sprite; i: number; v: number; tint: number }[] = [];
   private banks: { s: Sprite; edge: number }[] = [];
-  /** trodden earth on the villagers' daily ways, by tile */
-  private paths = new Map<number, Sprite>();
+  /** trodden earth along the villagers' daily ways (drawn over the ground, under everything else) */
+  readonly paths = new Graphics();
   private water: { s: Sprite; phase: number }[] = [];
   private winter = false;
 
@@ -139,26 +139,17 @@ export class TerrainLayer {
   }
 
   /**
-   * The villagers' daily ways wear the grass into paths: the more ways cross a tile, the plainer the earth.
-   * counts: tile index -> number of daily ways through it (from the walkers).
+   * The villagers' daily ways wear the grass into paths: each way is a soft band of earth from home to work,
+   * and where many ways meet, the bands pile up into a well-trodden track.
    */
-  setPaths(counts: Map<number, number>): void {
-    const { map } = this.state;
-    const per = map.size / CHUNK;
-    for (const [i, s] of this.paths) if (!counts.has(i)) { s.destroy(); this.paths.delete(i); }
-    for (const [i, n] of counts) {
-      const t = map.terrain[i];
-      if (t !== T.grass && t !== T.forest && t !== T.fertile) continue;
-      let s = this.paths.get(i);
-      if (!s) {
-        const x = i % map.size, y = Math.floor(i / map.size);
-        s = sprite(this.tex.path);
-        const p = tileToScreen(x, y);
-        s.position.set(p.x, p.y);
-        this.chunks[Math.floor(y / CHUNK) * per + Math.floor(x / CHUNK)].c.addChild(s);
-        this.paths.set(i, s);
-      }
-      s.alpha = Math.min(0.85, 0.25 + n * 0.15) * (this.winter ? 0.6 : 1);
+  setPaths(ways: Point[][]): void {
+    const g = this.paths.clear();
+    for (const way of ways) {
+      if (way.length < 2) continue;
+      const p0 = tileToScreen(way[0].x, way[0].y);
+      g.moveTo(p0.x, p0.y);
+      for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
+      g.stroke({ width: 10, color: C.path, alpha: this.winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
     }
   }
 

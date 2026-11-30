@@ -71,19 +71,11 @@ function bank(r: Renderer, edge: number, winter: boolean): Tex {
   const c: [number, number] = [0, 16];
   const inset = (p: [number, number], k: number): [number, number] => [p[0] + (c[0] - p[0]) * k, p[1] + (c[1] - p[1]) * k];
   const g = new Graphics();
-  g.poly([...a, ...b, ...inset(b, 0.3), ...inset(a, 0.3)]).fill({ color: winter ? 0xdfe6ea : C.bank, alpha: 0.95 });
-  g.poly([...inset(a, 0.3), ...inset(b, 0.3), ...inset(b, 0.42), ...inset(a, 0.42)]).fill({ color: winter ? 0xe8eef1 : C.bank, alpha: 0.4 });
+  g.poly([...a, ...b, ...inset(b, 0.42), ...inset(a, 0.42)]).fill({ color: winter ? 0xdfe6ea : C.bank, alpha: 0.95 });
+  g.poly([...inset(a, 0.42), ...inset(b, 0.42), ...inset(b, 0.6), ...inset(a, 0.6)]).fill({ color: winter ? 0xe8eef1 : C.bank, alpha: 0.4 });
   g.moveTo(...a).lineTo(...b).stroke({ width: 1.4, color: winter ? 0xb9c7d0 : C.bankDark, alpha: 0.8 });
-  return bake(r, g);
-}
-
-/** Trodden earth where the villagers walk every day. */
-function trodden(r: Renderer): Tex {
-  const g = new Graphics();
-  g.poly(poly(P(0.12, 0.12), P(0.88, 0.12), P(0.88, 0.88), P(0.12, 0.88))).fill({ color: C.path, alpha: 0.7 });
-  g.poly(poly(P(0.25, 0.25), P(0.75, 0.25), P(0.75, 0.75), P(0.25, 0.75))).fill({ color: C.path, alpha: 0.6 });
-  const rng = createRng(77);
-  for (let i = 0; i < 6; i++) { const [x, y] = P(0.2 + rng.next() * 0.6, 0.2 + rng.next() * 0.6); g.ellipse(x, y, 1.6, 0.8).fill({ color: C.pathDark, alpha: 0.6 }); }
+  // a few pebbles on the sand
+  if (!winter) for (const k of [0.25, 0.55, 0.8]) { const m = inset([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], 0.18); g.ellipse(m[0], m[1], 1.4, 0.8).fill(C.stoneDark); }
   return bake(r, g);
 }
 
@@ -630,8 +622,6 @@ export interface Textures {
   /** sandy strip along the edge of a land tile that meets the water: by edge (+x, +y, -x, -y), summer and winter */
   banks: Tex[];
   banksWinter: Tex[];
-  /** trodden earth on the villagers' daily ways */
-  path: Tex;
   buildings: Record<Season, Record<BuildingType, BuildingTex>>;
   scaffold: Record<string, Tex>;
   trees: { summer: Tex[]; winter: Tex[] };
@@ -668,7 +658,6 @@ export function createTextures(r: Renderer): Textures {
     terrainWinter: terrainSet(r, true),
     banks: [0, 1, 2, 3].map((k) => bank(r, k, false)),
     banksWinter: [0, 1, 2, 3].map((k) => bank(r, k, true)),
-    path: trodden(r),
     buildings,
     scaffold: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, scaffold(r, w, h)]; })),
     trees: {
