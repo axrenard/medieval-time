@@ -1,4 +1,4 @@
-// The town's buildings (V3): the furrier, the paper mill and its water wheel, the notables' hôtel, the keep, the prison,
+// The town's buildings (V3): the furrier, the paper mill and its water wheel, the notables' hôtel,
 // the barracks and the arsenal. Imported by buildings.mjs, which writes them with the others.
 import { Art, P, PAL } from './lib.mjs';
 
@@ -83,23 +83,6 @@ export function cityPictures(pictures) {
     pictures.manor = a;
   }
 
-  // ---------- the prison: thick stone, barred windows, an iron-bound door, stone slabs on the roof ----------
-  {
-    const a = new Art(2, 2, 0.28);
-    a.shadow(0.9);
-    a.stoneWalls(0, 24, { course: 4.8, seed: 99 });
-    a.door('L', 0.5, 0, 0.14, 12);
-    const bars = (face, t, z) => { a.window(face, t, z, { shutters: false, width: 0.12, height: 6 }); const F = (tt, zz) => a[face](tt, zz); for (const dt of [-0.03, 0, 0.03]) a.line(F(t + dt, z), F(t + dt, z + 6), PAL.iron, 1); };
-    bars('L', 0.18, 12); bars('L', 0.82, 12); bars('R', 0.3, 12); bars('R', 0.7, 12);
-    const d = a.L(0.5, 0);
-    a.line([d[0] - 3, d[1] - 4], [d[0] + 3, d[1] - 1], PAL.iron, 1.4); a.line([d[0] - 3, d[1] - 9], [d[0] + 3, d[1] - 6], PAL.iron, 1.4);
-    a.roof(24, 14, { kind: 'lauze', seed: 100 });
-    // the stocks before the door
-    const s = a.spot(0.6, 1.95);
-    a.poly([[s[0] - 9, s[1] - 6], [s[0] + 9, s[1] - 2], [s[0] + 9, s[1] + 1], [s[0] - 9, s[1] - 3]], PAL.woodLight);
-    a.line([s[0] - 8, s[1] - 3], [s[0] - 8, s[1] + 5], PAL.timberDark, 1.5); a.line([s[0] + 8, s[1] + 1], [s[0] + 8, s[1] + 8], PAL.timberDark, 1.5);
-    pictures.prison = a;
-  }
 
 
 }

@@ -1,6 +1,6 @@
 // The town's fortified buildings, drawn from boxes, battlements and round towers: the keep (a great square tower with
 // four corner towers), the barracks (wings around a training yard), the arsenal (a fortified block, its gate between two
-// towers). Imported by buildings.mjs.
+// towers), the prison (a dark walled yard, its cell block and round tower, a gatehouse, a watchtower). Imported by buildings.mjs.
 import { Art, P, PAL } from './lib.mjs';
 
 const TOP = '#a39a8a', DARK = '#2e2a26';
@@ -22,12 +22,13 @@ function box(a, x0, y0, x1, y1, z0, z1, { L = PAL.stoneLight, R = PAL.stone, T =
 }
 
 /** Battlements on the edges of a box's top at height z (back edges first, then the front ones). */
-function crenels(a, x0, y0, x1, y1, z, { h = 7, step = 0.3, w = 0.16, t = 0.12 } = {}) {
+function crenels(a, x0, y0, x1, y1, z, { h = 7, step = 0.3, w = 0.16, t = 0.12, colours = {} } = {}) {
   const run = (from, to, f) => { for (let u = from; u + w <= to + 1e-6; u += step) f(u); };
-  run(x0, x1, (u) => box(a, u, y0, u + w, y0 + t, z, z + h, { course: 0 }));
-  run(y0, y1, (u) => box(a, x0, u, x0 + t, u + w, z, z + h, { course: 0 }));
-  run(x0, x1, (u) => box(a, u, y1 - t, u + w, y1, z, z + h, { course: 0 }));
-  run(y0, y1, (u) => box(a, x1 - t, u, x1, u + w, z, z + h, { course: 0 }));
+  const c = { course: 0, ...colours };
+  run(x0, x1, (u) => box(a, u, y0, u + w, y0 + t, z, z + h, c));
+  run(y0, y1, (u) => box(a, x0, u, x0 + t, u + w, z, z + h, c));
+  run(x0, x1, (u) => box(a, u, y1 - t, u + w, y1, z, z + h, c));
+  run(y0, y1, (u) => box(a, x1 - t, u, x1, u + w, z, z + h, c));
 }
 
 /** An arrow slit on the left face (plane y) or the right face (plane x). */
@@ -44,12 +45,12 @@ function gate(a, x0, x1, y, h) {
 }
 
 /** A round tower: its body (lit on the left), its courses, and a slate cone or battlements on top. */
-function tower(a, cx, cy, r, z0, z1, { cone = true, roofH = 42, slits = [] } = {}) {
+function tower(a, cx, cy, r, z0, z1, { cone = true, roofH = 42, slits = [], light = PAL.stoneLight, dark = PAL.stone, top = TOP } = {}) {
   const b = P(cx, cy, z0), t = P(cx, cy, z1), rx = r * 45.25, ry = rx / 2;
   const arc = (c, from, to, n = 14, k = 1) => Array.from({ length: n + 1 }, (_, i) => { const th = from + ((to - from) * i) / n; return [c[0] + rx * k * Math.cos(th), c[1] + ry * k * Math.sin(th)]; });
-  a.poly([[t[0] - rx, t[1]], ...arc(b, Math.PI, 0), [t[0] + rx, t[1]]], PAL.stoneLight);
+  a.poly([[t[0] - rx, t[1]], ...arc(b, Math.PI, 0), [t[0] + rx, t[1]]], light);
   const k0 = 0.25, th0 = Math.acos(k0);
-  a.poly([[t[0] + k0 * rx, t[1]], ...arc(b, th0, 0, 8), [t[0] + rx, t[1]]], PAL.stone);
+  a.poly([[t[0] + k0 * rx, t[1]], ...arc(b, th0, 0, 8), [t[0] + rx, t[1]]], dark);
   for (let z = z0 + 7; z < z1 - 2; z += 7) {
     const pts = arc(P(cx, cy, z), Math.PI, 0, 12);
     pts.forEach((p, i) => { if (i) a.line(pts[i - 1], p, PAL.joint, 0.5, quiet); });
@@ -64,11 +65,11 @@ function tower(a, cx, cy, r, z0, z1, { cone = true, roofH = 42, slits = [] } = {
     a.line(apex, [apex[0], apex[1] - 7], PAL.iron, 1.2);
     a.circle([apex[0], apex[1] - 7], 1.6, PAL.gold);
   } else {
-    a.ellipse(t, rx, ry, TOP);
+    a.ellipse(t, rx, ry, top);
     a.ellipse(t, rx * 0.72, ry * 0.72, '#8e8678');
     for (let i = 0; i <= 8; i++) {
       const th = Math.PI * (i / 8), p = [t[0] + rx * 0.9 * Math.cos(th), t[1] + ry * 0.9 * Math.sin(th)];
-      a.poly([[p[0] - 2.6, p[1] + 1], [p[0] + 2.6, p[1] + 1], [p[0] + 2.6, p[1] - 6], [p[0] - 2.6, p[1] - 6]], i < 4 ? PAL.stone : PAL.stoneLight);
+      a.poly([[p[0] - 2.6, p[1] + 1], [p[0] + 2.6, p[1] + 1], [p[0] + 2.6, p[1] - 6], [p[0] - 2.6, p[1] - 6]], i < 4 ? dark : light);
     }
   }
 }
@@ -142,7 +143,94 @@ function rack(a, ix, iy) {
   }
 }
 
+/** Iron spikes along the top of a wall, from one end to the other (at height z). */
+function spikes(a, from, to, z) {
+  const n = Math.max(2, Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) * 5));
+  for (let k = 0; k <= n; k++) {
+    const p = P(from[0] + ((to[0] - from[0]) * k) / n, from[1] + ((to[1] - from[1]) * k) / n, z);
+    a.poly([[p[0] - 1.3, p[1]], [p[0] + 1.3, p[1]], [p[0], p[1] - 6]], PAL.iron);
+  }
+}
+/** A prisoner in grey, a chain from his ankle to an iron ball. */
+function prisoner(a, ix, iy) {
+  const p = P(ix, iy);
+  a.ellipse([p[0], p[1] + 1], 5, 2, '#000000', ' fill-opacity="0.18"');
+  a.line([p[0] - 1.5, p[1]], [p[0] - 1.5, p[1] - 6], '#5a554e', 1.8); a.line([p[0] + 1.5, p[1]], [p[0] + 1.5, p[1] - 6], '#5a554e', 1.8);
+  a.poly([[p[0] - 3.6, p[1] - 5.5], [p[0] + 3.6, p[1] - 5.5], [p[0] + 3, p[1] - 14], [p[0] - 3, p[1] - 14]], '#8d8a84');
+  for (const z of [-7.5, -10.5]) a.line([p[0] - 3.4, p[1] + z], [p[0] + 3.4, p[1] + z], '#5a554e', 1);
+  a.circle([p[0], p[1] - 16.5], 2.6, '#e8b98f');
+  a.line([p[0] + 1.5, p[1]], [p[0] + 7, p[1] + 2], '#3a3a3a', 0.9);
+  a.circle([p[0] + 8.5, p[1] + 2], 2.4, '#2e2e2e');
+}
+
 export function fortPictures(pictures) {
+  // ---------- the prison: a dark walled yard with iron spikes, the cell block and its round tower at the back,
+  // a gatehouse with an iron-bound door and a lantern, a watchtower at the corner; prisoners at the chain, a guard ----------
+  {
+    const a = new Art(4, 4, 0.4);
+    a.shadow(1);
+    const W = { L: '#9a958c', R: '#7c776f', T: '#6f6a62' };
+    const lo = 0.45, hi = 3.55, back = 1.45, wall = 24, low = 13;
+    // the yard of trodden earth
+    a.poly([P(lo, lo), P(hi, lo), P(hi, hi), P(lo, hi)], '#a3967d');
+    for (const [x, y] of [[1.6, 2.2], [2.5, 2.9], [3.0, 1.9]]) a.ellipse(P(x, y), 10, 3.5, '#8f8369', ' fill-opacity="0.6"');
+    // the round tower of the cells, at the back corner, and the cell block along the back
+    tower(a, 0.75, 0.75, 0.55, 0, 52, { cone: false, slits: [], light: W.L, dark: W.R, top: W.T });
+    const tw = P(0.75, 0.75);
+    for (const z of [18, 34]) a.poly([[tw[0] + 6, tw[1] - z + 8], [tw[0] + 13, tw[1] - z + 8], [tw[0] + 13, tw[1] - z], [tw[0] + 6, tw[1] - z]], '#2e2a26');
+    box(a, 1.25, lo, hi, back, 0, 34, { ...W, course: 5.5 });
+    a.poly([P(1.15, lo - 0.1, 34), P(hi + 0.1, lo - 0.1, 34), P(hi + 0.1, back + 0.1, 34), P(1.15, back + 0.1, 34)], '#5f5b55');
+    spikes(a, [1.25, back], [hi, back], 34); spikes(a, [hi, back], [hi, lo], 34);
+    // its barred windows onto the yard, two rows of cells
+    for (const z of [8, 21]) for (let x = 1.55; x < hi - 0.15; x += 0.42) {
+      a.poly([P(x - 0.07, back, z), P(x + 0.07, back, z), P(x + 0.07, back, z + 7), P(x - 0.07, back, z + 7)], '#2e2a26');
+      for (const dx of [-0.035, 0, 0.035]) a.line(P(x + dx, back, z), P(x + dx, back, z + 7), PAL.iron, 1);
+    }
+    for (const z of [8, 21]) for (const y of [0.7, 1.15]) {
+      a.poly([P(hi, y - 0.06, z), P(hi, y + 0.06, z), P(hi, y + 0.06, z + 7), P(hi, y - 0.06, z + 7)], '#2e2a26');
+      for (const dy of [-0.03, 0, 0.03]) a.line(P(hi, y + dy, z), P(hi, y + dy, z + 7), PAL.iron, 1);
+    }
+    // the wall on the left side, its spikes
+    box(a, lo, back, lo + 0.15, hi, 0, wall, { ...W, course: 5 });
+    spikes(a, [lo + 0.15, back], [lo + 0.15, hi], wall);
+    // in the yard: the stocks, a post with its chained prisoners, a guard with his halberd
+    const st = P(2.95, 1.85);
+    a.poly([[st[0] - 10, st[1] - 7], [st[0] + 10, st[1] - 3], [st[0] + 10, st[1]], [st[0] - 10, st[1] - 4]], PAL.wood);
+    for (const dx of [-5, 0, 5]) a.circle([st[0] + dx, st[1] - 3.5 + dx * 0.2], 1.5, '#3b2f25');
+    a.line([st[0] - 9, st[1] - 4], [st[0] - 9, st[1] + 4], PAL.timberDark, 1.6); a.line([st[0] + 9, st[1]], [st[0] + 9, st[1] + 7], PAL.timberDark, 1.6);
+    const post = P(1.15, 1.95);
+    a.line(post, [post[0], post[1] - 22], PAL.timberDark, 2.4);
+    prisoner(a, 0.95, 2.3); prisoner(a, 1.4, 2.2); prisoner(a, 1.15, 2.75);
+    soldier(a, 2.75, 2.45, '#4a4f55', '#7c776f');
+    // the wall on the right side, the front wall and its gatehouse, the watchtower at the corner
+    box(a, hi - 0.15, back, hi, hi, 0, low, { ...W, course: 4.5 });
+    spikes(a, [hi, back], [hi, hi], low);
+    box(a, lo, hi - 0.15, 1.65, hi, 0, low, { ...W, course: 4.5 });
+    spikes(a, [lo, hi], [1.65, hi], low);
+    box(a, 2.45, hi - 0.15, hi - 0.15, hi, 0, low, { ...W, course: 4.5 });
+    spikes(a, [2.45, hi], [hi - 0.15, hi], low);
+    box(a, 1.6, hi - 0.3, 2.5, hi + 0.1, 0, 34, { ...W, course: 5.5 });
+    crenels(a, 1.6, hi - 0.3, 2.5, hi + 0.1, 34, { h: 6, step: 0.22, w: 0.12, t: 0.1, colours: W });
+    const g = hi + 0.1;
+    a.poly([P(1.85, g, 0), P(2.25, g, 0), P(2.25, g, 15), P(2.05, g, 19), P(1.85, g, 15)], '#3b2f25');
+    for (const z of [3, 8, 13]) a.line(P(1.85, g, z), P(2.25, g, z), PAL.iron, 1.2);
+    for (const x of [1.95, 2.15]) for (const z of [5, 11]) a.circle(P(x, g, z), 0.9, PAL.iron);
+    const lamp = P(2.35, g, 20);
+    a.line([lamp[0], lamp[1]], [lamp[0] + 4, lamp[1] - 2], PAL.iron, 1);
+    a.poly([[lamp[0] + 2.5, lamp[1] - 1], [lamp[0] + 5.5, lamp[1] - 1], [lamp[0] + 5.5, lamp[1] + 4], [lamp[0] + 2.5, lamp[1] + 4]], '#f2c14e', ` stroke="${PAL.iron}" stroke-width="0.7"`);
+    // the watchtower: stone below, a wooden guard room under a slab roof
+    const t0 = hi - 0.38, t1 = hi + 0.05;
+    box(a, t0, t0, t1, t1, 0, 46, { L: '#86817a', R: '#6c6862', T: '#5f5b55', course: 5.5 });
+    box(a, t0 - 0.07, t0 - 0.07, t1 + 0.07, t1 + 0.07, 46, 60, { L: '#a8733c', R: '#8b5a2b', T: null, course: 0 });
+    a.poly([P(t0 + 0.08, t1 + 0.07, 49), P(t1 - 0.08, t1 + 0.07, 49), P(t1 - 0.08, t1 + 0.07, 57), P(t0 + 0.08, t1 + 0.07, 57)], '#2e2a26');
+    a.poly([P(t1 + 0.07, t1 - 0.08, 49), P(t1 + 0.07, t0 + 0.08, 49), P(t1 + 0.07, t0 + 0.08, 57), P(t1 + 0.07, t1 - 0.08, 57)], '#2e2a26');
+    const ap = P((t0 + t1) / 2, (t0 + t1) / 2, 78);
+    a.poly([P(t0 - 0.15, t1 + 0.15, 60), P(t1 + 0.15, t1 + 0.15, 60), ap], PAL.lauze);
+    a.poly([P(t1 + 0.15, t1 + 0.15, 60), P(t1 + 0.15, t0 - 0.15, 60), ap], PAL.lauzeShade);
+    flag(a, (t0 + t1) / 2, (t0 + t1) / 2, 78, '#4a4f55', 16);
+    pictures.prison = a;
+  }
+
   // ---------- the keep: a great square tower, battlemented, four round towers at its corners under slate cones ----------
   {
     const a = new Art(4, 4, 0.6);
