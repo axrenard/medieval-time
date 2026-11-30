@@ -1,6 +1,7 @@
 // A scripted "reasonable player" for balance: plays whole games from the founding, with the real rules.
 // Usage (in site/): node scripts/bot.mjs <years> <seeds, e.g. 1,2,3>
 import { createServer } from 'vite';
+import { writeFileSync } from 'node:fs';
 const sv = await createServer({ root: process.cwd(), server: { middlewareMode: true }, logLevel: 'silent' });
 const L = (p) => sv.ssrLoadModule(p);
 const { newGame } = await L('/src/sim/state.ts');
@@ -19,6 +20,7 @@ const { clearCommons, buildPalisade, buildWall } = await L('/src/sim/territory.t
 const { marketTrade } = await L('/src/sim/market.ts');
 const { cityGoal } = await L('/src/sim/bourg.ts');
 const { createRng } = await L('/src/sim/rng.ts');
+const { serialize } = await L('/src/sim/save.ts');
 
 const YEARS = Number(process.argv[2] ?? 5);
 const PREFER = { lord_letter: 'pay', lord_tax: 'gold', royal_tax: 'gold', lord_envoy: 'welcome', miller_settles: 'welcome', smith_settles: 'welcome', families_come: 'welcome', winter_cloaks: 'give', chapel_bell: 'cast',
@@ -149,6 +151,8 @@ function play(seed) {
     }
   }
   const deaths = s.chronicle.filter((e) => /death|winter\.deaths/.test(e.key)).length;
+  // DUMP=file: keep the end of the game as a save (to look at it in the browser)
+  if (process.env.DUMP) writeFileSync(process.env.DUMP, serialize(s));
   if (process.env.CHRON) for (const e of s.chronicle.filter((e) => e.day >= Number(process.env.CHRON))) console.log("  ", e.day, e.key, JSON.stringify(e.params ?? {}));
   return { seed, bourg: stats.bourg, city: stats.city, village: stats.village, hungryDays: stats.hungryDays, deathsEntries: deaths, pop: s.villagers.length, houses: count('house'), buildings: s.buildings.length, log: stats.log };
 }

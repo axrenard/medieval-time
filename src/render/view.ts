@@ -46,6 +46,7 @@ export function createView(app: Application, state: GameState): GameView {
   const sync = (s: GameState) => {
     objects.syncBuildings(s, season);
     walkers.sync(s, occupancy(s));
+    terrain.setPaths(walkers.pathTiles(s.map.size));
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

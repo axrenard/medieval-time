@@ -188,6 +188,18 @@ export class Walkers {
     }
   }
 
+  /** Tiles crossed by the villagers' daily ways (home to work): how many ways cross each. */
+  pathTiles(size: number): Map<number, number> {
+    const out = new Map<number, number>();
+    for (const w of this.items.values()) {
+      if (!w.path) continue;
+      const seen = new Set<number>();
+      for (const q of w.path) seen.add(Math.floor(q.y) * size + Math.floor(q.x));
+      for (const i of seen) out.set(i, (out.get(i) ?? 0) + 1);
+    }
+    return out;
+  }
+
   update(state: GameState, dtMs: number, dayFraction: number, night: boolean): void {
     const dtS = dtMs / 1000;
     const council = state.buildings.find((b) => b.type === 'square') ?? state.buildings.find((b) => b.type === 'council');

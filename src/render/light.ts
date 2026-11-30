@@ -2,8 +2,8 @@ import { C } from './palette';
 
 // [day fraction, colour]; night matches calendar.isNight (>= 0.75 or < 0.05) with soft dusk and dawn.
 const KEYS: [number, number][] = [
-  [0, C.night], [0.05, C.night], [0.1, C.dusk], [0.15, 0xffffff],
-  [0.68, 0xffffff], [0.75, C.dusk], [0.8, C.night], [1, C.night],
+  [0, C.night], [0.05, C.night], [0.1, C.dusk], [0.15, C.day],
+  [0.68, C.day], [0.75, C.dusk], [0.8, C.night], [1, C.night],
 ];
 
 const mix = (a: number, b: number, t: number) => {

@@ -32,7 +32,7 @@ function diamond(g: Graphics, w: number, h: number, color: number, alpha = 1) {
 
 // ---------- terrain ----------
 
-function tile(r: Renderer, base: number, specks: number[], seed: number, extra?: (g: Graphics) => void): Tex {
+function tile(r: Renderer, base: number, specks: number[], seed: number, extra?: (g: Graphics, rng: ReturnType<typeof createRng>) => void): Tex {
   const g = new Graphics();
   g.poly([0, -0.6, 32.6, 16, 0, 32.6, -32.6, 16]).fill(base);
   const rng = createRng(seed);
@@ -41,19 +41,61 @@ function tile(r: Renderer, base: number, specks: number[], seed: number, extra?:
     const [x, y] = P(0.1 + u * 0.8, 0.1 + v * 0.8);
     g.ellipse(x, y, 1.6 + rng.next() * 1.6, 0.9 + rng.next() * 0.8).fill({ color: rng.pick(specks), alpha: 0.55 });
   }
-  extra?.(g);
+  extra?.(g, rng);
+  return bake(r, g);
+}
+
+/** Tufts of grass and, now and then, a few flowers: the meadow is not a flat green. */
+function tufts(colors: number[], flowers: boolean) {
+  return (g: Graphics, rng: ReturnType<typeof createRng>) => {
+    for (let i = 0; i < 7; i++) {
+      const [x, y] = P(0.15 + rng.next() * 0.7, 0.15 + rng.next() * 0.7);
+      const c = rng.pick(colors);
+      for (const dx of [-1.6, 0, 1.6]) g.moveTo(x + dx * 0.6, y).lineTo(x + dx, y - 2.6 - rng.next() * 1.6).stroke({ width: 0.9, color: c, alpha: 0.9 });
+    }
+    if (!flowers) return;
+    for (let i = 0; i < 3; i++) {
+      if (rng.next() < 0.5) continue;
+      const [x, y] = P(0.2 + rng.next() * 0.6, 0.2 + rng.next() * 0.6);
+      g.circle(x, y - 1, 1).fill(rng.pick([0xf4e9a8, 0xffffff, 0xd98fb0, 0x9fb7e6]));
+    }
+  };
+}
+
+/** A strip of sandy bank along one edge of a land tile that meets the water (the river's edge looks drawn, not stepped). */
+function bank(r: Renderer, edge: number, winter: boolean): Tex {
+  // corners of a tile in its own space: top, right, bottom, left
+  const K: [number, number][] = [[0, 0], [32, 16], [0, 32], [-32, 16]];
+  // edge k joins the neighbour at +x (right-bottom), +y (bottom-left), -x (left-top), -y (top-right)
+  const [a, b] = [[1, 2], [2, 3], [3, 0], [0, 1]][edge].map((k) => K[k]);
+  const c: [number, number] = [0, 16];
+  const inset = (p: [number, number], k: number): [number, number] => [p[0] + (c[0] - p[0]) * k, p[1] + (c[1] - p[1]) * k];
+  const g = new Graphics();
+  g.poly([...a, ...b, ...inset(b, 0.3), ...inset(a, 0.3)]).fill({ color: winter ? 0xdfe6ea : C.bank, alpha: 0.95 });
+  g.poly([...inset(a, 0.3), ...inset(b, 0.3), ...inset(b, 0.42), ...inset(a, 0.42)]).fill({ color: winter ? 0xe8eef1 : C.bank, alpha: 0.4 });
+  g.moveTo(...a).lineTo(...b).stroke({ width: 1.4, color: winter ? 0xb9c7d0 : C.bankDark, alpha: 0.8 });
+  return bake(r, g);
+}
+
+/** Trodden earth where the villagers walk every day. */
+function trodden(r: Renderer): Tex {
+  const g = new Graphics();
+  g.poly(poly(P(0.12, 0.12), P(0.88, 0.12), P(0.88, 0.88), P(0.12, 0.88))).fill({ color: C.path, alpha: 0.7 });
+  g.poly(poly(P(0.25, 0.25), P(0.75, 0.25), P(0.75, 0.75), P(0.25, 0.75))).fill({ color: C.path, alpha: 0.6 });
+  const rng = createRng(77);
+  for (let i = 0; i < 6; i++) { const [x, y] = P(0.2 + rng.next() * 0.6, 0.2 + rng.next() * 0.6); g.ellipse(x, y, 1.6, 0.8).fill({ color: C.pathDark, alpha: 0.6 }); }
   return bake(r, g);
 }
 
 function terrainSet(r: Renderer, winter: boolean): Record<Terrain, Tex[]> {
   const W = (c: number) => (winter ? C.snow : c);
   const ws = winter ? [C.snowShade, 0xffffff] : null;
-  const variants = (base: number, specks: number[], seed: number, extra?: (g: Graphics) => void) =>
+  const variants = (base: number, specks: number[], seed: number, extra?: (g: Graphics, rng: ReturnType<typeof createRng>) => void) =>
     [0, 1, 2].map((k) => tile(r, base, specks, seed * 10 + k, extra));
   return {
-    [T.grass]: variants(W(C.grass), ws ?? [C.grassDark, C.grassLight], 1),
+    [T.grass]: variants(W(C.grass), ws ?? [C.grassDark, C.grassLight], 1, winter ? undefined : tufts([C.grassDark, C.leafLight, 0x96c763], true)),
     [T.fertile]: variants(winter ? C.snowShade : C.fertile, ws ?? [C.fertileDark, C.grassDark], 2),
-    [T.forest]: variants(W(C.forestFloor), ws ?? [C.leafDark, C.grassDark], 3),
+    [T.forest]: variants(W(C.forestFloor), ws ?? [C.leafDark, C.grassDark], 3, winter ? undefined : tufts([C.leafDark, C.grassDark], false)),
     [T.rock]: variants(winter ? C.snowShade : C.rockGround, [C.stoneDark, C.stoneLight], 4),
     [T.water]: variants(winter ? 0x9cc3dc : C.water, [C.waterLight, 0x3f7fb0], 5),
     [T.ford]: variants(winter ? 0xb7d3e4 : C.ford, [C.stone, C.stoneLight, C.waterLight], 6),
@@ -493,11 +535,26 @@ function scaffold(r: Renderer, w: number, h: number): Tex {
 
 // ---------- nature ----------
 
-function tree(r: Renderer, kind: 'leafy' | 'pine', winter: boolean, seed: number): Tex {
+function tree(r: Renderer, kind: 'leafy' | 'pine' | 'birch' | 'bush', winter: boolean, seed: number): Tex {
   const g = new Graphics();
   const rng = createRng(seed);
   const s = 0.85 + rng.next() * 0.35;
   g.ellipse(0, 0, 9 * s, 4 * s).fill({ color: 0x000000, alpha: 0.18 });
+  if (kind === 'bush') {
+    // a low bush, berries in summer
+    for (const [dx, dy, rr, c] of [[-4, -5, 5, C.leafDark], [4, -5, 5, C.leaf], [0, -8, 5.5, winter ? 0x6b5a45 : C.leafLight]] as const) g.circle(dx * s, dy * s, rr * s).fill(winter && c !== 0x6b5a45 ? 0x5c4b38 : c);
+    if (!winter) for (const [dx, dy] of [[-3, -7], [3, -9], [1, -4]]) g.circle(dx * s, dy * s, 0.9).fill(0xb8344a);
+    else g.ellipse(0, -10 * s, 5 * s, 2 * s).fill(C.snow);
+    return bake(r, g);
+  }
+  if (kind === 'birch') {
+    // a slim white trunk with dark marks, a light crown
+    g.rect(-1.4 * s, -22 * s, 2.8 * s, 22 * s).fill(0xeeeae0);
+    for (const y of [-5, -11, -17]) g.rect(-1.4 * s, y * s, 1.6 * s, 1).fill(0x3a3430);
+    if (winter) for (const [dx, dy] of [[-6, -30], [5, -32], [0, -36]]) g.moveTo(0, -20 * s).lineTo(dx * s, dy * s).stroke({ width: 1, color: 0xd8d2c6 });
+    else for (const [dx, dy, rr, c] of [[-3, -28, 6, 0x7fae4c], [3, -30, 6, 0x93bf58], [0, -35, 5, 0xa6cc68]] as const) g.circle(dx * s, dy * s, rr * s).fill(c);
+    return bake(r, g);
+  }
   g.rect(-1.8 * s, -12 * s, 3.6 * s, 12 * s).fill(C.trunk);
   if (kind === 'pine') {
     for (let k = 0; k < 3; k++) {
@@ -570,6 +627,11 @@ function chicken(r: Renderer): Tex {
 export interface Textures {
   terrain: Record<Terrain, Tex[]>;
   terrainWinter: Record<Terrain, Tex[]>;
+  /** sandy strip along the edge of a land tile that meets the water: by edge (+x, +y, -x, -y), summer and winter */
+  banks: Tex[];
+  banksWinter: Tex[];
+  /** trodden earth on the villagers' daily ways */
+  path: Tex;
   buildings: Record<Season, Record<BuildingType, BuildingTex>>;
   scaffold: Record<string, Tex>;
   trees: { summer: Tex[]; winter: Tex[] };
@@ -589,6 +651,8 @@ export interface Textures {
 }
 
 const TYPES = Object.keys(BUILDINGS) as BuildingType[];
+/** The forest's mix: mostly broad-leaved trees and pines, some birches and bushes. */
+const TREE_KINDS = ['leafy', 'leafy', 'pine', 'birch', 'leafy', 'pine', 'bush', 'leafy', 'birch', 'pine'] as const;
 
 export function createTextures(r: Renderer): Textures {
   const forSeason = (season: Season, base?: Record<BuildingType, BuildingTex>) =>
@@ -602,11 +666,14 @@ export function createTextures(r: Renderer): Textures {
   return {
     terrain: terrainSet(r, false),
     terrainWinter: terrainSet(r, true),
+    banks: [0, 1, 2, 3].map((k) => bank(r, k, false)),
+    banksWinter: [0, 1, 2, 3].map((k) => bank(r, k, true)),
+    path: trodden(r),
     buildings,
     scaffold: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, scaffold(r, w, h)]; })),
     trees: {
-      summer: [0, 1, 2, 3, 4, 5].map((k) => tree(r, k % 3 === 2 ? 'pine' : 'leafy', false, 100 + k)),
-      winter: [0, 1, 2, 3, 4, 5].map((k) => tree(r, k % 3 === 2 ? 'pine' : 'leafy', true, 100 + k)),
+      summer: TREE_KINDS.map((kind, k) => tree(r, kind, false, 100 + k)),
+      winter: TREE_KINDS.map((kind, k) => tree(r, kind, true, 100 + k)),
     },
     rocks: { summer: [0, 1, 2].map((k) => rock(r, false, 200 + k)), winter: [0, 1, 2].map((k) => rock(r, true, 200 + k)) },
     villagers,

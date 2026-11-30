@@ -33,7 +33,13 @@ export const C = {
   fireCore: 0xffe08a,
   skin: 0xe8b98f,
   outline: 0x2b2118,
-  night: 0x5566aa,
-  dusk: 0xffc89a,
+  // the world's light: a warm day, a golden dusk, a blue night that still lets the village be seen
+  day: 0xfffaf0,
+  night: 0x8a93c4,
+  dusk: 0xffcf9e,
+  bank: 0xc2a56e,
+  bankDark: 0x8a7448,
+  path: 0xa88a5a,
+  pathDark: 0x8c7048,
   background: 0x2a3a22,
 };

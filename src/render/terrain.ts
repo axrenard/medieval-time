@@ -10,13 +10,30 @@ const CHUNK = 16;
 const NEIGHBOR_TINT = 0xc9c1ae;
 const overlaps = (a: ViewRect, b: ViewRect) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 
+const mix = (a: number, b: number, t: number) => {
+  let out = 0;
+  for (const s of [16, 8, 0]) out |= Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
+  return out;
+};
+/** Broad patches over the meadow: lusher here, drier there (a slow wave, no texture of its own). */
+function meadowTint(x: number, y: number): number {
+  const n = (Math.sin(x * 0.23 + 1.3) + Math.sin(y * 0.19 + 0.7) + Math.sin((x + y) * 0.13) + Math.sin((x - y) * 0.17 + 2.1)) / 4;
+  return mix(0xdde9cf, 0xfff2d2, (n + 1) / 2);
+}
+const isWet = (t: number) => t === T.water || t === T.ford;
+/** Neighbours across each edge of a tile, in the order of the bank textures: +x, +y, -x, -y. */
+const EDGES: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
 /** Ground tiles in 16x16 chunks (hidden when off screen) plus the hamlet border. */
 export class TerrainLayer {
   // Own render group: walkers re-sorting the object layer must not rebuild the ground batches.
   readonly container = new Container({ isRenderGroup: true });
   readonly border = new Graphics();
   private chunks: { c: Container; bounds: ViewRect }[] = [];
-  private tiles: { s: Sprite; i: number; v: number }[] = [];
+  private tiles: { s: Sprite; i: number; v: number; tint: number }[] = [];
+  private banks: { s: Sprite; edge: number }[] = [];
+  /** trodden earth on the villagers' daily ways, by tile */
+  private paths = new Map<number, Sprite>();
   private water: { s: Sprite; phase: number }[] = [];
   private winter = false;
 
@@ -32,9 +49,20 @@ export class TerrainLayer {
             const s = sprite(tex.terrain[map.terrain[i]][v]);
             const p = tileToScreen(x, y);
             s.position.set(p.x, p.y);
-            if (map.owner[i] > OWNER_COMMON) s.tint = NEIGHBOR_TINT;
+            const t = map.terrain[i];
+            const tint = t === T.grass || t === T.forest || t === T.fertile ? meadowTint(x, y) : 0xffffff;
+            s.tint = map.owner[i] > OWNER_COMMON ? NEIGHBOR_TINT : tint;
             c.addChild(s);
-            this.tiles.push({ s, i, v });
+            this.tiles.push({ s, i, v, tint });
+            // the river's banks: a sandy strip on the land side of each edge that meets the water
+            if (!isWet(t)) EDGES.forEach(([dx, dy], edge) => {
+              const nx = x + dx, ny = y + dy;
+              if (nx < 0 || ny < 0 || nx >= map.size || ny >= map.size || !isWet(map.terrain[idx(map, nx, ny)])) return;
+              const b = sprite(tex.banks[edge]);
+              b.position.set(p.x, p.y);
+              c.addChild(b);
+              this.banks.push({ s: b, edge });
+            });
             if (map.terrain[i] === T.water) this.water.push({ s, phase: (x + y) * 0.35 });
           }
         const top = tileToScreen(cx, cy), right = tileToScreen(cx + CHUNK, cy);
@@ -93,7 +121,7 @@ export class TerrainLayer {
 
   /** The territory changed (land gained or lost): new border, new tints. */
   redrawTerritory(): void {
-    for (const t of this.tiles) t.s.tint = this.state.map.owner[t.i] > OWNER_COMMON ? NEIGHBOR_TINT : 0xffffff;
+    for (const t of this.tiles) t.s.tint = this.state.map.owner[t.i] > OWNER_COMMON ? NEIGHBOR_TINT : t.tint;
     this.drawBorder();
   }
 
@@ -107,6 +135,31 @@ export class TerrainLayer {
   redrawGround(): void {
     const set = this.winter ? this.tex.terrainWinter : this.tex.terrain;
     for (const t of this.tiles) t.s.texture = set[this.state.map.terrain[t.i]][t.v].texture;
+    for (const b of this.banks) b.s.texture = (this.winter ? this.tex.banksWinter : this.tex.banks)[b.edge].texture;
+  }
+
+  /**
+   * The villagers' daily ways wear the grass into paths: the more ways cross a tile, the plainer the earth.
+   * counts: tile index -> number of daily ways through it (from the walkers).
+   */
+  setPaths(counts: Map<number, number>): void {
+    const { map } = this.state;
+    const per = map.size / CHUNK;
+    for (const [i, s] of this.paths) if (!counts.has(i)) { s.destroy(); this.paths.delete(i); }
+    for (const [i, n] of counts) {
+      const t = map.terrain[i];
+      if (t !== T.grass && t !== T.forest && t !== T.fertile) continue;
+      let s = this.paths.get(i);
+      if (!s) {
+        const x = i % map.size, y = Math.floor(i / map.size);
+        s = sprite(this.tex.path);
+        const p = tileToScreen(x, y);
+        s.position.set(p.x, p.y);
+        this.chunks[Math.floor(y / CHUNK) * per + Math.floor(x / CHUNK)].c.addChild(s);
+        this.paths.set(i, s);
+      }
+      s.alpha = Math.min(0.85, 0.25 + n * 0.15) * (this.winter ? 0.6 : 1);
+    }
   }
 
   cull(view: ViewRect): void {
