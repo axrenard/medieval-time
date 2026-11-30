@@ -4,6 +4,7 @@
 // "bell" for the chapel once its bell is cast, "glass" for the church with its stained glass, "winter" for the pasture.
 // Usage (in site/): node scripts/art/buildings.mjs — then look at them: node scripts/gallery-shot.mjs <out.png>
 import { cityPictures } from './city.mjs';
+import { fortPictures } from './fort.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Art, P, PAL, lerp } from './lib.mjs';
 
@@ -709,6 +710,7 @@ pictures['pasture-winter'] = pasture(true);
 
 // the town's buildings (V3)
 cityPictures(pictures);
+fortPictures(pictures);
 
 mkdirSync('src/render/art', { recursive: true });
 const points = {};

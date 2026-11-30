@@ -64,44 +64,23 @@ export function cityPictures(pictures) {
     pictures[name] = a;
   }
 
-  // ---------- the hôtel of the notables: three floors of dressed stone, tall slate roof, two chimneys, a gilded vane ----------
+  // ---------- the hôtel of the notables: four floors of dressed stone (one more than the stone house), tall slate roof, two chimneys, a gilded vane ----------
   {
     const a = new Art(2, 2, 0.16);
     a.shadow(1);
-    a.stoneWalls(0, 44, { course: 5.5, seed: 96 });
+    a.stoneWalls(0, 57, { course: 5.5, seed: 96 });
     a.quadL(0, 1, 0, 3, PAL.stoneShade); a.quadR(0, 1, 0, 3, PAL.joint);
     a.door('L', 0.5, 0, 0.16, 14, true);
-    for (const z of [17, 30]) { for (const t of [0.17, 0.5, 0.83]) a.window('L', t, z, { shutters: false, height: 7 }); for (const t of [0.25, 0.75]) a.window('R', t, z, { shutters: false, height: 7 }); }
+    for (const z of [17, 30, 43]) { for (const t of [0.17, 0.5, 0.83]) a.window('L', t, z, { shutters: false, height: 7 }); for (const t of [0.25, 0.75]) a.window('R', t, z, { shutters: false, height: 7 }); }
     a.window('L', 0.17, 4, { shutters: false, height: 6 }); a.window('L', 0.83, 4, { shutters: false, height: 6 });
     // a string course between the floors
-    for (const z of [15, 28]) { a.quadL(0, 1, z, z + 1.3, PAL.stoneShade); a.quadR(0, 1, z, z + 1.3, PAL.joint); }
-    a.roof(44, 30, { o: 0.1, kind: 'slate', ridgeK: 0.55, seed: 97 });
-    a.chimney(0.6, 0.5, 64, 10); a.chimney(1.45, 1.4, 60, 10);
-    const top = P(1, 1, 74);
+    for (const z of [15, 28, 41]) { a.quadL(0, 1, z, z + 1.3, PAL.stoneShade); a.quadR(0, 1, z, z + 1.3, PAL.joint); }
+    a.roof(57, 30, { o: 0.1, kind: 'slate', ridgeK: 0.55, seed: 97 });
+    a.chimney(0.6, 0.5, 77, 10); a.chimney(1.45, 1.4, 73, 10);
+    const top = P(1, 1, 87);
     a.line(top, [top[0], top[1] - 14], PAL.iron, 1.2);
     a.poly([[top[0], top[1] - 14], [top[0] + 8, top[1] - 11], [top[0], top[1] - 8]], PAL.gold);
     pictures.manor = a;
-  }
-
-  // ---------- the keep: a great square tower of grey stone, battlements, a banner ----------
-  {
-    const a = new Art(3, 3, 0.6);
-    a.shadow(1);
-    a.stoneWalls(0, 84, { course: 6, seed: 98 });
-    a.quadL(0, 1, 0, 6, PAL.stoneShade); a.quadR(0, 1, 0, 6, PAL.joint);
-    a.door('L', 0.5, 0, 0.12, 14, true);
-    for (const z of [26, 48, 68]) { a.window('L', 0.3, z, { shutters: false, width: 0.05, height: 8 }); a.window('L', 0.7, z, { shutters: false, width: 0.05, height: 8 }); a.window('R', 0.5, z, { shutters: false, width: 0.05, height: 8 }); }
-    // the roof of the tower, and its battlements
-    const i = 0.6, z = 84;
-    a.poly([P(i, i, z), P(3 - i, i, z), P(3 - i, 3 - i, z), P(i, 3 - i, z)], '#8e8678');
-    for (let k = 0; k < 6; k++) {
-      const t = k / 5.5;
-      a.quadL(t, t + 0.09, z, z + 7, PAL.stoneLight); a.quadR(t, t + 0.09, z, z + 7, PAL.stone);
-    }
-    const pole = P(1.5, 1.5, z);
-    a.line(pole, [pole[0], pole[1] - 30], PAL.timberDark, 1.6);
-    a.poly([[pole[0], pole[1] - 30], [pole[0] + 18, pole[1] - 26], [pole[0] + 14, pole[1] - 22], [pole[0] + 18, pole[1] - 18], [pole[0], pole[1] - 16]], '#3a5aa0', ` stroke="${PAL.timberDark}" stroke-width="0.6"`);
-    pictures.keep = a;
   }
 
   // ---------- the prison: thick stone, barred windows, an iron-bound door, stone slabs on the roof ----------
@@ -122,48 +101,5 @@ export function cityPictures(pictures) {
     pictures.prison = a;
   }
 
-  // ---------- the barracks: a long hall, a yard with a straw dummy, a rack of spears, shields on the wall ----------
-  {
-    const a = new Art(3, 3, 0.55);
-    a.shadow(1);
-    a.stoneWalls(0, 8, { course: 4, seed: 101 });
-    a.plankWalls(8, 22, { boards: 16 });
-    a.door('L', 0.3, 0, 0.12, 12); a.door('L', 0.75, 0, 0.12, 12);
-    a.window('R', 0.25, 12); a.window('R', 0.75, 12);
-    for (const t of [0.5, 0.92]) { const c = a.L(t, 15); a.circle(c, 3.4, PAL.red, ` stroke="${PAL.gold}" stroke-width="1"`); }
-    a.gableRoof(22, 18, { kind: 'shingle', wall: PAL.woodLight, seed: 102 });
-    // the yard: a dummy of straw on a post, a rack of spears
-    const dm = a.spot(0.25, 2.75);
-    a.line(dm, [dm[0], dm[1] - 20], PAL.timberDark, 2);
-    a.line([dm[0] - 8, dm[1] - 15], [dm[0] + 8, dm[1] - 15], PAL.timberDark, 1.8);
-    a.ellipse([dm[0], dm[1] - 15], 4.5, 6, PAL.thatch, ` stroke="${PAL.thatchDark}" stroke-width="0.8"`);
-    a.circle([dm[0], dm[1] - 24], 3.4, PAL.thatch, ` stroke="${PAL.thatchDark}" stroke-width="0.8"`);
-    const rk = a.spot(2.75, 2.35);
-    a.line([rk[0] - 10, rk[1] - 10], [rk[0] + 10, rk[1] - 6], PAL.timberDark, 1.6);
-    for (let k = 0; k < 5; k++) { const x = rk[0] - 8 + k * 4, y = rk[1] - 9 + k * 0.8; a.line([x, y + 10], [x, y - 14], PAL.wood, 1.1); a.poly([[x - 1.4, y - 14], [x, y - 19], [x + 1.4, y - 14]], '#9aa2ab'); }
-    pictures.barracks = a;
-  }
 
-  // ---------- the arsenal: a great stone hall, slate roof, an arched gate, red banners, spears and shields ----------
-  {
-    const a = new Art(3, 3, 0.3);
-    a.shadow(1);
-    a.stoneWalls(0, 36, { course: 6, seed: 103 });
-    a.quadL(0, 1, 0, 5, PAL.stoneShade); a.quadR(0, 1, 0, 5, PAL.joint);
-    a.door('L', 0.5, 0, 0.2, 22, true);
-    for (const t of [0.15, 0.85]) a.window('L', t, 20, { shutters: false, width: 0.06, height: 9 });
-    for (const t of [0.2, 0.5, 0.8]) a.window('R', t, 20, { shutters: false, width: 0.06, height: 9 });
-    // the banners on the front
-    for (const t of [0.3, 0.7]) {
-      const top = a.L(t, 33), bot = a.L(t, 16);
-      a.poly([top, [top[0] + 7, top[1] - 3.5], [bot[0] + 7, bot[1] - 3.5], [bot[0] + 3.5, bot[1] + 2], bot], '#a8322a', ` stroke="${PAL.gold}" stroke-width="0.8"`);
-    }
-    a.roof(36, 24, { o: 0.12, kind: 'slate', ridgeK: 0.7, seed: 104 });
-    // spears and shields stacked by the gate
-    const st = a.spot(1.2, 2.85);
-    for (let k = 0; k < 4; k++) a.line([st[0] - 6 + k * 3, st[1]], [st[0] - 2 + k * 2, st[1] - 24], PAL.wood, 1.1);
-    for (const [dx, c] of [[8, '#3a5aa0'], [15, '#a8322a']]) a.ellipse([st[0] + dx, st[1] - 5], 4, 5.5, c, ` stroke="${PAL.gold}" stroke-width="0.9"`);
-    a.crate(2.6, 2.75); a.barrel(2.85, 2.5);
-    pictures.arsenal = a;
-  }
 }

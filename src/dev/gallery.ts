@@ -15,7 +15,9 @@ const types = (q.get('types')?.split(',') as BuildingType[] | undefined) ?? all.
 const showVariants = q.get('variants') !== '0';
 
 const app = new Application();
-const cellW = 230 * scale / 2, cellH = 250 * scale / 2;
+// ?big=2: larger cells, for the 4x4 buildings
+const big = Number(q.get('big') ?? 1);
+const cellW = 230 * scale / 2 * big, cellH = 250 * scale / 2 * big;
 
 const rowsOf = (n: number) => Math.ceil(n / cols);
 await app.init({ width: cols * cellW, height: rowsOf(types.length * 2) * cellH, background: 0x7fb24a, antialias: true, resolution: 1 });

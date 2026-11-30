@@ -64,9 +64,9 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   furrier: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 2 }, workDays: 4, job: 'furrier', slots: 2, placement: 'any', city: true },
   papermill: { size: [2, 2], cost: { wood: 40, stone: 20, ashlar: 15, tools: 4 }, workDays: 8, job: 'papermaker', slots: 2, placement: 'water', city: true },
   manor: { size: [2, 2], cost: { wood: 40, ashlar: 30, gold: 40, tools: 4 }, workDays: 10, housing: 8, placement: 'any', city: true },
-  keep: { size: [3, 3], cost: { wood: 40, ashlar: 80, gold: 150, tools: 6 }, workDays: 18, placement: 'any', unique: true, city: true },
+  keep: { size: [4, 4], cost: { wood: 40, ashlar: 80, gold: 150, tools: 6 }, workDays: 18, placement: 'any', unique: true, city: true },
   prison: { size: [2, 2], cost: { wood: 20, ashlar: 20, gold: 60 }, workDays: 8, placement: 'any', unique: true, city: true },
-  barracks: { size: [3, 3], cost: { wood: 60, stone: 40, iron: 20, tools: 4, gold: 100 }, workDays: 12, job: 'soldier', slots: 6, placement: 'any', city: true },
+  barracks: { size: [4, 4], cost: { wood: 60, stone: 40, iron: 20, tools: 4, gold: 100 }, workDays: 12, job: 'soldier', slots: 6, placement: 'any', city: true },
   arsenal: { size: [3, 3], cost: { wood: 40, ashlar: 60, iron: 40, tools: 10, gold: 400 }, workDays: 20, placement: 'any', unique: true, city: true },
 };
 
