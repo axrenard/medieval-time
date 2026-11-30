@@ -58,7 +58,7 @@ export const fr: Record<string, string> = {
   'building.barracks.name': 'Caserne',
   'building.barracks.desc': 'On y entraîne des soldats, bien plus forts que des gardes (6 places).',
   'building.arsenal.name': 'Arsenal',
-  'building.arsenal.desc': 'Les armes de la ville, et un capitaine pour les commander : il faut l’arsenal pour faire la guerre aux villes.',
+  'building.arsenal.desc': 'Les armes de la ville et un capitaine pour les commander : les soldats réformés valent 6 au lieu de 4, et il faut l’arsenal pour faire la guerre aux villes.',
   'build.group.homes': 'Habitat',
   'build.group.food': 'Nourriture',
   'build.group.materials': 'Matières',

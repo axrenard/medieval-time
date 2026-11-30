@@ -1,7 +1,7 @@
 /** Texts of the town: the kingdom map, its towns, its village sites. */
 export const frCity: Record<string, string> = {
   'ui.place.kingdom': 'Royaume de {name}',
-  'ui.kingdom': 'Royaume',
+  'ui.kingdom': 'Carte',
   'ui.backToTown': 'Ville',
   'kingdom.title': 'Le royaume du roi {lord}',
   'kingdom.sea': 'La Mer',
@@ -185,8 +185,8 @@ export const frCity: Record<string, string> = {
   'army.help': 'Un soldat vaut {soldier} ({arms} avec l’arsenal), un garde 2, un homme des villages {man}. Chaque soldat use {iron} fer par jour : sans fer, il ne vaut que {unarmed}. Les soldats s’entraînent à la caserne (métier Soldats).',
   'army.noBarracks': 'Bâtissez une caserne pour entraîner des soldats.',
   'army.arsenal': 'L’arsenal',
-  'army.arsenal.yes': 'L’arsenal est bâti : les soldats sont mieux armés.',
-  'army.arsenal.no': 'Sans arsenal, pas de guerre contre les villes : il arme les soldats et amène un capitaine.',
+  'army.arsenal.yes': 'L’arsenal est bâti : les soldats sont réformés, mieux armés et mieux entraînés.',
+  'army.arsenal.no': 'Sans arsenal, pas de guerre contre les villes : il réforme les soldats (plus forts) et amène un capitaine.',
   'army.captain': 'Capitaine : {name}.',
   'event.campaign_prepare.title': 'En campagne contre {town}',
   'event.campaign_prepare.text': 'Les soldats se rassemblent devant l’arsenal, les bannières claquent. On attend vos ordres : partir tout de suite, emporter de quoi faire un siège, ou louer des mercenaires.',

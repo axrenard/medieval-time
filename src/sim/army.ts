@@ -5,8 +5,8 @@ import { villagesOf } from './domain';
 import type { GameState } from './types';
 
 export const ARMY = {
-  /** strength of a soldier, of one with the arsenal's arms (on top), of one without iron, of a village man */
-  soldier: 4, arms: 1, unarmed: 2, villageMan: 2,
+  /** strength of a soldier, what the arsenal adds to each (its arms and its drill: the soldiers reformed), of one without iron, of a village man */
+  soldier: 4, arms: 2, unarmed: 2, villageMan: 2,
   /** iron a soldier wears out a day */
   iron: 0.05,
   /** the king's war: away two seasons, 1 in 6 do not come back, écus of booty each for the others, or écus per soldier asked */

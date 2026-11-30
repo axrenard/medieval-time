@@ -201,14 +201,15 @@ try {
   // ---- the town: the kingdom map, its towns ----
   const was = await mt(() => { const s = window.__mt.state(); const r = s.rank; s.rank = 'bourg'; window.__mt.setSpeed(0); return r; });
   await page.waitForTimeout(400);
-  check(await page.locator('[data-panel=kingdom]').isHidden(), 'le bouton Royaume est caché avant la ville');
+  check(await page.locator('[data-panel=kingdom]').isHidden(), 'le bouton Carte est caché avant la ville');
   // (a town: its three neighbours are joined to it)
   const absorbed = await mt(() => { const s = window.__mt.state(); const was = s.neighbors.map((n) => n.absorbed ?? null); for (const n of s.neighbors) n.absorbed = 'union'; s.rank = 'city'; return was; });
   await page.waitForTimeout(400);
-  check(await page.locator('[data-panel=kingdom]').isVisible(), 'le bouton Royaume paraît au rang de ville');
+  check(await page.locator('[data-panel=kingdom]').isVisible(), 'le bouton Carte paraît au rang de ville');
   await page.click('[data-panel=kingdom]');
   await page.waitForTimeout(600);
-  check(await mt(() => window.__mt.scene()) === 'kingdom', 'le bouton Royaume montre la carte du royaume');
+  check(await mt(() => window.__mt.scene()) === 'kingdom', 'le bouton Carte montre la carte du royaume');
+  check((await page.locator('[data-panel=kingdom]').getAttribute('aria-label')) === 'Ville', 'sur la carte, le bouton ramène à la Ville');
   const townSpot = await mt(() => ['port', 'fort', 'mine', 'capital'].map((k) => ({ k, ...window.__mt.kingdomToClient(k) })).find((p) => p.y > 160 && p.y < 760 && p.x > 60 && p.x < 1000));
   await page.mouse.click(townSpot.x, townSpot.y);
   await page.waitForTimeout(300);
