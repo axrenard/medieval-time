@@ -25,13 +25,28 @@ export function visitorRoute(m: GameMap, target: Point, side: number): Point[] {
   const road = m.road ?? [];
   if (!road.length) return [target];
   let near = 0, best = Infinity;
-  road.forEach((p, k) => { const d = Math.hypot(p.x + 0.5 - target.x, p.y + 0.5 - target.y); if (d < best) { best = d; near = k; } });
-  const from = side < 0.5 ? Math.max(0, near - 30) : Math.min(road.length - 1, near + 30);
+  road.forEach((p, k) => { const d = Math.hypot(p.x - target.x, p.y - target.y); if (d < best) { best = d; near = k; } });
+  // the centre line is drawn every half tile: 60 points is some 30 tiles off
+  const from = side < 0.5 ? Math.max(0, near - 60) : Math.min(road.length - 1, near + 60);
   const step = from <= near ? 1 : -1;
   const out: Point[] = [];
-  for (let k = from; k !== near + step; k += step) out.push({ x: road[k].x + 0.5, y: road[k].y + 0.5 });
+  for (let k = from; k !== near + step; k += step) out.push({ x: road[k].x, y: road[k].y });
   out.push(target);
   return out;
+}
+
+/**
+ * The way of a passer-by along the whole road, edge to edge (dir 1: as the line runs, -1: the other way),
+ * keeping to the right-hand side of it, half a tile off the gutter.
+ */
+export function laneOf(road: Point[], dir: 1 | -1): Point[] {
+  const line = dir === 1 ? road : [...road].reverse();
+  return line.map((p, k) => {
+    const a = line[Math.max(0, k - 1)], b = line[Math.min(line.length - 1, k + 1)];
+    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
+    // the right-hand normal, in tile space (x right-down, y left-down on screen)
+    return { x: p.x - (dy / l) * 0.5, y: p.y + (dx / l) * 0.5 };
+  });
 }
 
 /** The river's course down the middle of its bed, from one edge of the map to the other (for the boats). */

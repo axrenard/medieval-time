@@ -3,11 +3,15 @@ import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { depthOf } from './objects';
 import { sprite, type Textures } from './textures';
-import { riverLine, visitorKind, visitorRoute, type VisitorKind } from './visitorRoute';
+import { laneOf, riverLine, visitorKind, visitorRoute, type VisitorKind } from './visitorRoute';
 
 /** How many come with each kind of event, and how fast they go (tiles per second): quick in, slower out. */
 const GROUP: Record<VisitorKind, number> = { rider: 2, cart: 1, pilgrim: 3, traveller: 3 };
 const SPEED = { in: 12, out: 3, boat: 2.2 };
+/** Passers-by on the royal road, edge to edge, now and then (tiles per second): they do not stop at the village. */
+const PASSING: { kind: VisitorKind; speed: number }[] = [
+  { kind: 'traveller', speed: 2 }, { kind: 'cart', speed: 2.4 }, { kind: 'rider', speed: 4 }, { kind: 'pilgrim', speed: 1.8 }, { kind: 'cart', speed: 2.4 },
+];
 /** Seconds they stay on the square once the event is over. */
 const LINGER = 15;
 
@@ -55,6 +59,8 @@ export class Visitors {
   private groups: Group[] = [];
   private lastEvent: string | null = null;
   private boat: { s: Sprite; line: Point[]; pos: number; dir: number } | null = null;
+  private traffic: { s: Sprite; route: Point[]; pos: number; length: number; speed: number }[] = [];
+  private nextPasser = 6;
   private seed = 7;
   private rnd = () => ((this.seed = (this.seed * 16807) % 2147483647) / 2147483647);
 
@@ -70,6 +76,31 @@ export class Visitors {
     this.lastEvent = pending;
     for (const g of [...this.groups]) this.move(g, dt, pending);
     this.sail(s, dt);
+    this.pass(s, dt);
+  }
+
+  /** Every twenty to forty seconds, someone goes along the road (two at most at a time), keeping to their side. */
+  private pass(s: GameState, dt: number): void {
+    const road = s.map.road ?? [];
+    if (road.length < 2) return;
+    this.nextPasser -= dt;
+    if (this.nextPasser <= 0) {
+      this.nextPasser = 20 + this.rnd() * 20;
+      if (this.traffic.length < 2) {
+        const who = PASSING[Math.floor(this.rnd() * PASSING.length)];
+        const route = laneOf(road, this.rnd() < 0.5 ? 1 : -1);
+        const m = sprite(this.tex.visitors[who.kind]);
+        this.layer.addChild(m);
+        this.traffic.push({ s: m, route, pos: 0, length: lengthOf(route), speed: who.speed });
+      }
+    }
+    for (const t of [...this.traffic]) {
+      t.pos += t.speed * dt;
+      if (t.pos >= t.length) { t.s.destroy(); this.traffic.splice(this.traffic.indexOf(t), 1); continue; }
+      const { p, dx } = along(t.route, t.pos);
+      place(t.s, p);
+      if (dx) t.s.scale.x = dx < 0 ? -1 : 1;
+    }
   }
 
   private spawn(s: GameState, event: string, kind: VisitorKind): void {

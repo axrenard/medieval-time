@@ -568,6 +568,80 @@ function boat(r: Renderer): Tex {
   return bake(r, g, 3);
 }
 
+// ---------- the royal road's marks (origin = their foot) ----------
+
+const ROYAL_BLUE = 0x2f5596, ROYAL_BLUE_DARK = 0x1f3866, GOLD = 0xe0b032;
+
+/** A Lombardy poplar: a tall green spindle (bare twigs, all reaching up, in winter). */
+function poplar(r: Renderer, winter: boolean): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 7, 3).fill({ color: 0x000000, alpha: 0.18 });
+  g.rect(-1.2, -9, 2.4, 9).fill(C.trunk);
+  if (winter) {
+    g.moveTo(0, -8).lineTo(0, -54).stroke({ width: 1.4, color: C.trunk });
+    for (let y = -14; y > -52; y -= 4.5) for (const s of [-1, 1]) g.moveTo(0, y).lineTo(s * (4.6 - Math.abs(y + 30) * 0.1), y - 7).stroke({ width: 0.9, color: C.trunk });
+    return bake(r, g, 3);
+  }
+  const spindle = (k: number) => [0, -57 * k - 9 * (1 - k), 4.6 * k, -40, 5.4 * k, -25, 3.8 * k, -10, -3.8 * k, -10, -5.4 * k, -25, -4.6 * k, -40];
+  g.poly(spindle(1)).fill(0x4a7a32);
+  // the lit side, then strokes of foliage
+  g.poly([0, -57, -4.6, -40, -5.4, -25, -3.8, -10, 0, -10]).fill(0x5f9140);
+  for (let y = -50; y < -14; y += 6) g.moveTo(-3.6 + Math.abs(y + 32) * 0.05, y + 3).lineTo(-1, y).stroke({ width: 1.1, color: 0x7cad52, alpha: 0.9 });
+  for (let y = -46; y < -14; y += 7) g.moveTo(1, y + 2).lineTo(3.6, y + 5).stroke({ width: 1, color: 0x3c6629, alpha: 0.9 });
+  return bake(r, g, 3);
+}
+
+/** A royal milestone: a stone post painted the king's blue, his gold crown on its face. */
+function milestone(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 5, 2).fill({ color: 0x000000, alpha: 0.2 });
+  g.poly([-3.2, 0, -3.2, -11, 3.2, -11, 3.2, 0]).fill(ROYAL_BLUE).stroke({ width: 0.7, color: ROYAL_BLUE_DARK });
+  g.poly([0.6, 0, 0.6, -11, 3.2, -11, 3.2, 0]).fill({ color: 0x000000, alpha: 0.16 });
+  g.ellipse(0, -11, 3.2, 1.6).fill(0x4a72b4).stroke({ width: 0.6, color: ROYAL_BLUE_DARK });
+  g.poly([-2, -4.4, -2, -7.8, -1, -6.4, 0, -8.4, 1, -6.4, 2, -7.8, 2, -4.4]).fill(GOLD);
+  g.rect(-1.6, -1.8, 3.2, 0.7).fill({ color: 0xffffff, alpha: 0.45 });
+  return bake(r, g, 3);
+}
+
+/** A wayside cross of stone on its steps, a few flowers laid at its foot. */
+function wayCross(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 9, 3.4).fill({ color: 0x000000, alpha: 0.18 });
+  g.poly([-8, 0, 0, -3.6, 8, 0, 0, 3.6]).fill(C.stoneDark);
+  g.poly([-8, 0, 0, 3.6, 8, 0, 8, -2.2, 0, 1.4, -8, -2.2]).fill(C.stone);
+  g.poly([-8, -2.2, 0, -5.8, 8, -2.2, 0, 1.4]).fill(C.stoneLight).stroke({ width: 0.6, color: C.stoneDark });
+  g.poly([-4.5, -2.6, 0, -4.6, 4.5, -2.6, 4.5, -4.6, 0, -6.6, -4.5, -4.6]).fill(C.stoneLight).stroke({ width: 0.6, color: C.stoneDark });
+  g.rect(-1.5, -33, 3, 28).fill(C.stoneLight).stroke({ width: 0.7, color: C.stoneDark });
+  g.rect(-6.5, -27, 13, 3).fill(C.stoneLight).stroke({ width: 0.7, color: C.stoneDark });
+  g.rect(0.3, -33, 1.2, 28).fill({ color: 0x000000, alpha: 0.12 });
+  for (const [x, c] of [[-5, 0xd98fb0], [-3.4, 0xf4e9a8], [4.2, 0xffffff]] as const) g.circle(x, -2.6, 1.1).fill(c);
+  return bake(r, g, 3);
+}
+
+/** A signpost where the road comes nearest the village: two painted boards pointing either way. */
+function signpost(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 6, 2.4).fill({ color: 0x000000, alpha: 0.18 });
+  g.rect(-1.2, -27, 2.4, 27).fill(C.wood).stroke({ width: 0.5, color: C.woodDark });
+  g.poly([-2, -24, 9, -24, 12.5, -21.2, 9, -18.4, -2, -18.4]).fill(C.woodLight).stroke({ width: 0.7, color: C.woodDark });
+  g.poly([2, -16.4, -9, -16.4, -12.5, -13.6, -9, -10.8, 2, -10.8]).fill(C.woodLight).stroke({ width: 0.7, color: C.woodDark });
+  for (const [a, b, y] of [[0, 8, -21.2], [-9, -1, -13.6]] as const) g.moveTo(a, y).lineTo(b, y).stroke({ width: 0.9, color: 0x4a3020, alpha: 0.55 });
+  g.poly([-1.6, -27, 0, -29, 1.6, -27]).fill(C.woodDark);
+  return bake(r, g, 3);
+}
+
+/** The king's banner at a bridge: a blue gonfalon, swallow-tailed, his gold crown on it. */
+function royalBanner(r: Renderer): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 4, 1.6).fill({ color: 0x000000, alpha: 0.2 });
+  g.rect(-0.9, -40, 1.8, 40).fill(C.woodDark);
+  g.circle(0, -41, 1.7).fill(GOLD);
+  g.moveTo(-0.5, -37).lineTo(11.5, -37).stroke({ width: 1.1, color: C.woodDark });
+  g.poly([0.9, -37, 11, -37, 11, -19, 8.5, -21.5, 6, -19, 6, -21.5, 3.5, -19, 0.9, -21.5]).fill(ROYAL_BLUE).stroke({ width: 0.6, color: ROYAL_BLUE_DARK });
+  g.poly([3.6, -27.5, 3.6, -31, 4.8, -29.4, 6, -31.6, 7.2, -29.4, 8.4, -31, 8.4, -27.5]).fill(GOLD);
+  return bake(r, g, 3);
+}
+
 function chicken(r: Renderer): Tex {
   const g = new Graphics();
   g.ellipse(0, 0, 3, 1.2).fill({ color: 0x000000, alpha: 0.2 });
@@ -594,6 +668,8 @@ export interface Textures {
   chicken: Tex;
   /** the people who come with events, and the boats of the port */
   visitors: { rider: Tex; cart: Tex; pilgrim: Tex; traveller: Tex; boat: Tex };
+  /** what stands along the royal road: poplars (bare in winter), the king's milestones, a wayside cross, a signpost, banners at the bridges */
+  roadMarks: { poplar: Tex; poplarWinter: Tex; milestone: Tex; cross: Tex; signpost: Tex; banner: Tex };
   /** by tier: 0 (fenced, empty) to 4 (12 graves) */
   cemetery: Tex[];
   ruins: Record<string, Tex>;
@@ -638,6 +714,7 @@ export function createTextures(r: Renderer): Textures {
     villagers,
     chicken: chicken(r),
     visitors: { rider: rider(r), cart: cart(r), pilgrim: pilgrim(r), traveller: traveller(r), boat: boat(r) },
+    roadMarks: { poplar: poplar(r, false), poplarWinter: poplar(r, true), milestone: milestone(r), cross: wayCross(r), signpost: signpost(r), banner: royalBanner(r) },
     cemetery: [0, 1, 2, 3, 4].map((tier) => { const g = new Graphics(); cemetery(g, tier); return bake(r, g); }),
     ruins: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, ruins(r, w, h)]; })),
     banner: bake(r, new Graphics().moveTo(0, 0).lineTo(0, -40).stroke({ width: 2, color: 0x3b2a1a }).poly([0, -40, 20, -35, 0, -28]).fill(0xffffff)),

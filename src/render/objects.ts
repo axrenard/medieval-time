@@ -6,6 +6,7 @@ import { createRng } from '../sim/rng';
 import { buffActive } from '../sim/buffs';
 import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
+import { roadDecor, underBuilding } from './roadDecor';
 import type { ViewRect } from './terrain';
 import { sprite, type Tex, type Textures } from './textures';
 
@@ -40,6 +41,9 @@ export class ObjectLayer {
   readonly container = new Container({ sortableChildren: true });
   private nature: { s: Sprite; kind: 'trees' | 'rocks'; v: number; bounds: ViewRect }[] = [];
   private decor: { s: Sprite; bounds: ViewRect; field: boolean }[] = [];
+  /** the royal road's poplars and marks; hidden where a building now stands */
+  private roadside: { s: Sprite; poplar: boolean; at: Point; hidden: boolean; bounds: ViewRect }[] = [];
+  private roadsideKey = '';
   private buildings = new Map<number, { s: Sprite; key: string }>();
   readonly chimneys = new Map<number, { x: number; y: number }>();
   readonly fires = new Map<number, { x: number; y: number }>();
@@ -65,6 +69,22 @@ export class ObjectLayer {
         this.nature.push({ s, kind, v, bounds: boundsOf(s, list[v]) });
       }
     this.placeNeighborDecor();
+    for (const d of roadDecor(map)) {
+      const t = tex.roadMarks[d.kind], s = sprite(t), p = tileToScreen(d.x, d.y);
+      s.position.set(p.x, p.y);
+      s.zIndex = depthOf(d.x, d.y);
+      this.container.addChild(s);
+      this.roadside.push({ s, poplar: d.kind === 'poplar', at: { x: d.x, y: d.y }, hidden: false, bounds: boundsOf(s, t) });
+    }
+  }
+
+  /** A poplar or a mark where a building now stands is gone. */
+  private syncRoadside(state: GameState): void {
+    const key = state.buildings.map((b) => b.id).join(',');
+    if (key === this.roadsideKey) return;
+    this.roadsideKey = key;
+    const rects = state.buildings.map((b) => ({ x: b.x, y: b.y, w: BUILDINGS[b.type].size[0], h: BUILDINGS[b.type].size[1] }));
+    for (const r of this.roadside) { r.hidden = underBuilding(r.at, rects); if (r.hidden) r.s.visible = false; }
   }
 
   /** A few roofs and fields on each neighbour's land, near the map edge (decor only). */
@@ -142,6 +162,7 @@ export class ObjectLayer {
     for (const d of this.decor) if (d.field) d.s.texture = this.tex.buildings[season].field.texture;
     this.syncBanner(state);
     this.syncSquare(state, season);
+    this.syncRoadside(state);
   }
 
   private props: Sprite[] = [];
@@ -187,11 +208,14 @@ export class ObjectLayer {
     if (winter === this.winter) return;
     this.winter = winter;
     for (const n of this.nature) n.s.texture = this.tex[n.kind][winter ? 'winter' : 'summer'][n.v].texture;
+    const pop = this.tex.roadMarks[winter ? 'poplarWinter' : 'poplar'];
+    for (const r of this.roadside) if (r.poplar) { r.s.texture = pop.texture; r.s.pivot.set(pop.pivot.x, pop.pivot.y); }
   }
 
   cull(view: ViewRect): void {
     for (const n of this.nature) n.s.visible = overlaps(view, n.bounds);
     for (const d of this.decor) d.s.visible = overlaps(view, d.bounds);
+    for (const r of this.roadside) r.s.visible = !r.hidden && overlaps(view, r.bounds);
   }
 
   /** Small sway of the visible trees. */

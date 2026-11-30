@@ -6,7 +6,7 @@ import { JOBS } from './jobs';
 import { placeMark } from './marks';
 import { LORD_NAMES, VILLAGE_NOTABLES } from '../content/names';
 import { createRng } from './rng';
-import { addRoyalRoad, placeRelay } from './road';
+import { addRoyalRoad, isRoad, placeRelay } from './road';
 import { foundDiplomacy, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
@@ -72,7 +72,12 @@ function migrate(s: GameState): GameState {
   // the lord of the old saves is now the king (decision of 30/11)
   if (s.lord && /^(Sire|Dame) /.test(s.lord.name)) s.lord.name = LORD_NAMES[s.seed % LORD_NAMES.length];
   // the royal road and its old relay came later
-  if (s.map && !s.map.road) addRoyalRoad(s.map, s.seed);
+  if (s.map && (!s.map.road || s.map.roadWidth !== 2)) {
+    addRoyalRoad(s.map, s.seed);
+    // the road grew two tiles wide: a relay still in ruins that it now runs over is raised again beside it
+    const r = s.buildings?.find((b) => b.type === 'relay');
+    if (r && r.ruined && [0, 1].some((dy) => [0, 1].some((dx) => isRoad(s.map, r.x + dx, r.y + dy)))) s.buildings = s.buildings.filter((b) => b !== r);
+  }
   if (s.map && s.buildings) placeRelay(s);
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));

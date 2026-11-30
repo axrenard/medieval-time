@@ -22,7 +22,7 @@ describe('visitors on the map', () => {
     const route = visitorRoute(s.map, target, 0.3);
     expect(route.length).toBeGreaterThan(10);
     const first = route[0];
-    expect(s.map.road!.some((p) => p.x + 0.5 === first.x && p.y + 0.5 === first.y)).toBe(true);
+    expect(s.map.road!.some((p) => p.x === first.x && p.y === first.y)).toBe(true);
     expect(route[route.length - 1]).toEqual(target);
     // the start is well out along the road
     expect(Math.hypot(first.x - target.x, first.y - target.y)).toBeGreaterThan(20);

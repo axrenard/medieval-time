@@ -5,7 +5,7 @@ import { DAYS_PER_SEASON, DAYS_PER_YEAR, TICKS_PER_DAY } from '../../src/sim/cal
 import { welcomeBoost } from '../../src/sim/events';
 import { generateMap, idx, OWNER_HAMLET, T } from '../../src/sim/map';
 import { dailyMarket, MARKET, marketPrice, marketTrade } from '../../src/sim/market';
-import { ROAD, isRoad, relayReached, seasonalRoad } from '../../src/sim/road';
+import { ROAD, isRoad, relayReached, roadTiles, seasonalRoad } from '../../src/sim/road';
 import { rebuild } from '../../src/sim/ruins';
 import { deserialize, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
@@ -20,28 +20,31 @@ const own = (s: GameState, x: number, y: number, w: number, h: number) => {
 };
 
 describe('the royal road', () => {
-  it('crosses the whole map, a little outside the village’s first land, in one unbroken line', () => {
+  it('crosses the whole map, a little outside the village’s first land, two tiles wide', () => {
     for (const seed of [1, 2, 3, 7, 11]) {
       const m = generateMap(seed);
-      const road = m.road!;
-      expect(road.length, `seed ${seed}`).toBeGreaterThan(100);
-      for (let k = 1; k < road.length; k++) expect(Math.abs(road[k].x - road[k - 1].x) + Math.abs(road[k].y - road[k - 1].y)).toBe(1);
-      const edge = (p: { x: number; y: number }) => p.x === 0 || p.y === 0 || p.x === m.size - 1 || p.y === m.size - 1;
-      expect(edge(road[0]) && edge(road[road.length - 1])).toBe(true);
+      const line = m.road!;
+      expect(line.length, `seed ${seed}`).toBeGreaterThan(150);
+      const nearEdge = (p: { x: number; y: number }) => Math.min(p.x, p.y, m.size - p.x, m.size - p.y) < 1;
+      expect(nearEdge(line[0]) && nearEdge(line[line.length - 1])).toBe(true);
       const c = m.size / 2;
-      const nearest = Math.min(...road.map((p) => Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c)));
+      const nearest = Math.min(...line.map((p) => Math.hypot(p.x - c, p.y - c)));
       expect(nearest).toBeGreaterThan(ROAD.dist - 3);
       expect(nearest).toBeLessThan(ROAD.dist + 3);
-      for (const p of road) {
-        const i = idx(m, p.x, p.y);
+      const tiles = roadTiles(m);
+      // about two tiles across for each tile of length
+      expect(tiles.size).toBeGreaterThan(line.length * 0.5 * 1.6);
+      expect(tiles.size).toBeLessThan(line.length * 0.5 * 2.6);
+      for (const p of line) expect(isRoad(m, Math.floor(p.x), Math.floor(p.y))).toBe(true);
+      for (const i of tiles) {
         expect(m.owner[i]).not.toBe(OWNER_HAMLET);
-        expect([T.grass, T.ford]).toContain(m.terrain[i]); // cleared, and a bridge (a ford) over the river
+        expect([T.grass, T.ford]).toContain(m.terrain[i]); // cleared, and a ford where the bridge crosses the river
       }
     }
   });
   it('nothing is built on the road', () => {
     const s = newGame(1);
-    const p = s.map.road![Math.floor(s.map.road!.length / 2)];
+    const q = s.map.road![Math.floor(s.map.road!.length / 2)], p = { x: Math.floor(q.x), y: Math.floor(q.y) };
     own(s, p.x, p.y, 1, 1);
     s.res.wood = 100; s.res.tools = 10;
     expect(isRoad(s.map, p.x, p.y)).toBe(true);
@@ -56,9 +59,10 @@ describe('the old relay by the road', () => {
     expect(r.ruined).toBe(true);
     const c = centre(s);
     const dRelay = Math.hypot(r.x + 1 - c, r.y + 1 - c);
-    const dRoad = Math.min(...s.map.road!.map((p) => Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c)));
+    const dRoad = Math.min(...s.map.road!.map((p) => Math.hypot(p.x - c, p.y - c)));
     expect(dRelay).toBeLessThan(dRoad + 1);
-    expect(s.map.road!.some((p) => Math.abs(p.x - (r.x + 1)) + Math.abs(p.y - (r.y + 1)) <= 4)).toBe(true);
+    expect(s.map.road!.some((p) => Math.hypot(p.x - (r.x + 1), p.y - (r.y + 1)) <= 4)).toBe(true);
+    for (let y = r.y; y < r.y + 2; y++) for (let x = r.x; x < r.x + 2; x++) expect(isRoad(s.map, x, y)).toBe(false);
     expect(s.map.owner[idx(s.map, r.x, r.y)]).not.toBe(OWNER_HAMLET);
   });
   it('can be raised again only once the village’s land reaches it', () => {
@@ -87,9 +91,9 @@ describe('the market hall and the port', () => {
   const bourg = () => { const s = newGame(1); s.rank = 'bourg'; for (const n of s.neighbors) n.absorbed = 'union'; Object.assign(s.res, { wood: 500, stone: 500, gold: 500, tools: 50, ashlar: 100, cloth: 200 }); return s; };
   it('the hall stands along the road, from the rank of bourg', () => {
     const s = bourg();
-    const p = s.map.road![Math.floor(s.map.road!.length / 2)];
+    const q = s.map.road![Math.floor(s.map.road!.length / 2)], p = { x: Math.floor(q.x), y: Math.floor(q.y) };
     // a spot beside the road (whichever side is free)
-    const spots = [[p.x + 1, p.y], [p.x - 3, p.y], [p.x, p.y + 1], [p.x, p.y - 3]].map(([x, y]) => { own(s, x, y, 3, 3); for (let ty = y; ty < y + 3; ty++) for (let tx = x; tx < x + 3; tx++) if (!isRoad(s.map, tx, ty)) s.map.terrain[idx(s.map, tx, ty)] = T.grass; return [x, y]; });
+    const spots = [[p.x + 2, p.y], [p.x - 4, p.y], [p.x, p.y + 2], [p.x, p.y - 4], [p.x + 2, p.y + 2], [p.x - 4, p.y - 4]].map(([x, y]) => { own(s, x, y, 3, 3); for (let ty = y; ty < y + 3; ty++) for (let tx = x; tx < x + 3; tx++) if (!isRoad(s.map, tx, ty)) s.map.terrain[idx(s.map, tx, ty)] = T.grass; return [x, y]; });
     expect(spots.some(([x, y]) => canPlace(s, 'hall', x, y).ok)).toBe(true);
     const c = centre(s);
     own(s, c - 6, c - 6, 3, 3);
@@ -136,5 +140,16 @@ describe('an old save', () => {
     const t = deserialize(serialize(s));
     expect(t.map.road!.length).toBeGreaterThan(100);
     expect(t.buildings.some((b) => b.type === 'relay' && b.ruined)).toBe(true);
+  });
+  it('a ruined relay left on the road when it grew two tiles wide is moved off it', () => {
+    const s = newGame(5);
+    const r = s.buildings.find((b) => b.type === 'relay')!;
+    const q = s.map.road![Math.floor(s.map.road!.length / 2)];
+    Object.assign(r, { x: Math.floor(q.x), y: Math.floor(q.y) });
+    s.map.roadWidth = undefined;
+    const t = deserialize(serialize(s));
+    const relays = t.buildings.filter((b) => b.type === 'relay');
+    expect(relays).toHaveLength(1);
+    for (let y = relays[0].y; y < relays[0].y + 2; y++) for (let x = relays[0].x; x < relays[0].x + 2; x++) expect(isRoad(t.map, x, y)).toBe(false);
   });
 });
