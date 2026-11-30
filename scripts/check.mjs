@@ -217,6 +217,28 @@ try {
   await context.close();
 
   // ---- narrow phones: the top bar never covers a panel's title and close button ----
+  // the market's drop-down list stays put while the game runs (it used to be redrawn and to close)
+  {
+    const pm = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
+    await pm.goto(url.replace('?debug', '?debug&seed=3'));
+    await pm.waitForFunction(() => window.__mt);
+    await pm.evaluate(() => { const s = window.__mt.state(); s.tutorial.skipped = true; s.rank = 'bourg'; for (const n of s.neighbors) n.absorbed = 'union'; window.__mt.setSpeed(3); });
+    const skipM = pm.locator('[data-action=skip-tutorial]'); if (await skipM.count() && await skipM.isVisible()) await skipM.click();
+    await pm.click('[data-panel=diplomacy]');
+    await pm.click('[data-tab=market]');
+    await pm.evaluate(() => { window.__sel = document.querySelector('.market select'); });
+    for (let i = 0; i < 5; i++) { await pm.evaluate((k) => { const s = window.__mt.state(); s.res.cloth = 10 + k * 7; s.res.gold = 100 + k * 13; }, i); await pm.waitForTimeout(300); }
+    check(await pm.evaluate(() => window.__sel.isConnected && document.querySelector('.market select') === window.__sel), 'marché : le menu déroulant n’est pas redessiné pendant le jeu');
+    await pm.selectOption('.market select', 'beer');
+    check((await pm.locator('.market [data-market=sell]').textContent()).includes('Vendre 10'), 'marché : changer de marchandise met à jour les prix');
+    await pm.click('[data-panel=diplomacy]');
+    await pm.click('[data-panel=diplomacy]');
+    await pm.evaluate(() => { window.__sel2 = document.querySelector('.dip .steward select'); window.__sel2.focus(); });
+    await pm.evaluate(() => { window.__mt.state().tick += 30 * 2; });
+    await pm.waitForTimeout(500);
+    check(await pm.evaluate(() => document.querySelector('.dip .steward select') === window.__sel2), 'diplomatie : le menu déroulant ouvert de l’intendant n’est pas redessiné au fil des jours');
+    await pm.context().close();
+  }
   for (const width of [360, 390]) {
     const narrow = await browser.newContext({ viewport: { width, height: 760 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
     const pn = await narrow.newPage();

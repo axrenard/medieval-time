@@ -129,6 +129,7 @@ export function mountDiplomacy(ctx: UiContext) {
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('diplomacy', t('ui.diplomacy'), body); },
-    update(s: GameState) { if (ctx.panel.current() === 'diplomacy' && sig(s) !== signature) render(s); },
+    // not while a drop-down list is open: redrawing it would close it under the pointer
+    update(s: GameState) { if (ctx.panel.current() === 'diplomacy' && sig(s) !== signature && !(document.activeElement instanceof HTMLSelectElement && body.contains(document.activeElement))) render(s); },
   };
 }
