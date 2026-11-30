@@ -1,6 +1,9 @@
 // Who comes to the village with an event, and by which way (pure: no drawing here).
+import { rectOf } from '../sim/grid';
 import { idx, T, type GameMap } from '../sim/map';
-import type { Point } from '../sim/types';
+import { findPath } from '../sim/path';
+import { roadNearest } from '../sim/road';
+import type { GameState, Point } from '../sim/types';
 
 export type VisitorKind = 'rider' | 'cart' | 'pilgrim' | 'traveller';
 
@@ -18,19 +21,34 @@ export function visitorKind(eventId: string): VisitorKind | null {
 }
 
 /**
- * The way in: along the royal road from some 30 tiles off (on one side or the other, by `side` in 0..1),
- * to where the road comes nearest, then straight to the target (the square). Tile coordinates, tile centres.
+ * The way from the royal road to the square, round the buildings (tile centres, one step at a time): from the road where
+ * it comes nearest the village to the edge of the square. The visitors walk it both ways; once the relay is raised,
+ * it is a path on the map. Null when the square cannot be reached.
  */
-export function visitorRoute(m: GameMap, target: Point, side: number): Point[] {
+export function wayToSquare(s: GameState, occ: Int32Array): Point[] | null {
+  const square = s.buildings.find((b) => b.type === 'square') ?? s.buildings.find((b) => b.type === 'council');
+  if (!square || !s.map.road?.length) return null;
+  const j = roadNearest(s.map);
+  const path = findPath(s, occ, { x: j.x, y: j.y, w: 1, h: 1 }, rectOf(square), true);
+  return path && [j, ...path].map((p) => ({ x: p.x + 0.5, y: p.y + 0.5 }));
+}
+
+/**
+ * The way in: along the royal road from some 30 tiles off (on one side or the other, by `side` in 0..1),
+ * to where the way to the square leaves it, then along that way, and onto the square (the target).
+ * Without a way, straight from the road to the target. Tile coordinates, tile centres.
+ */
+export function visitorRoute(m: GameMap, way: Point[] | null, target: Point, side: number): Point[] {
   const road = m.road ?? [];
   if (!road.length) return [target];
+  const join = way?.[0] ?? target;
   let near = 0, best = Infinity;
-  road.forEach((p, k) => { const d = Math.hypot(p.x + 0.5 - target.x, p.y + 0.5 - target.y); if (d < best) { best = d; near = k; } });
+  road.forEach((p, k) => { const d = Math.hypot(p.x + 0.5 - join.x, p.y + 0.5 - join.y); if (d < best) { best = d; near = k; } });
   const from = side < 0.5 ? Math.max(0, near - 30) : Math.min(road.length - 1, near + 30);
   const step = from <= near ? 1 : -1;
   const out: Point[] = [];
-  for (let k = from; k !== near + step; k += step) out.push({ x: road[k].x + 0.5, y: road[k].y + 0.5 });
-  out.push(target);
+  for (let k = from; k !== near; k += step) out.push({ x: road[k].x + 0.5, y: road[k].y + 0.5 });
+  out.push(...(way ?? [{ x: road[near].x + 0.5, y: road[near].y + 0.5 }]), target);
   return out;
 }
 

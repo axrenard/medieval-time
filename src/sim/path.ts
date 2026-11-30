@@ -14,9 +14,16 @@ function ringAround(r: Rect): Point[] {
 const distToRect = (x: number, y: number, r: Rect) =>
   Math.max(r.x - x, 0, x - (r.x + r.w - 1)) + Math.max(r.y - y, 0, y - (r.y + r.h - 1));
 
-/** A* (4 directions) from a free tile next to `from` to a free tile next to `to`. */
-export function findPath(state: GameState, occ: Int32Array, from: Rect, to: Rect): Point[] | null {
+/**
+ * A* (4 directions) from a free tile next to `from` to a free tile next to `to`.
+ * `straight`: among the shortest ways, the one that keeps nearest the straight line (steps like a staircase, not an L).
+ */
+export function findPath(state: GameState, occ: Int32Array, from: Rect, to: Rect, straight = false): Point[] | null {
   const { map } = state;
+  const sx = from.x + from.w / 2, sy = from.y + from.h / 2, gx = to.x + to.w / 2, gy = to.y + to.h / 2;
+  const span = Math.hypot(gx - sx, gy - sy) || 1;
+  // a fraction of a step (under half a step even a hundred tiles off the line): it only breaks the ties
+  const aside = (x: number, y: number) => (straight ? (0.004 * Math.abs((x + 0.5 - sx) * (gy - sy) - (y + 0.5 - sy) * (gx - sx))) / span : 0);
   const walkableIds = new Set(state.buildings.filter((b) => BUILDINGS[b.type].walkable).map((b) => b.id));
   const free = (x: number, y: number) => {
     if (!inBounds(map, x, y)) return false;
@@ -58,7 +65,7 @@ export function findPath(state: GameState, occ: Int32Array, from: Rect, to: Rect
     if (!free(p.x, p.y)) continue;
     const i = idx(map, p.x, p.y);
     g[i] = 0;
-    push(distToRect(p.x, p.y, to) - 1, i);
+    push(distToRect(p.x, p.y, to) - 1 + aside(p.x, p.y), i);
   }
   while (heap.length) {
     const [, i] = pop();
@@ -75,7 +82,7 @@ export function findPath(state: GameState, occ: Int32Array, from: Rect, to: Rect
       if (g[i] + 1 < g[j]) {
         g[j] = g[i] + 1;
         prev[j] = i;
-        push(g[j] + distToRect(nx, ny, to) - 1, j);
+        push(g[j] + distToRect(nx, ny, to) - 1 + aside(nx, ny), j);
       }
     }
   }

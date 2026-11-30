@@ -9,6 +9,7 @@ import { lightAt } from './light';
 import { ObjectLayer } from './objects';
 import { TerrainLayer } from './terrain';
 import { Visitors } from './visitors';
+import { wayToSquare } from './visitorRoute';
 import { createTextures, type Textures } from './textures';
 import { Walkers } from './walkers';
 
@@ -52,8 +53,13 @@ export function createView(app: Application, state: GameState): GameView {
   let time = 0;
   const sync = (s: GameState) => {
     objects.syncBuildings(s, season);
-    walkers.sync(s, occupancy(s));
-    terrain.setPaths(walkers.ways(), atLeast(s.rank, 'bourg'));
+    const occ = occupancy(s);
+    walkers.sync(s, occ);
+    // once the relay is raised, the way from the royal road to the square (the one the visitors take) is a path on the map
+    const relay = s.buildings.find((b) => b.type === 'relay');
+    const way = relay?.built && !relay.ruined ? wayToSquare(s, occ) : null;
+    // (well trodden: drawn as three ways, the earth bands pile up)
+    terrain.setPaths(way ? [...walkers.ways(), way, way, way] : walkers.ways(), atLeast(s.rank, 'bourg'));
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

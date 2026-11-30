@@ -1,10 +1,11 @@
 import type { Container, Sprite } from 'pixi.js';
+import { occupancy } from '../sim/grid';
 import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { depthOf } from './objects';
 import { roadLine } from './roadDecor';
 import { sprite, type Textures } from './textures';
-import { laneOf, riverLine, visitorKind, visitorRoute, type VisitorKind } from './visitorRoute';
+import { laneOf, riverLine, visitorKind, visitorRoute, wayToSquare, type VisitorKind } from './visitorRoute';
 
 /** How many come with each kind of event, and how fast they go (tiles per second): quick in, slower out. */
 const GROUP: Record<VisitorKind, number> = { rider: 2, cart: 1, pilgrim: 3, traveller: 3 };
@@ -107,7 +108,8 @@ export class Visitors {
   private spawn(s: GameState, event: string, kind: VisitorKind): void {
     const square = s.buildings.find((b) => b.type === 'square') ?? s.buildings.find((b) => b.type === 'council');
     if (!square) return;
-    const route = visitorRoute(s.map, { x: square.x + 2, y: square.y + 2.6 }, this.rnd());
+    // by the way from the road to the square, round the buildings (the same way back)
+    const route = visitorRoute(s.map, wayToSquare(s, occupancy(s)), { x: square.x + 2, y: square.y + 2.6 }, this.rnd());
     const members = Array.from({ length: GROUP[kind] }, () => {
       const m = sprite(this.tex.visitors[kind]);
       this.layer.addChild(m);
