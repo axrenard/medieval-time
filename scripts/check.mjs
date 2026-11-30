@@ -202,10 +202,13 @@ try {
   const was = await mt(() => { const s = window.__mt.state(); const r = s.rank; s.rank = 'bourg'; window.__mt.setSpeed(0); return r; });
   await page.waitForTimeout(400);
   check(await page.locator('[data-panel=kingdom]').isHidden(), 'le bouton Carte est caché avant la ville');
+  check(await page.locator('.hud .luxury').isHidden(), 'les marchandises de luxe sont cachées avant la ville');
   // (a town: its three neighbours are joined to it)
   const absorbed = await mt(() => { const s = window.__mt.state(); const was = s.neighbors.map((n) => n.absorbed ?? null); for (const n of s.neighbors) n.absorbed = 'union'; s.rank = 'city'; return was; });
   await page.waitForTimeout(400);
   check(await page.locator('[data-panel=kingdom]').isVisible(), 'le bouton Carte paraît au rang de ville');
+  check(await page.locator('.hud .luxury').isVisible() && await page.locator('.hud .luxury .chip').count() === 4, 'à la ville, les 4 marchandises de luxe ont leur 3e ligne dans la barre du haut');
+  await page.screenshot({ path: `${outDir}/check-hud-luxe.png`, clip: { x: 0, y: 0, width: 1400, height: 140 } });
   await page.click('[data-panel=kingdom]');
   await page.waitForTimeout(600);
   check(await mt(() => window.__mt.scene()) === 'kingdom', 'le bouton Carte montre la carte du royaume');

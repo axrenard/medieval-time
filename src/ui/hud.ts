@@ -44,11 +44,13 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
   const weather = h('span', { class: 'chip weather', role: 'img' });
   const speedBtns = SPEED_ICONS.map((name, i) =>
     h('button', { 'aria-label': t(`ui.speed.${i}`), title: t(`ui.speed.${i}`), onclick: () => ctx.setSpeed(i as Speed) }, icon(name)));
-  const goodsRow = h('div', { class: 'res goods', hidden: true }, ...GOODS.map((r) => res[r].el));
+  // the goods on a second line, the town's luxuries on a third
+  const goodsRow = h('div', { class: 'res goods', hidden: true }, ...GOODS.filter((r) => !CITY_GOODS.includes(r)).map((r) => res[r].el));
+  const luxuryRow = h('div', { class: 'res goods luxury', hidden: true }, ...CITY_GOODS.map((r) => res[r].el));
   const bar = h('div', { class: 'hud frame' },
     h('div', { class: 'res' }, ...RESOURCES.map((r) => res[r].el), pop.el, mood.el),
     h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)),
-    goodsRow);
+    goodsRow, luxuryRow);
   root.append(bar);
   // the bar's real height (it wraps on phones): panels, messages and banner are placed below it
   const publish = () => root.style.setProperty('--hud-bottom', `${Math.ceil(bar.getBoundingClientRect().bottom)}px`);
@@ -60,7 +62,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
       const cap = storageCapacity(s);
       goodsRow.hidden = s.rank === 'hamlet';
       for (const r of BOURG_GOODS) res[r].el.hidden = !atLeast(s.rank, 'bourg');
-      for (const r of CITY_GOODS) res[r].el.hidden = !atLeast(s.rank, 'city');
+      luxuryRow.hidden = !atLeast(s.rank, 'city');
       for (const r of ALL) {
         setText(res[r].value, String(Math.floor(s.res[r])));
         res[r].el.classList.toggle('low', RESOURCES.includes(r) && (r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10));
