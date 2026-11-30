@@ -49,7 +49,9 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   // the village's priest, who comes with the lord's letter
   | 'priest'
   // the bourg's merchant, who comes with the market
-  | 'merchant';
+  | 'merchant'
+  // the town's captain, who comes with the arsenal
+  | 'captain';
 export type Rank = 'hamlet' | 'village' | 'bourg' | 'city' | 'kingdom';
 /** Ranks in order: a condition "village" also holds for a bourg. */
 export const RANKS: Rank[] = ['hamlet', 'village', 'bourg', 'city', 'kingdom'];

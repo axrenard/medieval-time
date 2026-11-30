@@ -77,7 +77,7 @@ export const BOURG_LIFE: EventDef[] = [
     ],
   },
   {
-    id: 'bourg_levy', when: [B, { minDay: 24 }], weight: 2, cooldown: 128,
+    id: 'bourg_levy', when: [B, { minDay: 24 }, { belowRank: 'city' }], weight: 2, cooldown: 128,
     choices: [
       { id: 'men', effects: [{ levy: 4 }, { relation: 'lord', add: 10 }, { mood: -3 }] },
       { id: 'gold', requires: [{ res: 'gold', gte: 60 }], effects: [{ res: 'gold', add: -60 }, { relation: 'lord', add: 5 }] },

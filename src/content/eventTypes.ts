@@ -25,7 +25,11 @@ export type Cond =
   /** our strength is at least the overlord's */
   | { outmatchOverlord: true }
   /** our strength is at least that of the village the event is about (a village of the domain) */
-  | { villageWeaker: true };
+  | { villageWeaker: true }
+  /** at least that many soldiers in town */
+  | { soldiers: { gte: number } }
+  /** the rank is still below that one */
+  | { belowRank: Rank };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -80,7 +84,11 @@ export type Effect =
   /** the lord's letter: the hamlet becomes a village (and the neighbours take notice) */
   | { promote: 'village' }
   /** a notable of the village settles (miller, smith) */
-  | { settle: 'miller' | 'smith' | 'priest' | 'merchant' }
+  | { settle: 'miller' | 'smith' | 'priest' | 'merchant' | 'captain' }
+  /** half the soldiers (at least two) go to the king's war; their return, some dead, with booty; or écus instead */
+  | { warLevy: true }
+  | { warReturn: true }
+  | { warFee: true }
   /** how the revolt of the event's village ends (see domain.ts) */
   | { village: 'crush' | 'concede' | 'release' };
 

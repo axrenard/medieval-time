@@ -13,4 +13,22 @@ export const CITY_LIFE: EventDef[] = [
       { id: 'release', effects: [{ village: 'release' }] },
     ],
   },
+  // the king's war at the frontier: soldiers, écus, or a refusal
+  {
+    id: 'royal_war', when: [CITY, { minDay: 8 }], weight: 3, cooldown: 32,
+    choices: [
+      { id: 'send', requires: [{ soldiers: { gte: 2 } }], effects: [{ warLevy: true }, { relation: 'lord', add: 15 }], chronicle: true },
+      { id: 'pay', requires: [{ res: 'gold', gte: 60 }], effects: [{ warFee: true }, { relation: 'lord', add: 5 }] },
+      { id: 'refuse', effects: [{ relation: 'lord', add: -25 }], chronicle: true },
+    ],
+  },
+  { id: 'royal_war_return', when: [], weight: 0, forced: true, choices: [{ id: 'back', effects: [{ warReturn: true }] }] },
+  // the captain comes with the arsenal
+  {
+    id: 'captain_settles', when: [CITY, { built: 'arsenal' }], weight: 8, once: true,
+    choices: [
+      { id: 'welcome', effects: [{ settle: 'captain' }, { mood: 2 }], chronicle: true },
+      { id: 'oath', effects: [{ settle: 'captain' }, { relation: 'lord', add: -5 }, { mood: 4 }], chronicle: true },
+    ],
+  },
 ];

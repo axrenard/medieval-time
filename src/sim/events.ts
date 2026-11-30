@@ -17,6 +17,7 @@ import { MARKET, MARKET_GOODS } from './market';
 import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
 import { gainLand, loseLand } from './territory';
 import { settleRevolt, villageStrength } from './domain';
+import { ARMY, soldiers, warAsked } from './army';
 import { makeVillager } from './state';
 import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
 
@@ -64,6 +65,8 @@ function holds(s: GameState, c: Cond): boolean {
   if ('lordRelation' in c) return (c.lordRelation.gte === undefined || s.lord.relation >= c.lordRelation.gte) && (c.lordRelation.lte === undefined || s.lord.relation <= c.lordRelation.lte);
   if ('vassal' in c) return (s.vassalOf !== null) === c.vassal;
   if ('lordTemper' in c) return s.lord.temper === c.lordTemper;
+  if ('soldiers' in c) return soldiers(s).length >= c.soldiers.gte;
+  if ('belowRank' in c) return RANKS.indexOf(s.rank) < RANKS.indexOf(c.belowRank);
   if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
   return c.weather.includes(s.weather);
@@ -265,8 +268,24 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       if (men.length) s.events.scheduled.push({ day: d + LEVY_DAYS, id: 'levy_return', subject: null, neighbor: null });
     }
     else if ('levyReturn' in e) {
-      for (const v of s.away.filter((x) => x.levy !== undefined && x.levy <= d)) { s.away.splice(s.away.indexOf(v), 1); v.levy = undefined; s.villagers.push(v); }
+      for (const v of s.away.filter((x) => x.levy !== undefined && x.levy <= d && !x.war)) { s.away.splice(s.away.indexOf(v), 1); v.levy = undefined; s.villagers.push(v); }
     }
+    else if ('warLevy' in e) {
+      // half the soldiers (at least two) leave for the king's war, with their arms
+      const men = soldiers(s).slice(0, warAsked(s));
+      for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.levy = d + ARMY.war.days; v.war = true; s.away.push(v); }
+      if (men.length) s.events.scheduled.push({ day: d + ARMY.war.days, id: 'royal_war_return', subject: null, neighbor: null });
+    }
+    else if ('warReturn' in e) {
+      for (const v of s.away.filter((x) => x.war && (x.levy ?? 0) <= d)) {
+        s.away.splice(s.away.indexOf(v), 1);
+        delete v.war; v.levy = undefined;
+        if (rng.chance(ARMY.war.death)) { s.recentDeaths.push(d); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: d }); s.chronicle.push({ day: d, key: 'chronicle.war.dead', params: { name: v.name, lord: s.lord.name } }); continue; }
+        s.res.gold += ARMY.war.booty;
+        s.villagers.push(v);
+      }
+    }
+    else if ('warFee' in e) s.res.gold = Math.max(0, s.res.gold - ARMY.war.fee * warAsked(s));
     else if ('teachChildren' in e) {
       for (const v of s.villagers) if (ageYears(v.birthDay, d) < ADULT_AGE && !v.traits.includes(e.teachChildren)) v.traits.push(e.teachChildren);
     }
