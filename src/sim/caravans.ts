@@ -39,7 +39,7 @@ export const caravanLimit = (s: GameState) => (innOpen(s) ? 2 : 1);
 export const canRiver = (s: GameState, kind: TownKind) => builtHere(s, 'port') && TOWNS[kind].riverDays !== undefined;
 export const travelDays = (kind: TownKind, route: Route) => (route === 'river' ? TOWNS[kind].riverDays ?? TOWNS[kind].roadDays : TOWNS[kind].roadDays);
 /** Men at arms who can ride with a caravan. */
-export const escorts = (s: GameState) => s.villagers.filter((v) => v.job === 'guard');
+export const escorts = (s: GameState) => s.villagers.filter((v) => v.job === 'soldier' || v.job === 'guard').sort((a, b) => (a.job === 'soldier' ? 0 : 1) - (b.job === 'soldier' ? 0 : 1));
 
 const total = (lots: Lots) => Object.values(lots).reduce((n: number, x) => n + (x ?? 0), 0);
 const entries = (lots: Lots) => (Object.entries(lots) as [Goods, number][]).filter(([, n]) => n > 0);

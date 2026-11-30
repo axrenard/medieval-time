@@ -65,7 +65,7 @@ export function delivery(_s: GameState, v: DomainVillage): number {
 
 export const villageStrength = (v: DomainVillage) => v.pop + (v.built.includes('palisade') ? 5 : 0);
 /** The men of the villages working on the town's sites. */
-export const requisitionedBuilders = (s: GameState) => villagesOf(s).reduce((n, v) => n + (v.requisition?.men ?? 0), 0);
+export const requisitionedBuilders = (s: GameState) => villagesOf(s).reduce((n, v) => n + (v.requisition && v.requisition.kind !== 'soldiers' ? v.requisition.men : 0), 0);
 
 const waitOn = (s: GameState, v: DomainVillage, what: string) => (v.cooldowns[what] ?? 0) > day(s);
 const pay = (s: GameState, cost: Partial<Record<'gold' | 'food' | 'beer', number>>): ActionResult => {
@@ -122,11 +122,12 @@ export function setVillageYield(s: GameState, id: number, r: VillageYield): Acti
   return OK;
 }
 
-export function requisition(s: GameState, id: number): ActionResult {
+export function requisition(s: GameState, id: number, kind: 'workers' | 'soldiers' = 'workers'): ActionResult {
   const v = usable(s, id); if (isResult(v)) return v;
   if (v.requisition || waitOn(s, v, 'requisition')) return NO('cooldown');
   if (v.pop < DOMAIN.requisition.minPop) return NO('pop');
-  v.requisition = { men: DOMAIN.requisition.men, until: day(s) + DAYS_PER_SEASON };
+  // workers for the sites, or a man in four to arms
+  v.requisition = { men: kind === 'workers' ? DOMAIN.requisition.men : Math.floor(v.pop / 4), until: day(s) + DAYS_PER_SEASON, kind };
   v.cooldowns.requisition = day(s) + 2 * DAYS_PER_SEASON;
   return OK;
 }

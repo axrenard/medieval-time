@@ -10,6 +10,7 @@ import { atLeast, RESOURCES, type Building, type GameState, type Job, type Resou
 import { WEATHER_EFFECTS } from './weather';
 import { layerCounts } from './layers';
 import { requisitionedBuilders } from './domain';
+import { ARMY } from './army';
 
 export const storageCapacity = (s: GameState) =>
   s.buildings.reduce((n, b) => n + (b.built ? BUILDINGS[b.type].storage ?? 0 : 0), 0);
@@ -172,6 +173,13 @@ export function economyTick(s: GameState): void {
       if (s.res[r] < LUXURY.needs[r] * nn) s.today[lack[r]] = true;
       s.res[r] = Math.max(0, s.res[r] - LUXURY.needs[r] * nn);
     }
+  }
+
+  // the soldiers wear out their arms: iron
+  const arms = s.villagers.filter((v) => v.job === 'soldier').length * ARMY.iron * per;
+  if (arms > 0) {
+    if (s.res.iron < arms) s.today.unarmed = true;
+    s.res.iron = Math.max(0, s.res.iron - arms);
   }
 
   const heat = heatPerDay(s);

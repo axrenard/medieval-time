@@ -1,5 +1,6 @@
 import { LUXURY } from '../content/balance';
 import { workforce } from './jobs';
+import { armyStrength } from './army';
 import { chief } from './people';
 import type { Rng } from './rng';
 import type { GameState, Lord, Neighbor } from './types';
@@ -31,6 +32,8 @@ export function ourStrength(s: GameState): number {
   const c = chief(s);
   return workforce(s).length + 2 * s.villagers.filter((v) => v.job === 'guard').length + (c?.traits.includes('seasoned') ? 3 : 0) + (s.flags.wall ? 8 : hasPalisade(s) ? 4 : 0) + (s.flags.arms ? 3 : 0) + (s.flags.militia ? Math.floor(workforce(s).length / 4) : 0)
     + s.neighbors.filter((n) => n.allied).reduce((sum, n) => sum + n.strength / 2, 0)
+    // the town's soldiers and the villages' men
+    + armyStrength(s)
     // the town's keep
     + (s.buildings.some((b) => b.type === 'keep' && b.built && !b.ruined) ? LUXURY.keep : 0);
 }

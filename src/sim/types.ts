@@ -77,8 +77,8 @@ export interface DomainVillage {
   pop: number; mood: number; tax: VillageTax; yields: VillageYield; built: VillageWork[];
   /** a townsman sent to govern it (kept whole: he comes back when recalled) */
   provost: Villager | null;
-  /** men gone to work on the town's sites, until that day */
-  requisition?: { men: number; until: number };
+  /** men gone to work on the town's sites (workers) or to arms (soldiers), until that day */
+  requisition?: { men: number; until: number; kind?: 'workers' | 'soldiers' };
   revolt?: boolean;
   /** the light tax promised to end a revolt, until that day */
   concession?: number;
@@ -131,6 +131,8 @@ export interface Villager {
   levy?: number;
   /** riding with that caravan */
   caravan?: number;
+  /** a soldier away at the king's war (comes back with `levy`) */
+  war?: boolean;
   /** a notable's role, kept while they hold the chief's staff (a regent) */
   formerRole?: Role | null;
 }
@@ -156,7 +158,7 @@ export interface ChronicleEntry { day: number; key: string; params?: Record<stri
 export interface GameState {
   version: number; seed: number; rng: number; tick: number; map: GameMap;
   res: Record<Resource, number>; buildings: Building[]; villagers: Villager[]; nextId: number;
-  jobTargets: Record<Job, number>; weather: Weather; today: { hungry: boolean; cold: boolean; unclothed?: boolean; thirsty?: boolean; breadless?: boolean; unspiced?: boolean; paperless?: boolean; furless?: boolean };
+  jobTargets: Record<Job, number>; weather: Weather; today: { hungry: boolean; cold: boolean; unclothed?: boolean; thirsty?: boolean; breadless?: boolean; unspiced?: boolean; paperless?: boolean; furless?: boolean; unarmed?: boolean };
   /** days on which villagers died (kept for 8 days) */
   recentDeaths: number[];
   alerts: Alert[];
