@@ -32,7 +32,13 @@ export class Art {
     this.w = w; this.h = h; this.i = inset;
     this.out = [];
     this.points = {};
+    /** a mirrored variant: what stands on one face goes to the other, but the light still comes from the left */
+    this.mirror = false;
   }
+  /** The face and place of a door or a window, mirrored if need be (square footprints). */
+  side(face, t) { return this.mirror ? [face === 'L' ? 'R' : 'L', 1 - t] : [face, t]; }
+  /** A point on the ground (or at height z), mirrored if need be. */
+  spot(ix, iy, z = 0) { return this.mirror ? P(iy, ix, z) : P(ix, iy, z); }
   poly(list, fill, extra = '') { this.out.push(`<polygon points="${pts(list)}" fill="${fill}"${extra}/>`); }
   line(a, b, stroke, w = 1, extra = '') { this.out.push(`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${stroke}" stroke-width="${w}"${extra}/>`); }
   circle(c, r, fill, extra = '') { this.out.push(`<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${r}" fill="${fill}"${extra}/>`); }
@@ -81,6 +87,7 @@ export class Art {
   }
 
   door(face, t, z, width = 0.14, height = 12, arched = false) {
+    [face, t] = this.side(face, t);
     const F = (tt, zz) => this[face](tt, zz);
     const top = [];
     if (arched) for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; top.push(F(t - (width / 2) * Math.cos(a), z + height - 3 + 3 * Math.sin(a))); }
@@ -90,6 +97,7 @@ export class Art {
   }
 
   window(face, t, z, { width = 0.1, height = 5, shutters = true } = {}) {
+    [face, t] = this.side(face, t);
     const Q = (a, b, z0, z1, fill) => this[face === 'L' ? 'quadL' : 'quadR'](a, b, z0, z1, fill);
     Q(t - width / 2, t + width / 2, z, z + height, PAL.glass);
     if (shutters) { Q(t - width, t - width / 2, z, z + height, PAL.shutter); Q(t + width / 2, t + width, z, z + height, PAL.shutterDark); }
@@ -147,7 +155,7 @@ export class Art {
 
   /** A stone chimney through the roof at (ix, iy), its top at z; records its top for the smoke. */
   chimney(ix, iy, z, height = 12) {
-    const c = P(ix, iy, z);
+    const c = this.spot(ix, iy, z);
     this.poly([[c[0] - 3.5, c[1] + 4], [c[0] - 3.5, c[1] - height + 2], [c[0], c[1] - height], [c[0], c[1] + 2]], PAL.stone);
     this.poly([[c[0], c[1] + 2], [c[0], c[1] - height], [c[0] + 3.5, c[1] - height + 2], [c[0] + 3.5, c[1] + 4]], PAL.stoneShade);
     this.poly([[c[0] - 4.5, c[1] - height + 2], [c[0], c[1] - height - 1], [c[0] + 4.5, c[1] - height + 2], [c[0], c[1] - height + 4]], PAL.stoneLight);
@@ -156,13 +164,13 @@ export class Art {
 
   /** A pile of split logs on the ground at (ix, iy). */
   logs(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     for (let k = 0; k < 3; k++) for (let j = 0; j < 3 - k; j++) this.circle([c[0] + j * 4.4 + k * 2.2 - 4, c[1] - k * 3.6 - 2], 2.2, j % 2 ? PAL.woodLight : PAL.wood, ` stroke="${PAL.timberDark}" stroke-width="0.6"`);
   }
 
   /** A barrel on the ground at (ix, iy). */
   barrel(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     this.poly([[c[0] - 3.5, c[1]], [c[0] - 3.5, c[1] - 8], [c[0] + 3.5, c[1] - 8], [c[0] + 3.5, c[1]]], PAL.wood);
     this.ellipse([c[0], c[1] - 8], 3.5, 1.5, PAL.woodLight);
     for (const z of [2, 6]) this.line([c[0] - 3.5, c[1] - z], [c[0] + 3.5, c[1] - z], PAL.iron, 0.8);
@@ -182,7 +190,7 @@ export class Art {
 
   /** A chopping block with an axe stuck in it. */
   stump(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     this.poly([[c[0] - 4, c[1]], [c[0] - 4, c[1] - 5], [c[0] + 4, c[1] - 5], [c[0] + 4, c[1]]], PAL.wood);
     this.ellipse([c[0], c[1] - 5], 4, 1.8, '#c9a46a');
     this.line([c[0] - 1, c[1] - 6], [c[0] - 6, c[1] - 13], PAL.timberDark, 1.2);
@@ -191,7 +199,7 @@ export class Art {
 
   /** A frame with hides drying. */
   hides(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     this.line([c[0] - 6, c[1]], [c[0] - 6, c[1] - 15], PAL.timberDark, 1.3);
     this.line([c[0] + 6, c[1] + 2], [c[0] + 6, c[1] - 13], PAL.timberDark, 1.3);
     this.line([c[0] - 6, c[1] - 14], [c[0] + 6, c[1] - 12], PAL.timberDark, 1.3);
@@ -201,7 +209,7 @@ export class Art {
 
   /** A workbench with a saw. */
   bench(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     this.line([c[0] - 6, c[1]], [c[0] - 6, c[1] - 6], PAL.timberDark, 1.2);
     this.line([c[0] + 6, c[1] + 2], [c[0] + 6, c[1] - 4], PAL.timberDark, 1.2);
     this.poly([[c[0] - 8, c[1] - 6], [c[0] + 4, c[1] - 9], [c[0] + 8, c[1] - 4], [c[0] - 4, c[1] - 1]], PAL.woodLight);
@@ -210,7 +218,7 @@ export class Art {
 
   /** A line with dyed cloth drying. */
   cloth(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     this.line([c[0] - 9, c[1] - 16], [c[0] + 9, c[1] - 12], PAL.timberDark, 0.9);
     this.line([c[0] - 9, c[1] + 1], [c[0] - 9, c[1] - 17], PAL.timberDark, 1.2);
     this.line([c[0] + 9, c[1] + 4], [c[0] + 9, c[1] - 13], PAL.timberDark, 1.2);
@@ -220,10 +228,68 @@ export class Art {
 
   /** A clay bread oven, a glow in its mouth. */
   oven(ix, iy) {
-    const c = P(ix, iy);
+    const c = this.spot(ix, iy);
     this.ellipse([c[0], c[1] - 4], 8, 7, '#c08a5a', ' stroke="#6b4318" stroke-width="0.8"');
     this.ellipse([c[0] - 2, c[1] - 2], 3, 2.4, '#f2a33a');
     this.ellipse([c[0] - 2, c[1] - 2], 1.5, 1.1, '#ffe08a');
+  }
+
+  /** The footprint's ground, filled (inset k tiles from its edges). */
+  ground(fill, k = 0, extra = '') {
+    const { w, h } = this;
+    this.poly([P(k, k), P(w - k, k), P(w - k, h - k), P(k, h - k)], fill, extra);
+  }
+
+  /** A boulder at (ix, iy), of size s (px). */
+  rock(ix, iy, s = 7, light = PAL.stoneLight, dark = PAL.stoneShade) {
+    const c = this.spot(ix, iy);
+    this.poly([[c[0] - s, c[1]], [c[0] - s * 0.7, c[1] - s * 0.8], [c[0] + s * 0.1, c[1] - s * 1.1], [c[0] + s, c[1] - s * 0.5], [c[0] + s * 0.9, c[1] + s * 0.2], [c[0], c[1] + s * 0.45]], dark);
+    this.poly([[c[0] - s * 0.7, c[1] - s * 0.8], [c[0] + s * 0.1, c[1] - s * 1.1], [c[0] + s, c[1] - s * 0.5], [c[0] + s * 0.1, c[1] - s * 0.25]], light);
+  }
+
+  /** A dressed block of stone (a small cube) at (ix, iy). */
+  block(ix, iy, s = 5) {
+    const c = this.spot(ix, iy);
+    this.poly([[c[0] - s, c[1] - s * 0.5], [c[0], c[1] - s], [c[0] + s, c[1] - s * 0.5], [c[0], c[1]]], PAL.stoneLight);
+    this.poly([[c[0] - s, c[1] - s * 0.5], [c[0], c[1]], [c[0], c[1] + s * 0.8], [c[0] - s, c[1] + s * 0.3]], PAL.stone);
+    this.poly([[c[0] + s, c[1] - s * 0.5], [c[0], c[1]], [c[0], c[1] + s * 0.8], [c[0] + s, c[1] + s * 0.3]], PAL.stoneShade);
+  }
+
+  /** A sheep grazing at (ix, iy), facing right or left. */
+  sheep(ix, iy, left = false, wool = '#f3eee0') {
+    const c = this.spot(ix, iy), d = left ? -1 : 1;
+    this.ellipse([c[0], c[1] + 1], 6, 2.4, '#000000', ' fill-opacity="0.15"');
+    for (const dx of [-3, 2.5]) this.line([c[0] + dx * d, c[1] - 2], [c[0] + dx * d, c[1] + 0.5], '#3a3430', 1.1);
+    this.ellipse([c[0], c[1] - 4.5], 6, 4.2, wool, ' stroke="#8a7e66" stroke-width="0.7"');
+    this.ellipse([c[0] + 5.6 * d, c[1] - 6], 2.3, 2, '#3a3430');
+  }
+
+  /** A rail fence along the footprint's edges (inset k), posts every step. */
+  fenceAround(k = 0.08, height = 7, step = 0.5) {
+    const { w, h } = this;
+    const corners = [P(k, k), P(w - k, k), P(w - k, h - k), P(k, h - k)];
+    for (let e = 0; e < 4; e++) {
+      const a = corners[e], b = corners[(e + 1) % 4], len = e % 2 ? h : w;
+      this.line([a[0], a[1] - height + 2], [b[0], b[1] - height + 2], PAL.timber, 1.2);
+      this.line([a[0], a[1] - height + 5], [b[0], b[1] - height + 5], PAL.timber, 1.1);
+      for (let t = 0; t <= len + 1e-6; t += step) { const p = lerp(a, b, t / len); this.line(p, [p[0], p[1] - height], PAL.timberDark, 1.3); }
+    }
+  }
+
+  /** An anvil on its block at (ix, iy). */
+  anvil(ix, iy) {
+    const c = this.spot(ix, iy);
+    this.ellipse([c[0], c[1] + 0.5], 6, 2.5, '#000000', ' fill-opacity="0.18"');
+    this.poly([[c[0] - 3, c[1]], [c[0] - 3, c[1] - 5], [c[0] + 3, c[1] - 5], [c[0] + 3, c[1]]], PAL.wood);
+    this.poly([[c[0] - 7, c[1] - 9], [c[0] + 6, c[1] - 9], [c[0] + 9, c[1] - 8], [c[0] + 4, c[1] - 6.5], [c[0] - 4, c[1] - 6.5]], '#4a4f55');
+    this.poly([[c[0] - 7, c[1] - 9], [c[0] + 6, c[1] - 9], [c[0] + 5, c[1] - 10], [c[0] - 6, c[1] - 10]], '#7a8088');
+  }
+
+  /** A sack of grain or flour at (ix, iy). */
+  sack(ix, iy) {
+    const c = this.spot(ix, iy);
+    this.poly([[c[0] - 3.5, c[1]], [c[0] - 4, c[1] - 6], [c[0] - 2, c[1] - 8.5], [c[0] + 2, c[1] - 8.5], [c[0] + 4, c[1] - 6], [c[0] + 3.5, c[1]]], '#d9c69a', ' stroke="#9c845a" stroke-width="0.7"');
+    this.line([c[0] - 1.8, c[1] - 7.5], [c[0] + 1.8, c[1] - 7.5], '#9c845a', 1);
   }
 
   toString() { return `<svg xmlns="http://www.w3.org/2000/svg">\n${this.out.join('\n')}\n</svg>\n`; }

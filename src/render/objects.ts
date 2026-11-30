@@ -4,7 +4,7 @@ import type { Season } from '../sim/calendar';
 import { idx, neighborOwner, T } from '../sim/map';
 import { createRng } from '../sim/rng';
 import { buffActive } from '../sim/buffs';
-import type { GameState } from '../sim/types';
+import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import type { ViewRect } from './terrain';
 import { sprite, type Tex, type Textures } from './textures';
@@ -23,8 +23,17 @@ export const depthOf = (x: number, y: number) => x + y;
 /** Buildings that are flat ground: drawn under the villagers who work on them. */
 const FLAT = new Set(['square', 'field', 'fertilize', 'pasture']);
 
-/** Homes drawn the other way round for one building in two. */
-const FLIPPED = new Set(['hut', 'house', 'townhouse']);
+/**
+ * Another look for a building: one home in two has its door and yard on the other side (the light unchanged);
+ * the chapel shows its bell once cast, the church its stained glass, the pasture its snow in winter.
+ */
+function variantOf(s: GameState, b: Building, season: Season): string {
+  if ((b.type === 'hut' || b.type === 'house' || b.type === 'townhouse') && b.id % 2) return 'b';
+  if (b.type === 'chapel' && s.flags.bell) return 'bell';
+  if (b.type === 'church' && s.flags.glass) return 'glass';
+  if (b.type === 'pasture' && season === 3) return 'winter';
+  return '';
+}
 
 /** Trees, rocks, buildings and neighbours' decor, depth-sorted together (villagers join later). */
 export class ObjectLayer {
@@ -102,9 +111,11 @@ export class ObjectLayer {
       const [w, h] = BUILDINGS[b.type].size;
       const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
       const square = b.type === 'square' && b.built && !b.ruined;
-      const key = square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' || b.type === 'pasture' ? season : 0}`;
-      // the square grows with the rank (earth, stones, cobbles, flagstones)
-      const t = square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
+      const look = b.built && !b.ruined ? variantOf(state, b, season) : '';
+      const key = square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}:${look}`;
+      // the square grows with the rank (earth, stones, cobbles, flagstones); some buildings have another look
+      const t = square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier]
+        : (look && this.tex.variants[`${b.type}:${look}`]) || this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {
         e = { s: sprite(t), key: '' };
@@ -112,8 +123,6 @@ export class ObjectLayer {
         e.s.position.set(p.x, p.y);
         // flat ground (the square, fields, a pasture): under every object, so nothing on it or beside it is ever hidden
         e.s.zIndex = FLAT.has(b.type) ? -1e4 : depthOf(b.x + w / 2, b.y + h / 2);
-        // homes are not all alike: one in two is drawn the other way round (a square footprint stays the same)
-        if (FLIPPED.has(b.type) && b.id % 2) e.s.scale.x = -1;
         this.container.addChild(e.s);
         this.buildings.set(b.id, e);
       }
@@ -122,11 +131,11 @@ export class ObjectLayer {
         e.s.pivot.set(t.pivot.x, t.pivot.y);
         e.key = key;
       }
-      const chimney = b.built ? this.tex.buildings[season][b.type].chimney : null;
-      if (chimney) this.chimneys.set(b.id, { x: e.s.x + chimney.x * e.s.scale.x, y: e.s.y + chimney.y });
+      const chimney = b.built && !b.ruined && 'chimney' in t ? (t as { chimney: Point | null }).chimney : null;
+      if (chimney) this.chimneys.set(b.id, { x: e.s.x + chimney.x, y: e.s.y + chimney.y });
       else this.chimneys.delete(b.id);
       const fire = square ? this.tex.squares[state.rank][season].fire : b.built ? this.tex.buildings[season][b.type].fire : null;
-      if (fire) this.fires.set(b.id, { x: e.s.x + fire.x * e.s.scale.x, y: e.s.y + fire.y });
+      if (fire) this.fires.set(b.id, { x: e.s.x + fire.x, y: e.s.y + fire.y });
     }
     for (const [id, e] of this.buildings)
       if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); this.fires.delete(id); }

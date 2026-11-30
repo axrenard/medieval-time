@@ -12,16 +12,19 @@ const scale = Number(q.get('scale') ?? 2);
 const cols = Number(q.get('cols') ?? 6);
 const all = Object.keys(BUILDINGS) as BuildingType[];
 const types = (q.get('types')?.split(',') as BuildingType[] | undefined) ?? all.filter((t) => t !== 'square' && t !== 'wall' && t !== 'palisade');
-const mirror = q.get('mirror') !== '0';
+const showVariants = q.get('variants') !== '0';
 
 const app = new Application();
 const cellW = 230 * scale / 2, cellH = 250 * scale / 2;
-const items = types.flatMap((t) => (mirror && ['hut', 'house', 'townhouse'].includes(t) ? [[t, 1], [t, -1]] : [[t, 1]]) as [BuildingType, number][]);
-const rows = Math.ceil(items.length / cols);
-await app.init({ width: cols * cellW, height: rows * cellH, background: 0x7fb24a, antialias: true, resolution: 1 });
+
+const rowsOf = (n: number) => Math.ceil(n / cols);
+await app.init({ width: cols * cellW, height: rowsOf(types.length * 2) * cellH, background: 0x7fb24a, antialias: true, resolution: 1 });
 document.body.append(app.canvas);
 const tex = createTextures(app.renderer);
-items.forEach(([type, flip], k) => {
+// each building, then its other looks (a home's second look, the chapel's bell, the church's glass, the pasture in winter)
+const items = types.flatMap((t) => [[t, ''], ...(showVariants ? Object.keys(tex.variants).filter((k) => k.startsWith(t + ':')).map((k) => [t, k.split(':')[1]]) : [])] as [BuildingType, string][]);
+app.renderer.resize(cols * cellW, rowsOf(items.length) * cellH);
+items.forEach(([type, look], k) => {
   const [w, h] = BUILDINGS[type].size;
   const cell = new Container();
   cell.position.set((k % cols) * cellW + cellW / 2, Math.floor(k / cols) * cellH + cellH * 0.62);
@@ -29,11 +32,10 @@ items.forEach(([type, flip], k) => {
   // the footprint, outlined
   const g = new Graphics().poly([0, 0, w * 32, w * 16, (w - h) * 32, (w + h) * 16, -h * 32, h * 16]).fill({ color: 0x000000, alpha: 0.08 }).stroke({ width: 1, color: 0x000000, alpha: 0.35 });
   g.position.set(0, -((w + h) * 16) / 2);
-  const s = sprite(type === 'square' ? tex.squares.bourg[season] : tex.buildings[season][type]);
+  const s = sprite(look ? tex.variants[`${type}:${look}`] : tex.buildings[season][type]);
   s.position.set(0, -((w + h) * 16) / 2);
-  s.scale.x = flip;
   cell.addChild(g, s);
-  const label = new Text({ text: `${type}${flip < 0 ? ' (miroir)' : ''}`, style: { fontSize: 13, fill: 0x1c2a12, fontFamily: 'sans-serif' } });
+  const label = new Text({ text: `${type}${look ? ` (${look})` : ''}`, style: { fontSize: 13, fill: 0x1c2a12, fontFamily: 'sans-serif' } });
   label.position.set((k % cols) * cellW + 6, Math.floor(k / cols) * cellH + 4);
   app.stage.addChild(cell, label);
 });

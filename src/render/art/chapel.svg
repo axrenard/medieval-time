@@ -99,7 +99,6 @@
 <line x1="0" y1="61" x2="9.8" y2="2.9" stroke="#2f4870" stroke-width="1"/>
 <polygon points="1.8,3.4 1.8,-9.6 11.8,-9.6 11.8,3.4" fill="#a8733c"/>
 <polygon points="3.8,-0.6 3.8,-7.6 9.8,-7.6 9.8,-0.6" fill="#3a2a1a"/>
-<circle cx="6.8" cy="-3.6" r="2" fill="#c9a227"/>
 <polygon points="-0.2,-9.6 6.8,-19.6 13.8,-9.6" fill="#3f5f8e"/>
 <line x1="6.8" y1="-19.6" x2="6.8" y2="-28.6" stroke="#4a3a20" stroke-width="1.6"/>
 <line x1="3.3" y1="-25.1" x2="10.3" y2="-25.1" stroke="#4a3a20" stroke-width="1.6"/>

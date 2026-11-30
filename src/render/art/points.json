@@ -5,9 +5,21 @@
       "y": -3.4
     }
   },
+  "hut-b": {
+    "chimney": {
+      "x": -12.8,
+      "y": -3.4
+    }
+  },
   "house": {
     "chimney": {
       "x": 24,
+      "y": -17
+    }
+  },
+  "house-b": {
+    "chimney": {
+      "x": -24,
       "y": -17
     }
   },
@@ -17,15 +29,18 @@
       "y": -20.8
     }
   },
-  "chapel": {},
-  "church": {},
+  "townhouse-b": {
+    "chimney": {
+      "x": -25.6,
+      "y": -20.8
+    }
+  },
   "woodcutter": {
     "chimney": {
       "x": 9.6,
       "y": 0.6
     }
   },
-  "hunter": {},
   "workshop": {
     "chimney": {
       "x": 9.6,
@@ -50,5 +65,10 @@
       "y": 0.6
     }
   },
-  "storehouse": {}
+  "forge": {
+    "chimney": {
+      "x": 17.6,
+      "y": -9.2
+    }
+  }
 }

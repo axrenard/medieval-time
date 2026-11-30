@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<ellipse cx="0" cy="17" rx="16" ry="7" fill="#000000" fill-opacity="0.14"/>
+<line x1="0" y1="3.8" x2="0" y2="-32.3" stroke="#432a14" stroke-width="2.4"/>
+<line x1="-24.3" y1="16" x2="0" y2="-15.7" stroke="#5b3a1e" stroke-width="1.2"/>
+<line x1="0" y1="28.2" x2="-16.6" y2="-24" stroke="#5b3a1e" stroke-width="1.2"/>
+<line x1="0" y1="28.2" x2="16.6" y2="-24" stroke="#5b3a1e" stroke-width="1.2"/>
+<line x1="24.3" y1="16" x2="0" y2="-15.7" stroke="#5b3a1e" stroke-width="1.2"/>
+<line x1="24.3" y1="16" x2="16.6" y2="-24" stroke="#432a14" stroke-width="2.4"/>
+<line x1="-24.3" y1="16" x2="-16.6" y2="-24" stroke="#432a14" stroke-width="2.4"/>
+<line x1="0" y1="28.2" x2="0" y2="-15.7" stroke="#5b3a1e" stroke-width="2.4"/>
+<polygon points="0,-32.3 16.6,-24 0,-15.7 -16.6,-24" fill="#a8733c"/>
+<polygon points="-16.6,-24 0,-15.7 0,-22.7 -16.6,-31" fill="#8b5a2b"/>
+<polygon points="0,-15.7 16.6,-24 16.6,-31 0,-22.7" fill="#5b3a1e"/>
+<line x1="0" y1="-39.3" x2="0" y2="-46.3" stroke="#432a14" stroke-width="1.2"/>
+<line x1="16.6" y1="-31" x2="16.6" y2="-38" stroke="#432a14" stroke-width="1.2"/>
+<line x1="0" y1="-22.7" x2="0" y2="-29.7" stroke="#432a14" stroke-width="1.2"/>
+<line x1="-16.6" y1="-31" x2="-16.6" y2="-38" stroke="#432a14" stroke-width="1.2"/>
+<polygon points="-21.6,-38 0,-27.2 0,-54" fill="#d2aa5e"/>
+<polygon points="0,-27.2 21.6,-38 0,-54" fill="#b18a45"/>
+<line x1="0" y1="-54" x2="0" y2="-64" stroke="#432a14" stroke-width="1.4"/>
+<polygon points="0,-64 9,-62 0,-60" fill="#9a2f2f"/>
+</svg>
