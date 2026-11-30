@@ -271,3 +271,5 @@ dl.stats dd.total { font-size: 16px; }
 .trade .want, .trade .cheap { font: 600 10px var(--sans); text-transform: uppercase; padding: 1px 4px; border-radius: 3px; }
 .trade .want { background: #e7c98a; }
 .trade .cheap { background: #bcd3a8; }
+.trade .have { color: var(--ink-soft); font: 12px var(--sans); margin-left: 6px; }
+.caravan .warn { color: #8a2a1f; }

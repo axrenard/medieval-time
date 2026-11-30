@@ -247,8 +247,15 @@ try {
   await page.screenshot({ path: `${outDir}/check-founded.png` });
   await page.click('.panel .close');
   // a caravan to the fort with two lots of food
-  await mt(() => { const s = window.__mt.state(); s.res.food = 200; window.__mt.kingdomTap({ town: 'fort' }); });
+  await mt(() => {
+    const s = window.__mt.state(); s.res.food = 200; s.res.cloth = 5;
+    const model = s.villagers.find((v) => v.role === 'chief');
+    s.villagers.push({ ...model, id: s.nextId++, name: 'Escorteur', role: null, spouse: null, parents: [], home: null, job: 'soldier', work: null });
+    window.__mt.kingdomTap({ town: 'fort' });
+  });
   await page.waitForTimeout(300);
+  check(await page.locator('[data-sell="cloth"] [data-more]').getAttribute('aria-disabled') === 'true' && (await page.locator('[data-res="cloth"] .have').textContent()).includes('5'), 'caravane : on voit la réserve, et le « + » est grisé sans un lot complet à vendre');
+  check(await page.locator('[data-escort]').isVisible(), 'caravane : un soldat peut servir d’escorte');
   const food0 = await st('s.res.food');
   await page.click('[data-sell="food"] [data-more]');
   await page.click('[data-sell="food"] [data-more]');
@@ -259,6 +266,7 @@ try {
   check(await page.locator('.caravan .enroute').isVisible(), 'la fiche de la ville montre la caravane en route');
   await page.screenshot({ path: `${outDir}/check-caravan.png` });
   await page.click('.panel .close');
+  await mt(() => { const s = window.__mt.state(); s.villagers = s.villagers.filter((v) => v.name !== 'Escorteur'); s.away = s.away.filter((v) => v.name !== 'Escorteur'); });
   // war: with an arsenal and two soldiers, a campaign against the mining town
   await mt(() => {
     const s = window.__mt.state();

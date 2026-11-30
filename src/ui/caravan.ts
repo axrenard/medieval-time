@@ -24,32 +24,44 @@ export function caravanSection(ctx: UiContext, s: GameState, kind: TownKind, red
   if (caravansOf(s).length >= caravanLimit(s)) return h('section', { class: 'caravan' }, ...head, h('p', { class: 'note' }, t('caravan.busy', { n: caravanLimit(s) })));
 
   const max = CARAVAN.lots[draft.route], used = sum(draft.sell) + sum(draft.buy);
+  /** Why one more lot cannot go: the caravan is full, or (selling) a whole lot is not in store. */
+  const blocked = (side: 'sell' | 'buy', r: Goods): string | null => {
+    if (used >= max) return t('caravan.why.full', { max });
+    if (side === 'sell' && s.res[r] < ((draft.sell[r] ?? 0) + 1) * lotOf(r)) return t('caravan.why.stock', { lot: lotOf(r), have: Math.floor(s.res[r]) });
+    return null;
+  };
   const step = (side: 'sell' | 'buy', r: Goods, by: number) => () => {
     const lots = draft[side], n = (lots[r] ?? 0) + by;
-    if (n < 0 || (by > 0 && used >= max)) return;
-    if (side === 'sell' && by > 0 && s.res[r] < n * lotOf(r)) return ctx.toast(t('caravan.reason.stock'));
+    if (n < 0) return;
+    const why = by > 0 ? blocked(side, r) : null;
+    if (why) return ctx.toast(why);
     lots[r] = n;
     redraw();
   };
-  const stepper = (side: 'sell' | 'buy', r: Goods) => h('span', { class: 'stepper', [`data-${side}`]: r },
-    h('button', { class: 'btn ghost', 'aria-label': t(`caravan.less.${side}`), 'data-less': '', onclick: step(side, r, -1) }, '−'),
-    h('span', { class: 'n' }, String(draft[side][r] ?? 0)),
-    h('button', { class: 'btn ghost', 'aria-label': t(`caravan.more.${side}`), 'data-more': '', onclick: step(side, r, 1) }, '+'));
+  const stepper = (side: 'sell' | 'buy', r: Goods) => {
+    const why = blocked(side, r), n = draft[side][r] ?? 0;
+    return h('span', { class: 'stepper', [`data-${side}`]: r },
+      h('button', { class: 'btn ghost', 'aria-label': t(`caravan.less.${side}`), 'aria-disabled': String(!n), 'data-less': '', onclick: step(side, r, -1) }, '−'),
+      h('span', { class: 'n' }, String(n)),
+      h('button', { class: 'btn ghost', 'aria-label': t(`caravan.more.${side}`), 'aria-disabled': String(!!why), title: why ?? undefined, 'data-more': '', onclick: step(side, r, 1) }, '+'));
+  };
   const trade = TOWN_TRADE[kind];
-  const rows = TRADED.filter((r) => s.res[r] >= lotOf(r) || trade.sells.includes(r) || trade.buys.includes(r) || (draft.sell[r] ?? 0) || (draft.buy[r] ?? 0)).map((r) => {
+  // every good in store (even less than a lot: the reserve shows why it cannot go), and what this town trades in
+  const rows = TRADED.filter((r) => s.res[r] >= 1 || trade.sells.includes(r) || trade.buys.includes(r) || (draft.sell[r] ?? 0) || (draft.buy[r] ?? 0)).map((r) => {
     const sell = townPrice(s, kind, r, 'sell'), buy = townPrice(s, kind, r, 'buy');
     const tag = trade.buys.includes(r) ? h('span', { class: 'want' }, t('caravan.wanted')) : trade.sells.includes(r) ? h('span', { class: 'cheap' }, t('caravan.cheap')) : '';
     // a good on two lines: its name, then selling and buying side by side (narrow panels, phones)
     const side = (key: 'sell' | 'buy', price: number | null) => h('span', { class: 'side' }, h('span', { class: 'what' }, t(`caravan.${key}.short`)),
       price === null ? h('span', { class: 'price' }, '—') : h('span', {}, h('span', { class: 'price' }, String(price)), stepper(key, r)));
     return h('div', { class: 'good', 'data-res': r },
-      h('div', { class: 'name' }, icon(RES_ICON[r]), ' ', t(`res.${r}`), ' ', tag),
+      h('div', { class: 'name' }, icon(RES_ICON[r]), ' ', t(`res.${r}`), ' ', tag, h('span', { class: 'have' }, t('caravan.have', { n: Math.floor(s.res[r]) }))),
       h('div', { class: 'sides' }, side('sell', sell), side('buy', buy)));
   });
   const gain = (Object.entries(draft.sell) as [Goods, number][]).reduce((n, [r, k]) => n + (townPrice(s, kind, r, 'sell') ?? 0) * k, 0);
   const cost = CARAVAN.cost + (Object.entries(draft.buy) as [Goods, number][]).reduce((n, [r, k]) => n + (townPrice(s, kind, r, 'buy') ?? 0) * k, 0);
-  const guards = Math.min(CARAVAN.maxEscort, escorts(s).length);
+  const ready = escorts(s), guards = Math.min(CARAVAN.maxEscort, ready.length);
   if (draft.escort > guards) draft.escort = guards;
+  const soldiersIn = ready.filter((v) => v.job === 'soldier').length;
   const routeBtn = (r: Route) => h('button', { class: 'btn ghost', 'data-route': r, 'aria-pressed': String(draft.route === r), onclick: () => { draft.route = r; redraw(); } },
     t(`caravan.route.${r}`, { n: travelDays(kind, r) }));
   const send = () => {
@@ -65,10 +77,12 @@ export function caravanSection(ctx: UiContext, s: GameState, kind: TownKind, red
       guards ? h('span', { class: 'stepper', 'data-escort': '' },
         h('button', { class: 'btn ghost', 'aria-label': t('caravan.less.escort'), onclick: () => { draft.escort = Math.max(0, draft.escort - 1); redraw(); } }, '−'),
         h('span', { class: 'n' }, String(draft.escort)),
-        h('button', { class: 'btn ghost', 'aria-label': t('caravan.more.escort'), onclick: () => { draft.escort = Math.min(guards, draft.escort + 1); redraw(); } }, '+'))
+        h('button', { class: 'btn ghost', 'aria-label': t('caravan.more.escort'), 'aria-disabled': String(draft.escort >= guards), onclick: () => { draft.escort = Math.min(guards, draft.escort + 1); redraw(); } }, '+'),
+        h('span', { class: 'note' }, t('caravan.escort.ready', { soldiers: soldiersIn, guards: ready.length - soldiersIn, max: CARAVAN.maxEscort })))
         : h('span', { class: 'note' }, t('caravan.noGuard'))),
     h('p', { class: 'note' }, t('caravan.risk', { n: Math.round(100 * Math.max(0, CARAVAN.risk[draft.route] - CARAVAN.escortCut * draft.escort)) })),
     h('p', { class: 'note' }, t('caravan.prices')),
+    ...(used >= max ? [h('p', { class: 'note warn' }, t('caravan.why.full', { max }))] : []),
     h('div', { class: 'trade' }, ...rows),
     h('p', { class: 'note' }, t('caravan.totals', { used, max, gain, cost })),
     h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-send': '', onclick: send }, t('caravan.send', { cost: CARAVAN.cost }))));

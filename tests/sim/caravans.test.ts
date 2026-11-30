@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { findSpot, placeBuilding } from '../../src/sim/build';
 import { TICKS_PER_DAY } from '../../src/sim/calendar';
-import { CARAVAN, caravanAt, caravanLimit, dailyCaravans, sendCaravan, townPrice } from '../../src/sim/caravans';
+import { CARAVAN, caravanAt, caravanLimit, dailyCaravans, escorts, sendCaravan, townPrice } from '../../src/sim/caravans';
 import { ensureKingdom } from '../../src/sim/kingdom';
 import { deserialize, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
@@ -119,5 +119,18 @@ describe('a caravan', () => {
     toDay(back, 52); dailyCaravans(back, NO_ROBBERS);
     expect(back.kingdom!.caravans).toHaveLength(0);
     expect(back.res.gold).toBe(s.res.gold + 3 * 14);
+  });
+});
+
+describe('the escort', () => {
+  it('soldiers ride first, then guards', () => {
+    const s = town();
+    const adults = s.villagers.filter((v) => v.role === null && v.birthDay < -16 * 32);
+    adults[0].job = 'guard'; adults[1].job = 'soldier';
+    expect(escorts(s).map((v) => v.job)).toEqual(['soldier', 'guard']);
+    expect(sendCaravan(s, 'fort', 'road', { food: 1 }, {}, 1).ok).toBe(true);
+    expect(s.away.find((v) => v.caravan !== undefined)?.job).toBeNull();
+    expect(s.villagers.some((v) => v.id === adults[1].id)).toBe(false);
+    expect(s.villagers.some((v) => v.id === adults[0].id)).toBe(true);
   });
 });
