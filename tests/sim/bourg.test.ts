@@ -88,10 +88,11 @@ describe('the merchant', () => {
 });
 
 describe('the burghers’ tax', () => {
-  it('is paid each season by every adult, at the rate the chief sets', async () => {
+  it('is paid each season by every adult burgher (the stone houses), at the rate the chief sets', async () => {
     const { seasonalBourg, BOURG_TAX } = await import('../../src/sim/bourg');
     const { mouths } = await import('../../src/sim/economy');
     const s = bourg(); s.res.gold = 0; s.taxRate = 'high'; s.flags.council = true;
+    for (const b of s.buildings) if (b.type === 'hut') b.type = 'townhouse';
     seasonalBourg(s);
     expect(s.res.gold).toBe(BOURG_TAX.high.gold * mouths(s).adults);
     const v = bourg(); v.rank = 'village'; v.res.gold = 0;

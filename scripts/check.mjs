@@ -40,7 +40,7 @@ try {
 
   // Escape leaves a placement
   await page.click('[data-panel=build]');
-  await page.click('[data-building=hut]');
+  await page.click('[data-group=homes]'); await page.click('[data-building=hut]');
   await page.keyboard.press('Escape');
   check(await page.locator('.placing').isHidden(), 'Échap annule la pose d’un bâtiment');
 
@@ -54,7 +54,7 @@ try {
   // build a hut through the interface
   const wood = await st('s.res.wood');
   await page.click('[data-panel=build]');
-  await page.click('[data-building=hut]');
+  await page.click('[data-group=homes]'); await page.click('[data-building=hut]');
   const spot = await mt(() => window.__mt.findSpot('hut'));
   const pt = await mt(([x, y]) => window.__mt.tileToClient(x, y), [spot.x, spot.y]);
   await page.mouse.move(pt.x, pt.y);
@@ -67,6 +67,7 @@ try {
 
   // placing a woodcutter tells how well it would work there (the forest around)
   await page.click('[data-panel=build]');
+  await page.click('[data-group=materials]');
   await page.click('[data-building=woodcutter]', { force: true });
   await page.mouse.move(pt.x + 40, pt.y + 20);
   await page.waitForTimeout(150);
@@ -104,7 +105,7 @@ try {
 
   // an event that opens during a placement cancels it: no building put down by mistake
   await page.click('[data-panel=build]');
-  await page.click('[data-building=hut]');
+  await page.click('[data-group=homes]'); await page.click('[data-building=hut]');
   const spot2 = await mt(() => window.__mt.findSpot('hut'));
   const pt2 = await mt(([x, y]) => window.__mt.tileToClient(x, y), [spot2.x, spot2.y]);
   await page.mouse.move(pt2.x, pt2.y);
@@ -150,7 +151,9 @@ try {
   await page.evaluate(() => { window.__mt.state().res.food = 100; }); // room in the stores (a full store refuses purchases)
   const f0 = await st('s.res.food'), g1 = await st('s.res.gold');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Acheter 10' }).click();
-  check(await st('s.res.food') === f0 + 10 && (await st('s.res.gold')) < g1, 'acheter 10 de nourriture à un voisin');
+  // the game runs meanwhile: the villagers eat a little while the click is made
+  const f1 = await st('s.res.food');
+  check(f1 > f0 + 9 && f1 <= f0 + 10 && (await st('s.res.gold')) < g1, `acheter 10 de nourriture à un voisin (${Math.round(f1 - f0)})`);
   check(/Prochain échange avec ce village dans [12] j/.test(await page.locator('.dip .card.neighbor').first().textContent()), 'le délai avant le prochain échange est affiché');
   await page.click('[data-panel=diplomacy]');
 
@@ -276,7 +279,7 @@ try {
   await p2.screenshot({ path: `${outDir}/check-phone-jobs.png` });
   await p2.click('[data-panel=villagers]');
   await p2.click('[data-panel=build]');
-  await p2.click('[data-building=hut]');
+  await p2.click('[data-group=homes]'); await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
   check(await p2.locator('.bar .btn').count() === 5, 'mobile : la barre du bas a ses 5 boutons');

@@ -10,6 +10,7 @@ import chapelSvg from './art/chapel.svg?raw';
 import councilSvg from './art/council.svg?raw';
 import houseSvg from './art/house.svg?raw';
 import hutSvg from './art/hut.svg?raw';
+import townhouseSvg from './art/townhouse.svg?raw';
 import woodcutterSvg from './art/woodcutter.svg?raw';
 import hunterSvg from './art/hunter.svg?raw';
 import workshopSvg from './art/workshop.svg?raw';
@@ -20,7 +21,7 @@ import bakerySvg from './art/bakery.svg?raw';
 import artPoints from './art/points.json';
 
 /** Buildings drawn apart (scripts/art/*.mjs) as isometric SVG pictures. */
-const ART: Partial<Record<BuildingType, string>> = { council: councilSvg, hut: hutSvg, house: houseSvg, chapel: chapelSvg, church: churchSvg,
+const ART: Partial<Record<BuildingType, string>> = { council: councilSvg, hut: hutSvg, house: houseSvg, townhouse: townhouseSvg, chapel: chapelSvg, church: churchSvg,
   woodcutter: woodcutterSvg, hunter: hunterSvg, workshop: workshopSvg, storehouse: storehouseSvg, weaver: weaverSvg, brewery: brewerySvg, bakery: bakerySvg };
 /** Where their chimneys' tops are (the town hall's is printed by scripts/art/council.mjs). */
 const ART_POINTS: Partial<Record<BuildingType, { chimney?: Point }>> = { ...artPoints, council: { chimney: { x: 29.8, y: -21.3 } } };
@@ -609,6 +610,19 @@ function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {
 }
 
 /** The priest: a long black cassock, a white collar, a tonsure. */
+/** A burgher: a long coat of rich cloth, a gilt belt, a chaperon hood with its tail. */
+function burgher(r: Renderer, sex: 'f' | 'm', coat: number, hood: number): Tex {
+  const g = new Graphics();
+  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
+  g.poly(sex === 'f' ? [-4.6, 0, 4.6, 0, 2.8, -10.5, -2.8, -10.5] : [-3.8, 0, 3.8, 0, 3.2, -11, -3.2, -11]).fill(coat);
+  g.poly([-3.2, -2.2, 3.2, -2.2, 3.3, -1, -3.3, -1]).fill({ color: 0x000000, alpha: 0.18 });
+  g.rect(-3, -6.6, 6, 1.1).fill(0xc9a227);
+  g.circle(0, -13.5, 2.8).fill(C.skin);
+  if (sex === 'f') g.poly([-3.4, -12.6, -2.6, -16.8, 2.6, -16.8, 3.4, -12.6, 2.2, -12, -2.2, -12]).fill(0xf4efe2);
+  else { g.poly([-3.4, -13, -2.4, -17.4, 2.8, -17.4, 3.6, -13.4, 1.8, -12.2, -2, -12.2]).fill(hood); g.poly([2.6, -16.6, 6.5, -14, 6, -12.8, 2.6, -15]).fill(hood); }
+  return bake(r, g, 3);
+}
+
 function priest(r: Renderer): Tex {
   const g = new Graphics();
   g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
@@ -668,6 +682,8 @@ export function createTextures(r: Renderer): Textures {
   const villagers: Record<string, Tex> = {};
   for (const sex of ['f', 'm'] as const) for (const [job, color] of Object.entries(JOB_COLORS)) villagers[`${sex}:${job}`] = villager(r, sex, color);
   villagers['m:priest'] = priest(r);
+  // the burghers, in two liveries
+  for (const sex of ['f', 'm'] as const) { villagers[sex + ':burgher0'] = burgher(r, sex, 0x8e2f3a, 0x3a1f24); villagers[sex + ':burgher1'] = burgher(r, sex, 0x2f4f8e, 0x6b1f1f); }
   const sizes = new Set(TYPES.map((t) => BUILDINGS[t].size.join('x')));
   return {
     terrain: terrainSet(r, false),

@@ -4,8 +4,9 @@ import { dayOf, seasonOf } from '../sim/calendar';
 import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/economy';
 import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
+import { layerCounts } from '../sim/layers';
 import { averageHappiness, newcomersCap } from '../sim/population';
-import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxRateOf } from '../sim/bourg';
+import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
@@ -33,14 +34,15 @@ export function mountVillage(ctx: UiContext) {
     const day = dayOf(s.tick), season = seasonOf(day);
     const homes = new Set(s.villagers.map((v) => v.home).filter((x) => x !== null)).size;
     const net = made.food - used.food;
+    const layers = layerCounts(s);
     const notes: string[] = [
       t('info.eat', { adults: m.adults, children: m.children, a: num(FOOD_PER_ADULT), c: num(FOOD_PER_CHILD), n: num(used.food) }),
       net < -0.05 ? t('info.foodDays', { n: Math.floor(s.res.food / -net) }) : t('info.foodUp'),
       t('info.fields', { pct: Math.round(FARM_SEASON[season] * WEATHER_EFFECTS[s.weather].farm * 100) }),
       season === 3 ? t('info.heat', { homes, n: num(heatPerDay(s)) }) : t('info.heatLater', { homes, n: num(homes * HEAT_PER_HUT) }),
       t('info.storage', { n: cap }),
-      ...(atLeast(s.rank, 'bourg') ? [t('info.bread', { bread: num(used.bread), state: t(s.today.breadless ? 'info.needs.short' : 'info.needs.met') })] : []),
-      ...(s.rank === 'hamlet' ? [] : [t('info.needs', { cloth: num(used.cloth), beer: num(used.beer), state: t(s.today.unclothed || s.today.thirsty ? 'info.needs.short' : 'info.needs.met') })]),
+      ...(s.rank === 'hamlet' ? [] : [t('info.needs', { n: layers.artisan + layers.burgher, cloth: num(used.cloth), beer: num(used.beer), state: t(s.today.unclothed || s.today.thirsty ? 'info.needs.short' : 'info.needs.met') })]),
+      ...(atLeast(s.rank, 'bourg') ? [t('info.bread', { n: layers.burgher, bread: num(used.bread), state: t(s.today.breadless ? 'info.needs.short' : 'info.needs.met') })] : []),
     ];
     const resRows = RESOURCES.filter((r) => (s.rank !== 'hamlet' || !GOODS.includes(r)) && (atLeast(s.rank, 'bourg') || !BOURG_GOODS.includes(r))).map((r) => {
       const stock = STORED.includes(r) ? `${Math.floor(s.res[r])} / ${cap}` : String(Math.floor(s.res[r]));
@@ -82,7 +84,7 @@ export function mountVillage(ctx: UiContext) {
         class: 'btn ghost', 'data-tax': r, 'aria-pressed': String(r === now),
         onclick: () => { ctx.getState().taxRate = r; ctx.onStateChanged(); render(ctx.getState()); },
       }, h('span', { class: 'name' }, t(`tax.${r}`)), h('span', { class: 'sub' }, t('tax.rate', { gold: BOURG_TAX[r].gold, mood: signed(BOURG_TAX[r].mood) }))))),
-      h('p', { class: 'note' }, t('tax.help', { gold: BOURG_TAX[now].gold * mouths(s).adults }))];
+      h('p', { class: 'note' }, t('tax.help', { gold: BOURG_TAX[now].gold * taxPayers(s), n: taxPayers(s) }))];
   }
 
   /** The land: its size, and from the rank of village the ways to make it grow. */

@@ -24,7 +24,7 @@ export const depthOf = (x: number, y: number) => x + y;
 const FLAT = new Set(['square', 'field', 'fertilize', 'pasture']);
 
 /** Homes drawn the other way round for one building in two. */
-const FLIPPED = new Set(['hut', 'house']);
+const FLIPPED = new Set(['hut', 'house', 'townhouse']);
 
 /** Trees, rocks, buildings and neighbours' decor, depth-sorted together (villagers join later). */
 export class ObjectLayer {

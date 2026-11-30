@@ -8,6 +8,7 @@ import { findPath } from '../sim/path';
 import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { depthOf } from './objects';
+import { layerOfHome } from '../sim/layers';
 import { sprite, type Textures } from './textures';
 
 /** Changing zIndex re-sorts the whole object layer: only do it when the rounded depth changes. */
@@ -142,7 +143,9 @@ export class Walkers {
       const home = v.home === null ? undefined : byId.get(v.home);
       const child = ageYears(v.birthDay, day) < ADULT_AGE;
       const target = v.job === 'builder' ? site : v.work === null ? undefined : byId.get(v.work);
-      const texKey = v.role === 'priest' ? 'm:priest' : `${v.sex}:${v.job ?? 'idle'}`;
+      // the burghers wear their own clothes (whatever their trade); the others, their trade's colour
+      const texKey = v.role === 'priest' ? 'm:priest'
+        : !child && home && layerOfHome(state, home.type) === 'burgher' ? `${v.sex}:burgher${v.id % 2}` : `${v.sex}:${v.job ?? 'idle'}`;
       let w = this.items.get(v.id);
       if (!w) {
         const start = home ? centerOf(home) : centerOf(council);

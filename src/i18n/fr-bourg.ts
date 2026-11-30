@@ -167,12 +167,12 @@ export const frBourg: Record<string, string> = {
   'goal.help': 'Quand tout est réuni, le bourg devient une ville (la suite viendra dans une prochaine version).',
 
   'tax.title': 'Impôt des bourgeois',
-  'tax.help': 'Payé chaque saison par chaque adulte : {gold} écus par saison au taux actuel. Plus il est lourd, moins les bourgeois sont heureux.',
+  'tax.help': 'Payé chaque saison par chaque bourgeois adulte (maisons de pierre), {n} en ce moment : {gold} écus par saison au taux actuel. Plus il est lourd, moins les bourgeois sont heureux. Pour en lever davantage, logez plus de bourgeois.',
   'tax.none': 'Aucun',
   'tax.low': 'Léger',
   'tax.normal': 'Normal',
   'tax.high': 'Lourd',
-  'tax.rate': '{gold} écu/adulte · bonheur {mood}',
+  'tax.rate': '{gold} écu/bourgeois · bonheur {mood}',
 
   'market.title': 'Marché',
   'market.help': 'Pas d’attente au marché, mais chaque lot vendu fait baisser le prix de cette marchandise, et chaque lot acheté le fait monter. Les prix reviennent peu à peu. Le roi prend un dixième des ventes avec son impôt ({sales} écus de ventes depuis le dernier).',

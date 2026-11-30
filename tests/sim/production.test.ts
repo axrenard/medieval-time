@@ -5,6 +5,7 @@ import { canPlace, findSpot, placeBuilding, upgradeHut } from '../../src/sim/bui
 import { ageYears, dayOf, TICKS_PER_DAY } from '../../src/sim/calendar';
 import { economyTick } from '../../src/sim/economy';
 import { happinessTarget } from '../../src/sim/population';
+import { layerCounts } from '../../src/sim/layers';
 import { deserialize, serialize } from '../../src/sim/save';
 import { rebuild } from '../../src/sim/ruins';
 import { newGame } from '../../src/sim/state';
@@ -49,7 +50,7 @@ describe('village workshops', () => {
     s.res.wool = 2; s.res.iron = 1;
     const food = s.res.food, wood = s.res.wood, tools = s.res.tools;
     day(s);
-    const n = s.villagers.length; // the villagers wear and drink their share
+    const c = layerCounts(s), n = c.artisan + c.burgher; // the artisans (the chief's family at the town hall) wear and drink their share
     expect(s.res.cloth).toBeCloseTo(PROD.weaver - NEEDS.cloth * n, 1);
     expect(s.res.beer).toBeCloseTo(PROD.brewer - NEEDS.beer * n, 4);
     expect(s.res.tools - tools).toBeCloseTo(PROD.smith, 1);
@@ -73,8 +74,9 @@ describe('village workshops', () => {
 });
 
 describe('the needs of a village', () => {
-  it('cloth and beer are drunk and worn every day, and missed when lacking', () => {
+  it('cloth and beer are drunk and worn every day by the artisans (houses), and missed when lacking', () => {
     const s = village();
+    for (const b of s.buildings) if (b.type === 'hut') b.type = 'house';
     s.tick = 8 * TICKS_PER_DAY;
     s.res.cloth = 10; s.res.beer = 10;
     const v = s.villagers[0];

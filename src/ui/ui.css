@@ -180,6 +180,10 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .village ul.goal { list-style: none; margin: 4px 0; padding: 0; }
 .village ul.goal li { padding: 2px 0; }
 .village ul.goal li.done { color: var(--ink-soft); text-decoration: line-through; }
+/* the build menu's groups: a row of small buttons, the chosen one pressed */
+.build .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.build .chip-btn { min-height: var(--tap); padding: 0 10px; border: 2px solid var(--parchment-deep); border-radius: 18px; background: transparent; color: var(--ink-soft); font: 600 13px var(--sans); cursor: pointer; }
+.build .chip-btn[aria-pressed="true"] { background: var(--parchment-deep); color: var(--ink); border-color: var(--ink-soft); }
 /* the burghers' tax: four rates side by side (two by two on a phone) */
 .village .rates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0; }
 .village .rates .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px; }

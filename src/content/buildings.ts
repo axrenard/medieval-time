@@ -45,7 +45,9 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   forge: { size: [2, 2], cost: { wood: 30, stone: 20, tools: 2 }, workDays: 5, job: 'smith', slots: 2, placement: 'any', village: true },
   mill: { size: [2, 2], cost: { wood: 40, stone: 20, tools: 3 }, workDays: 6, job: 'miller', slots: 1, placement: 'any', village: true },
   // a hut enlarged (never placed directly)
-  house: { size: [2, 2], cost: { wood: 40, stone: 15, tools: 2 }, workDays: 0, housing: 6, placement: 'any' },
+  // the three homes: hut (peasants), house (artisans, from the village), stone house (burghers, from the bourg)
+  house: { size: [2, 2], cost: { wood: 40, stone: 15, tools: 2 }, workDays: 5, housing: 6, placement: 'any', village: true },
+  townhouse: { size: [2, 2], cost: { wood: 30, stone: 40, ashlar: 15, tools: 3 }, workDays: 8, housing: 8, placement: 'any', bourg: true },
   bakery: { size: [2, 2], cost: { wood: 30, stone: 15, tools: 2 }, workDays: 4, job: 'baker', slots: 2, placement: 'any', bourg: true },
   stonecutter: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 3 }, workDays: 4, job: 'mason', slots: 2, placement: 'any', bourg: true },
   guild: { size: [2, 2], cost: { wood: 40, ashlar: 10, gold: 80 }, workDays: 8, placement: 'any', bourg: true },
@@ -54,7 +56,17 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   wall: { size: [2, 2], cost: {}, workDays: 0, placement: 'any', unique: true, bourg: true },
 };
 
+/** The build menu, by use: homes, food, materials, crafts, faith and defence (in this order on the menu). */
+export const BUILD_GROUPS: Record<'homes' | 'food' | 'materials' | 'crafts' | 'faith', BuildingType[]> = {
+  homes: ['hut', 'house', 'townhouse', 'storehouse', 'well'],
+  food: ['field', 'fertilize', 'hunter', 'mill', 'bakery', 'brewery'],
+  materials: ['woodcutter', 'quarry', 'mine', 'pasture', 'stonecutter'],
+  crafts: ['workshop', 'forge', 'weaver', 'guild'],
+  faith: ['chapel', 'church', 'cemetery', 'tower', 'palisade', 'wall'],
+};
+export type BuildGroup = keyof typeof BUILD_GROUPS;
+
 /** Order of the build menu (the council is never built by the player). */
-export const BUILDABLE: BuildingType[] = ['hut', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade',
+export const BUILDABLE: BuildingType[] = ['hut', 'house', 'townhouse', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade',
   'pasture', 'weaver', 'brewery', 'mine', 'forge', 'mill',
   'bakery', 'stonecutter', 'guild', 'church', 'wall'];

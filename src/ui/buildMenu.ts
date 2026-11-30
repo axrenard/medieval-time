@@ -1,4 +1,4 @@
-import { BUILDABLE, BUILDINGS } from '../content/buildings';
+import { BUILD_GROUPS, BUILDABLE, BUILDINGS, type BuildGroup } from '../content/buildings';
 import { t } from '../i18n/t';
 import { buildPalisade, buildWall, palisadeCost, wallCost } from '../sim/territory';
 import { atLeast, type BuildingType, type GameState, type Resource } from '../sim/types';
@@ -49,7 +49,17 @@ export function mountBuildMenu(ctx: UiContext) {
     h('span', { class: 'sub' }, t(`building.${type}.desc`)));
     return { type, el, cost };
   });
-  const body = h('ul', { class: 'list' }, ...items.map((i) => h('li', {}, i.el)));
+  // the buildings by use: a row of groups, then the buildings of the chosen group
+  let group: BuildGroup = 'homes';
+  const list = h('ul', { class: 'list' });
+  const chips = h('nav', { class: 'chips', role: 'group', 'aria-label': t('ui.build') }, ...(Object.keys(BUILD_GROUPS) as BuildGroup[]).map((g) =>
+    h('button', { class: 'chip-btn', 'data-group': g, onclick: () => { group = g; show(); } }, t(`build.group.${g}`))));
+  const show = () => {
+    list.replaceChildren(...items.filter((i) => BUILD_GROUPS[group].includes(i.type)).map((i) => h('li', {}, i.el)));
+    for (const b of chips.querySelectorAll<HTMLElement>('[data-group]')) b.setAttribute('aria-pressed', String(b.dataset.group === group));
+  };
+  show();
+  const body = h('div', { class: 'build' }, chips, list);
   const fenceKeys: Record<string, string> = {};
   const refresh = (s: GameState) => items.forEach((i) => {
     i.el.setAttribute('aria-disabled', String(!affordable(s, i.type)));

@@ -1,7 +1,8 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
-import { HOUSE_COST } from '../content/balance';
-import { demolish, upgradeHut } from '../sim/build';
+import { HOUSE_COST, TOWNHOUSE_COST } from '../content/balance';
+import { demolish, upgradeHouse, upgradeHut } from '../sim/build';
+import { LAYERS, layerBeds, layerCounts } from '../sim/layers';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { ADULT_AGE, assignWorkers } from '../sim/jobs';
@@ -107,6 +108,16 @@ export function mountVillagers(ctx: UiContext) {
                 if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
               },
             }, t('ui.building.upgrade', HOUSE_COST))));
+          // a bourg's house can become a burgher's stone house (cloth, beer and bread in store)
+          if (b.type === 'house' && b.built && atLeast(ctx.getState().rank, 'bourg'))
+            card.append(h('div', { class: 'actions' }, h('button', {
+              class: 'btn', 'data-upgrade': 'townhouse',
+              onclick: () => {
+                const r = upgradeHouse(ctx.getState(), b.id);
+                ctx.toast(r.ok ? t('ui.building.upgradedStone') : t(`ui.building.upgrade.${r.reason}`));
+                if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
+              },
+            }, t('ui.building.upgradeStone', TOWNHOUSE_COST))));
           card.append(h('div', { class: 'actions' }, h('button', {
             class: 'btn danger',
             onclick: async () => {
@@ -130,7 +141,8 @@ export function mountVillagers(ctx: UiContext) {
     const day = dayOf(s.tick);
     const sorted = [...s.villagers].filter((v) => !familyOnly || isFamily(s, v)).sort((a, b) => a.birthDay - b.birthDay);
     const head = chief(s);
-    const sig = `${familyOnly}|${head?.id}|` + sorted.map((v) => `${v.id}:${v.job}:${v.role}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
+    const counts = layerCounts(s), beds = layerBeds(s);
+    const sig = `${familyOnly}|${head?.id}|${JSON.stringify([counts, beds, s.rank])}|` + sorted.map((v) => `${v.id}:${v.job}:${v.role}:${Math.floor(v.happiness / 20)}:${v.sick}`).join('|');
     const body = () => {
       const rows = sorted.map((v) => h('li', {}, h('button', { class: 'item', onclick: () => show(`villager:${v.id}`, villagerCard(v.id)) },
         h('span', { class: 'name' }, v.role && v.role !== 'chief' ? `${v.name}, ${roleName(v, ctx.getState())}` : v.name),
@@ -140,7 +152,14 @@ export function mountVillagers(ctx: UiContext) {
         h('p', { class: 'note' }, head ? t('ui.chief', { name: head.name, age: ageYears(head.birthDay, day) }) : t('ui.chief.none')),
         h('button', { class: 'btn ghost', 'data-action': 'family', onclick: () => { familyOnly = !familyOnly; show('villagers', listView); } },
           familyOnly ? t('ui.everyone') : t('ui.family')));
-      return h('div', {}, top, h('ul', { class: 'list' }, ...rows));
+      // how many of each layer, and the beds of their homes (a layer shows once its homes can exist)
+      const shown = LAYERS.filter((l) => l === 'peasant' || (l === 'artisan' ? s.rank !== 'hamlet' : atLeast(s.rank, 'bourg')) || counts[l] > 0);
+      const recap = h('table', { class: 'stats', 'data-table': 'layers' },
+        h('thead', {}, h('tr', {}, ...[t('layer.col.layer'), t('layer.col.people'), t('layer.col.beds'), t('layer.col.free')].map((c) => h('th', { scope: 'col' }, c)))),
+        h('tbody', {}, ...shown.map((l) => h('tr', { 'data-layer': l },
+          h('th', { scope: 'row' }, t(`layer.${l}`)), h('td', {}, String(counts[l])), h('td', {}, String(beds[l].beds)),
+          h('td', { class: beds[l].beds - beds[l].used <= 0 ? 'down' : '' }, String(Math.max(0, beds[l].beds - beds[l].used)))))));
+      return h('div', {}, recap, h('p', { class: 'note' }, t('layer.help')), top, h('ul', { class: 'list' }, ...rows));
     };
     return { sig, title: familyOnly ? t('ui.family') : t('ui.villagers'), body };
   }

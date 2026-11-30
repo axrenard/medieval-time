@@ -8,6 +8,7 @@ import { addGrave } from './marks';
 import { makeVillager } from './state';
 import { atLeast, type GameState, type Villager } from './types';
 import { BOURG_TAX, hasCouncil, taxRateOf } from './bourg';
+import { layerOf, wantsBread, wantsGoods } from './layers';
 import { WEATHER_EFFECTS } from './weather';
 
 const hasBuilt = (s: GameState, type: string) => s.buildings.some((b) => b.built && b.type === type);
@@ -15,17 +16,21 @@ const hasBuilt = (s: GameState, type: string) => s.buildings.some((b) => b.built
 export function happinessTarget(v: Villager, s: GameState): number {
   const day = dayOf(s.tick);
   let h = HAPPY.base + (s.today.hungry ? HAPPY.hungry : HAPPY.fed);
-  const clothed = s.rank !== 'hamlet' && !s.today.unclothed;
+  const layer = layerOf(s, v);
+  const clothed = wantsGoods(layer) && !s.today.unclothed;
   // cloth keeps the winter out
   if (seasonOf(day) === 3 && s.today.cold) h += clothed ? HAPPY.cold / 2 : HAPPY.cold;
-  if (s.rank !== 'hamlet') h += (clothed ? NEEDS.happy : -NEEDS.happy) + (s.today.thirsty ? -NEEDS.happy : NEEDS.happy);
+  // artisans and burghers want cloth and beer; peasants are content without
+  if (wantsGoods(layer)) h += (clothed ? NEEDS.happy : -NEEDS.happy) + (s.today.thirsty ? -NEEDS.happy : NEEDS.happy);
   if (v.home === null) h += HAPPY.homeless;
   const chapel = hasBuilt(s, 'chapel');
   if (chapel) h += HAPPY.chapel;
   if (hasBuilt(s, 'well')) h += HAPPY.well;
   h += WEATHER_EFFECTS[s.weather].mood;
   // a bourg: the burghers' tax, and their council if they have one
-  if (atLeast(s.rank, 'bourg')) h += (hasCouncil(s) ? BOURG_TAX[taxRateOf(s)].mood + HAPPY.council : 0) + (s.today.breadless ? -NEEDS.happy : NEEDS.happy);
+  // a bourg: its council cheers everyone; the burghers want bread and feel the tax they pay
+  if (hasCouncil(s)) h += HAPPY.council + (wantsBread(layer) ? BOURG_TAX[taxRateOf(s)].mood : 0);
+  if (wantsBread(layer)) h += s.today.breadless ? -NEEDS.happy : NEEDS.happy;
   if (hasBuilt(s, 'church')) h += HAPPY.church;
   const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;
   h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath * (hasBuilt(s, 'cemetery') ? HAPPY.cemeteryX : 1));

@@ -1,4 +1,4 @@
-import { HOUSE_COST } from '../content/balance';
+import { HOUSE_COST, TOWNHOUSE_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
@@ -110,6 +110,18 @@ export function demolish(state: GameState, id: number): boolean {
 }
 
 export { rectOf };
+
+/** A house becomes a burgher's stone house of 8 beds: a bourg's comfort, with cloth, beer and bread in store. */
+export function upgradeHouse(state: GameState, id: number): { ok: boolean; reason?: string } {
+  const b = state.buildings.find((x) => x.id === id);
+  if (!b || b.type !== 'house' || !b.built) return { ok: false, reason: 'notHouse' };
+  if (!atLeast(state.rank, 'bourg')) return { ok: false, reason: 'rank' };
+  if (state.res.cloth < 1 || state.res.beer < 1 || state.res.bread < 1) return { ok: false, reason: 'needs' };
+  if ((Object.entries(TOWNHOUSE_COST) as [Resource, number][]).some(([r, n]) => state.res[r] < n)) return { ok: false, reason: 'cost' };
+  for (const [r, n] of Object.entries(TOWNHOUSE_COST) as [Resource, number][]) state.res[r] -= n;
+  b.type = 'townhouse';
+  return { ok: true };
+}
 
 /** A hut becomes a house of 6 beds: a village's comfort, with cloth and beer in store. */
 export function upgradeHut(state: GameState, id: number): { ok: boolean; reason?: string } {

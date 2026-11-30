@@ -36,6 +36,23 @@ const pictures = {};
   pictures.house = a;
 }
 
+// ---- the burghers' stone house: two floors of dressed stone, a string course, shuttered windows, a tiled roof
+{
+  const a = new Art(2, 2, 0.2);
+  a.shadow(1);
+  a.stoneWalls(0, 32, { course: 5.3, seed: 81 });
+  a.quadL(0, 1, 15.5, 17.5, PAL.stoneShade); a.quadR(0, 1, 15.5, 17.5, PAL.joint);
+  a.door('L', 0.5, 0, 0.14, 12, true);
+  a.window('L', 0.18, 5, { shutters: false }); a.window('L', 0.82, 5, { shutters: false });
+  a.window('R', 0.3, 6); a.window('R', 0.7, 6);
+  a.window('L', 0.2, 21); a.window('L', 0.5, 21); a.window('L', 0.8, 21);
+  a.window('R', 0.3, 21); a.window('R', 0.7, 21);
+  a.roof(32, 22, { o: 0.1, kind: 'tiles', ridgeK: 0.8, seed: 82 });
+  a.chimney(1.5, 0.7, 44, 11);
+  a.barrel(1.92, 1.3);
+  pictures.townhouse = a;
+}
+
 // ---- the chapel: fieldstone, an arched door, narrow windows, a wooden bell-cote on the slate roof
 {
   const a = new Art(3, 3, 0.4);

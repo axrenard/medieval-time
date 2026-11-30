@@ -11,6 +11,12 @@
       "y": -17
     }
   },
+  "townhouse": {
+    "chimney": {
+      "x": 25.6,
+      "y": -20.8
+    }
+  },
   "chapel": {},
   "church": {},
   "woodcutter": {

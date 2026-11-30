@@ -6,7 +6,7 @@ const sv = await createServer({ root: process.cwd(), server: { middlewareMode: t
 const L = (p) => sv.ssrLoadModule(p);
 const { newGame } = await L('/src/sim/state.ts');
 const { step } = await L('/src/sim/tick.ts');
-const { findSpot, placeBuilding, upgradeHut } = await L('/src/sim/build.ts');
+const { findSpot, placeBuilding, upgradeHut, upgradeHouse } = await L('/src/sim/build.ts');
 const { setJobTarget, jobCapacity, workforce } = await L('/src/sim/jobs.ts');
 const { dayOf, seasonOf, TICKS_PER_DAY } = await L('/src/sim/calendar.ts');
 const { averageHappiness } = await L('/src/sim/population.ts');
@@ -96,6 +96,9 @@ function play(seed) {
       if (count('church') && count('guild') < 3 && s.res.gold > 80) tryBuild('guild');
       if (pop > 40 && count('bakery') < 2) tryBuild('bakery');
       if (count('church', true) && !s.flags.wall) buildWall(s);
+      // the burghers: houses enlarged into stone houses when there is bread, cloth and beer
+      const house = s.buildings.find((b) => b.type === 'house' && b.built);
+      if (house && s.res.bread >= 5 && s.res.cloth >= 5 && s.res.beer >= 5 && s.res.ashlar > 20) upgradeHouse(s, house.id);
       s.taxRate = averageHappiness(s) > 70 ? 'normal' : 'low';
       // the market: sell what piles up
       for (const r of ['cloth', 'beer', 'wood', 'stone', 'food']) if (s.res[r] > storageCapacity(s) * 0.8) marketTrade(s, r, 'sell');

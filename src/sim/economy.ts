@@ -7,6 +7,7 @@ import { ADULT_AGE } from './jobs';
 import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
 import { atLeast, RESOURCES, type Building, type GameState, type Job, type Resource, type Villager } from './types';
 import { WEATHER_EFFECTS } from './weather';
+import { layerCounts } from './layers';
 
 export const storageCapacity = (s: GameState) =>
   s.buildings.reduce((n, b) => n + (b.built ? BUILDINGS[b.type].storage ?? 0 : 0), 0);
@@ -111,8 +112,10 @@ export function dailyBalance(s: GameState): { made: Flow; used: Flow; byJob: Par
   }
   used.food += foodEaten(s);
   used.wood += heatPerDay(s);
-  if (s.rank !== 'hamlet') { used.cloth += NEEDS.cloth * s.villagers.length; used.beer += NEEDS.beer * s.villagers.length; }
-  if (atLeast(s.rank, 'bourg')) used.bread += NEEDS.bread * s.villagers.length;
+  const c = layerCounts(s);
+  used.cloth += NEEDS.cloth * (c.artisan + c.burgher);
+  used.beer += NEEDS.beer * (c.artisan + c.burgher);
+  used.bread += NEEDS.bread * c.burgher;
   return { made, used, byJob };
 }
 
@@ -141,18 +144,18 @@ export function economyTick(s: GameState): void {
   s.res.food -= foodEaten(s) * per;
   if (s.res.food < 0) { s.res.food = 0; s.today.hungry = true; }
 
-  // a village's needs: cloth and beer for everyone
-  if (s.rank !== 'hamlet') {
-    const n = s.villagers.length * per;
+  // the needs of the layers: cloth and beer for artisans and burghers, bread for the burghers
+  const c = layerCounts(s);
+  const n = (c.artisan + c.burgher) * per, nb = c.burgher * per;
+  if (n > 0) {
     if (s.res.cloth < NEEDS.cloth * n) s.today.unclothed = true;
     if (s.res.beer < NEEDS.beer * n) s.today.thirsty = true;
     s.res.cloth = Math.max(0, s.res.cloth - NEEDS.cloth * n);
     s.res.beer = Math.max(0, s.res.beer - NEEDS.beer * n);
-    // a bourg's burghers also want their bread
-    if (atLeast(s.rank, 'bourg')) {
-      if (s.res.bread < NEEDS.bread * n) s.today.breadless = true;
-      s.res.bread = Math.max(0, s.res.bread - NEEDS.bread * n);
-    }
+  }
+  if (nb > 0) {
+    if (s.res.bread < NEEDS.bread * nb) s.today.breadless = true;
+    s.res.bread = Math.max(0, s.res.bread - NEEDS.bread * nb);
   }
 
   const heat = heatPerDay(s);

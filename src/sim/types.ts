@@ -23,7 +23,9 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   // the village: pasture, weaver, brewery, mine, forge, mill, and the house (a hut enlarged)
   | 'pasture' | 'weaver' | 'brewery' | 'mine' | 'forge' | 'mill' | 'house'
   // the bourg: bakery, stonecutter, guild hall, stone church, stone wall (all around the land, like the palisade)
-  | 'bakery' | 'stonecutter' | 'guild' | 'church' | 'wall';
+  | 'bakery' | 'stonecutter' | 'guild' | 'church' | 'wall'
+  // the burghers' stone house (built, or a house enlarged in a bourg)
+  | 'townhouse';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
   | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller'
   | 'baker' | 'mason';

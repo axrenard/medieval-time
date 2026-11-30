@@ -1,4 +1,6 @@
-import { dayOf } from './calendar';
+import { ageYears, dayOf } from './calendar';
+import { ADULT_AGE } from './jobs';
+import { layerOf } from './layers';
 import { mouths } from './economy';
 import { trigger } from './events';
 import { atLeast, type GameState, type TaxRate } from './types';
@@ -30,9 +32,15 @@ export function cityGoal(s: GameState): GoalStep[] {
 /** The council of burghers (from the charter) is what levies the burghers' tax. */
 export const hasCouncil = (s: GameState) => atLeast(s.rank, 'bourg') && !!s.flags.council;
 
+/** The adult burghers: those who pay the burghers' tax. */
+export function taxPayers(s: GameState): number {
+  const day = dayOf(s.tick), homes = new Map(s.buildings.map((b) => [b.id, b.type]));
+  return s.villagers.filter((v) => ageYears(v.birthDay, day) >= ADULT_AGE && layerOf(s, v, homes) === 'burgher').length;
+}
+
 export function seasonalBourg(s: GameState): void {
   if (!hasCouncil(s)) return;
-  s.res.gold += BOURG_TAX[taxRateOf(s)].gold * mouths(s).adults;
+  s.res.gold += BOURG_TAX[taxRateOf(s)].gold * taxPayers(s);
 }
 
 export function dailyBourg(s: GameState): void {

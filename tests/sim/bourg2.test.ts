@@ -72,8 +72,9 @@ describe('the bourg’s workshops', () => {
 });
 
 describe('the burghers want bread', () => {
-  it('everyone eats some bread a day in a bourg; without it, gloom', () => {
+  it('the burghers (stone houses) eat some bread a day; without it, gloom', () => {
     const s = bourg();
+    for (const b of s.buildings) if (b.type === 'hut') b.type = 'townhouse';
     const n = s.villagers.length;
     day(s);
     expect(50 - s.res.bread).toBeCloseTo(NEEDS.bread * n);
