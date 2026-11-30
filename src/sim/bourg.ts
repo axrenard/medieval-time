@@ -1,3 +1,4 @@
+import { LUXURY } from '../content/balance';
 import { ageYears, dayOf } from './calendar';
 import { ADULT_AGE } from './jobs';
 import { layerOf } from './layers';
@@ -38,9 +39,15 @@ export function taxPayers(s: GameState): number {
   return s.villagers.filter((v) => ageYears(v.birthDay, day) >= ADULT_AGE && layerOf(s, v, homes) === 'burgher').length;
 }
 
+/** The adult notables: they pay twice the burghers' tax. */
+export function notablePayers(s: GameState): number {
+  const day = dayOf(s.tick), homes = new Map(s.buildings.map((b) => [b.id, b.type]));
+  return s.villagers.filter((v) => ageYears(v.birthDay, day) >= ADULT_AGE && layerOf(s, v, homes) === 'notable').length;
+}
+
 export function seasonalBourg(s: GameState): void {
   if (!hasCouncil(s)) return;
-  s.res.gold += BOURG_TAX[taxRateOf(s)].gold * taxPayers(s);
+  s.res.gold += BOURG_TAX[taxRateOf(s)].gold * (taxPayers(s) + LUXURY.taxK * notablePayers(s));
 }
 
 export function dailyBourg(s: GameState): void {

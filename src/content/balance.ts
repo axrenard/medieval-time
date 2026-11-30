@@ -4,9 +4,17 @@ export const START_RESOURCES = { wood: 80, stone: 30, food: 150, gold: 30, tools
 /** Production per worker per day (farmers: see FARM_SEASON). Builders: work-days per day. */
 /** Share of a farmer's yield by season (spring, summer, autumn, winter): early greens and beans in spring, nothing in winter. */
 export const FARM_SEASON = [0.5, 1, 1, 0];
-export const PROD = { woodcutter: 4, quarrier: 1.5, hunter: 3, farmer: 6, builder: 1, artisan: 0.5, shepherd: 2, weaver: 1, brewer: 2, miner: 1, smith: 1, baker: 2, mason: 1 };
+export const PROD = { woodcutter: 4, quarrier: 1.5, hunter: 3, farmer: 6, builder: 1, artisan: 0.5, shepherd: 2, weaver: 1, brewer: 2, miner: 1, smith: 1, baker: 2, mason: 1, furrier: 0.5, papermaker: 0.25 };
 /** What the village workshops use for each unit they make. */
-export const INPUTS = { weaver: { wool: 2 }, brewer: { food: 1.5 }, smith: { iron: 1, wood: 1 }, baker: { food: 1 }, mason: { stone: 2 } };
+export const INPUTS = { weaver: { wool: 2 }, brewer: { food: 1.5 }, smith: { iron: 1, wood: 1 }, baker: { food: 1 }, mason: { stone: 2 }, furrier: { wool: 1, hide: 1 }, papermaker: { cloth: 2 } };
+/**
+ * The town's luxuries: hides from the hunters (per hunter and per day), furs and paper (per worker and per day; see PROD),
+ * the notables' needs (per head and per day, each met or missed moves happiness), the keep's strength, the prison's cheer,
+ * the notables' share of the burghers' tax.
+ */
+export const LUXURY = { hide: 0.3, furrier: 0.5, papermaker: 0.25, needs: { spice: 0.02, paper: 0.02, fur: 0.03 }, happy: 5, keep: 10, prison: 4, taxK: 2 };
+/** Enlarging a stone house into a notables' hôtel (8 beds), in a town with spices, paper and furs in store. */
+export const MANOR_COST = { ashlar: 40, gold: 40, tools: 4 };
 /** Each guild hall (up to max) makes the workshops yield more for the same inputs. */
 export const GUILD = { bonus: 0.1, max: 3 };
 /** Without a working mill, the bakers bake half as much. */

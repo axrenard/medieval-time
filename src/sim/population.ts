@@ -1,4 +1,4 @@
-import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, NEEDS, NEWCOMERS, OLD_AGE, SICKNESS } from '../content/balance';
+import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, LUXURY, NEEDS, NEWCOMERS, OLD_AGE, SICKNESS } from '../content/balance';
 import { housingCapacity } from './housing';
 import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
@@ -8,7 +8,7 @@ import { addGrave } from './marks';
 import { makeVillager } from './state';
 import { atLeast, type GameState, type Villager } from './types';
 import { BOURG_TAX, hasCouncil, taxRateOf } from './bourg';
-import { layerOf, wantsBread, wantsGoods } from './layers';
+import { layerOf, wantsBread, wantsGoods, wantsLuxury } from './layers';
 import { LEGACY, legacyMood } from './legacy';
 import { WEATHER_EFFECTS } from './weather';
 
@@ -35,6 +35,9 @@ export function happinessTarget(v: Villager, s: GameState): number {
   if (hasCouncil(s)) h += HAPPY.council + (wantsBread(layer) ? BOURG_TAX[taxRateOf(s)].mood : 0);
   if (wantsBread(layer)) h += s.today.breadless ? -NEEDS.happy : NEEDS.happy;
   if (hasBuilt(s, 'church')) h += HAPPY.church;
+  // the notables want their luxuries; the prison keeps the streets safe for all
+  if (wantsLuxury(layer)) h += (s.today.unspiced ? -1 : 1) * LUXURY.happy + (s.today.paperless ? -1 : 1) * LUXURY.happy + (s.today.furless ? -1 : 1) * LUXURY.happy;
+  if (hasBuilt(s, 'prison')) h += LUXURY.prison;
   const deaths = s.recentDeaths.filter((d) => d > day - DAYS_PER_SEASON).length;
   h += Math.max(HAPPY.maxMourning, deaths * HAPPY.perDeath * (hasBuilt(s, 'cemetery') ? HAPPY.cemeteryX : 1));
   return Math.max(0, Math.min(100, h));

@@ -156,7 +156,7 @@ export interface ChronicleEntry { day: number; key: string; params?: Record<stri
 export interface GameState {
   version: number; seed: number; rng: number; tick: number; map: GameMap;
   res: Record<Resource, number>; buildings: Building[]; villagers: Villager[]; nextId: number;
-  jobTargets: Record<Job, number>; weather: Weather; today: { hungry: boolean; cold: boolean; unclothed?: boolean; thirsty?: boolean; breadless?: boolean };
+  jobTargets: Record<Job, number>; weather: Weather; today: { hungry: boolean; cold: boolean; unclothed?: boolean; thirsty?: boolean; breadless?: boolean; unspiced?: boolean; paperless?: boolean; furless?: boolean };
   /** days on which villagers died (kept for 8 days) */
   recentDeaths: number[];
   alerts: Alert[];

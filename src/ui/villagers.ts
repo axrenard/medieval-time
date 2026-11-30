@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
-import { HOUSE_COST, TOWNHOUSE_COST } from '../content/balance';
-import { demolish, upgradeHouse, upgradeHut } from '../sim/build';
+import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST } from '../content/balance';
+import { demolish, upgradeHouse, upgradeHut, upgradeTownhouse } from '../sim/build';
 import { LAYERS, layerBeds, layerCounts } from '../sim/layers';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
@@ -124,6 +124,16 @@ export function mountVillagers(ctx: UiContext) {
                 if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
               },
             }, t('ui.building.upgradeStone', TOWNHOUSE_COST))));
+          // a town's stone house can become a notables' hôtel (spices, paper and furs in store)
+          if (b.type === 'townhouse' && b.built && atLeast(ctx.getState().rank, 'city'))
+            card.append(h('div', { class: 'actions' }, h('button', {
+              class: 'btn', 'data-upgrade': 'manor',
+              onclick: () => {
+                const r = upgradeTownhouse(ctx.getState(), b.id);
+                ctx.toast(r.ok ? t('ui.building.upgradedManor') : t(r.reason === 'needs' ? 'ui.building.upgrade.luxury' : `ui.building.upgrade.${r.reason}`));
+                if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
+              },
+            }, t('ui.building.upgradeManor', MANOR_COST))));
           card.append(h('div', { class: 'actions' }, h('button', {
             class: 'btn danger',
             onclick: async () => {

@@ -154,7 +154,7 @@ export class Walkers {
       const target = v.job === 'builder' ? site : v.work === null ? undefined : byId.get(v.work);
       // the burghers wear their own clothes (whatever their trade); the others, their trade's colour
       const texKey = v.role === 'priest' ? 'm:priest'
-        : !child && home && layerOfHome(state, home.type) === 'burgher' ? `${v.sex}:burgher${v.id % 2}` : `${v.sex}:${v.job ?? 'idle'}`;
+        : !child && home && ['burgher', 'notable'].includes(layerOfHome(state, home.type)) ? `${v.sex}:burgher${v.id % 2}` : `${v.sex}:${v.job ?? 'idle'}`;
       let w = this.items.get(v.id);
       if (!w) {
         const start = home ? centerOf(home) : centerOf(council);

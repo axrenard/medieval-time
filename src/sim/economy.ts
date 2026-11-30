@@ -1,3 +1,4 @@
+import { LUXURY } from '../content/balance';
 import { BLESSED_FIELDS, FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, GUILD, HEAT_PER_HUT, INPUTS, MILL, NEEDS, NO_FLOUR, PROD, TOOL_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { buffActive } from './buffs';
@@ -63,7 +64,8 @@ const convert = (s: GameState, made: Partial<Flow>, n: number, inputs: Partial<R
 export function workerYield(s: GameState, job: Job, place: Building | undefined): Partial<Flow> {
   switch (job) {
     case 'farmer': return { food: PROD.farmer * FARM_SEASON[seasonOf(dayOf(s.tick))] * WEATHER_EFFECTS[s.weather].farm * (buffActive(s, 'blessedFields') ? BLESSED_FIELDS : 1) * (milled(s, place) ? MILL.bonus : 1) };
-    case 'hunter': return place ? { food: PROD.hunter * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1) } : {};
+    // the hunters bring back hides with the meat (the town's furriers want them)
+    case 'hunter': return place ? { food: PROD.hunter * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1), hide: LUXURY.hide } : {};
     case 'woodcutter': return place ? { wood: PROD.woodcutter * forestFactor(s, place) } : {};
     case 'quarrier': return { stone: PROD.quarrier };
     case 'artisan': return place ? convert(s, { tools: PROD.artisan }, PROD.artisan, TOOL_COST) : {};
@@ -74,6 +76,8 @@ export function workerYield(s: GameState, job: Job, place: Building | undefined)
     case 'smith': return place ? convert(s, { tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
     case 'baker': { const n = PROD.baker * (flour(s) ? 1 : NO_FLOUR); return place ? convert(s, { bread: n }, n, INPUTS.baker) : {}; }
     case 'mason': return place ? convert(s, { ashlar: PROD.mason }, PROD.mason, INPUTS.mason) : {};
+    case 'furrier': return place ? convert(s, { fur: PROD.furrier }, PROD.furrier, INPUTS.furrier) : {};
+    case 'papermaker': return place ? convert(s, { paper: PROD.papermaker }, PROD.papermaker, INPUTS.papermaker) : {};
     default: return {};
   }
 }
@@ -114,9 +118,10 @@ export function dailyBalance(s: GameState): { made: Flow; used: Flow; byJob: Par
   used.food += foodEaten(s);
   used.wood += heatPerDay(s);
   const c = layerCounts(s);
-  used.cloth += NEEDS.cloth * (c.artisan + c.burgher);
-  used.beer += NEEDS.beer * (c.artisan + c.burgher);
-  used.bread += NEEDS.bread * c.burgher;
+  used.cloth += NEEDS.cloth * (c.artisan + c.burgher + c.notable);
+  used.beer += NEEDS.beer * (c.artisan + c.burgher + c.notable);
+  used.bread += NEEDS.bread * (c.burgher + c.notable);
+  for (const r of ['spice', 'paper', 'fur'] as const) used[r] += LUXURY.needs[r] * c.notable;
   return { made, used, byJob };
 }
 
@@ -149,7 +154,7 @@ export function economyTick(s: GameState): void {
 
   // the needs of the layers: cloth and beer for artisans and burghers, bread for the burghers
   const c = layerCounts(s);
-  const n = (c.artisan + c.burgher) * per, nb = c.burgher * per;
+  const n = (c.artisan + c.burgher + c.notable) * per, nb = (c.burgher + c.notable) * per, nn = c.notable * per;
   if (n > 0) {
     if (s.res.cloth < NEEDS.cloth * n) s.today.unclothed = true;
     if (s.res.beer < NEEDS.beer * n) s.today.thirsty = true;
@@ -159,6 +164,14 @@ export function economyTick(s: GameState): void {
   if (nb > 0) {
     if (s.res.bread < NEEDS.bread * nb) s.today.breadless = true;
     s.res.bread = Math.max(0, s.res.bread - NEEDS.bread * nb);
+  }
+  // the notables: spices, paper and furs
+  if (nn > 0) {
+    const lack = { spice: 'unspiced', paper: 'paperless', fur: 'furless' } as const;
+    for (const r of ['spice', 'paper', 'fur'] as const) {
+      if (s.res[r] < LUXURY.needs[r] * nn) s.today[lack[r]] = true;
+      s.res[r] = Math.max(0, s.res[r] - LUXURY.needs[r] * nn);
+    }
   }
 
   const heat = heatPerDay(s);

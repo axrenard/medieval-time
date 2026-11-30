@@ -4,7 +4,7 @@ import { Art, P, PAL } from './lib.mjs';
 
 /** A water wheel standing upright in the water beside the face of a 2x2 mill: 'R' (east), 'L' (south), 'bR' (north), 'bL' (west). */
 function wheel(a, side, cx, cy, z) {
-  const r = 0.42, rz = 26, n = 12;
+  const r = 0.34, rz = 21, n = 12;
   // the rim in the plane of that face: along y for the east/west faces, along x for the north/south ones
   const at = (th, k = 1) => (side === 'R' || side === 'bL' ? P(cx, cy + r * k * Math.cos(th), z + rz * k * Math.sin(th)) : P(cx + r * k * Math.cos(th), cy, z + rz * k * Math.sin(th)));
   const rim = Array.from({ length: 24 }, (_, i) => at((i / 24) * 2 * Math.PI));
@@ -47,8 +47,8 @@ export function cityPictures(pictures) {
   for (const [name, side] of [['papermill', 'R'], ['papermill-l', 'L'], ['papermill-br', 'bR'], ['papermill-bl', 'bL']]) {
     const a = new Art(2, 2, 0.25);
     // a wheel behind the mill is drawn first (the mill hides its lower half)
-    if (side === 'bR') wheel(a, side, 1, -0.2, 0);
-    if (side === 'bL') wheel(a, side, -0.2, 1, 0);
+    if (side === 'bR') wheel(a, side, 1, -0.15, 5);
+    if (side === 'bL') wheel(a, side, -0.15, 1, 5);
     a.shadow(0.9);
     a.stoneWalls(0, 14, { course: 4.6, seed: 93 });
     a.daubWalls(14, 28, { posts: [0, 0.33, 0.66, 1], seed: 94 });
@@ -59,8 +59,8 @@ export function cityPictures(pictures) {
     // reams of paper drying on a rack
     const r = side === 'L' ? a.spot(1.95, 0.4) : a.spot(0.4, 1.95);
     for (let k = 0; k < 3; k++) a.poly([[r[0] - 7, r[1] - 3 - k * 3], [r[0], r[1] - 6 - k * 3], [r[0] + 7, r[1] - 3 - k * 3], [r[0], r[1] - k * 3]], '#f7f1e1', ` stroke="#b9ab8c" stroke-width="0.5"`);
-    if (side === 'R') wheel(a, side, 2.15, 1, 0);
-    if (side === 'L') wheel(a, side, 1, 2.15, 0);
+    if (side === 'R') wheel(a, side, 2.1, 1, 5);
+    if (side === 'L') wheel(a, side, 1, 2.1, 5);
     pictures[name] = a;
   }
 
