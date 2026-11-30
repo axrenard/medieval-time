@@ -5,10 +5,25 @@ import { T, type Terrain } from '../sim/map';
 import { createRng } from '../sim/rng';
 import type { BuildingType, Job, Point } from '../sim/types';
 import { C } from './palette';
+import churchSvg from './art/church.svg?raw';
+import chapelSvg from './art/chapel.svg?raw';
 import councilSvg from './art/council.svg?raw';
+import houseSvg from './art/house.svg?raw';
+import hutSvg from './art/hut.svg?raw';
+import woodcutterSvg from './art/woodcutter.svg?raw';
+import hunterSvg from './art/hunter.svg?raw';
+import workshopSvg from './art/workshop.svg?raw';
+import storehouseSvg from './art/storehouse.svg?raw';
+import weaverSvg from './art/weaver.svg?raw';
+import brewerySvg from './art/brewery.svg?raw';
+import bakerySvg from './art/bakery.svg?raw';
+import artPoints from './art/points.json';
 
-/** The town hall's chimney top, as drawn in council.svg (printed by scripts/art/council.mjs). */
-const COUNCIL_CHIMNEY: Point = { x: 29.8, y: -21.3 };
+/** Buildings drawn apart (scripts/art/*.mjs) as isometric SVG pictures. */
+const ART: Partial<Record<BuildingType, string>> = { council: councilSvg, hut: hutSvg, house: houseSvg, chapel: chapelSvg, church: churchSvg,
+  woodcutter: woodcutterSvg, hunter: hunterSvg, workshop: workshopSvg, storehouse: storehouseSvg, weaver: weaverSvg, brewery: brewerySvg, bakery: bakerySvg };
+/** Where their chimneys' tops are (the town hall's is printed by scripts/art/council.mjs). */
+const ART_POINTS: Partial<Record<BuildingType, { chimney?: Point }>> = { ...artPoints, council: { chimney: { x: 29.8, y: -21.3 } } };
 
 /** A baked texture and the point of it that sits on the object's anchor. */
 export interface Tex { texture: Texture; pivot: Point }
@@ -198,34 +213,12 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
   let fire: Point | null = null;
   const thatched: HouseStyle = { inset: 0.25, wallH: 18, roofH: 20, wall: C.plaster, wallDark: C.plasterDark, roof: C.thatch, roofDark: C.thatchDark, timber: true, door: true, window: true, chimney: true };
   const slate: HouseStyle = { inset: 0.2, wallH: 22, roofH: 24, wall: C.stone, wallDark: C.stoneDark, roof: C.slate, roofDark: C.slateDark, roofLight: C.slateLight, door: true, window: true };
-  switch (type) {
-    case 'hut': chimney = house(g, w, h, thatched); break;
-    case 'storehouse': house(g, w, h, { ...slate, wall: C.woodLight, wallDark: C.wood, timber: false, wallH: 24 }); break;
-    case 'council':
-      // the town hall: drawn apart as a vector picture (scripts/art/council.mjs); its fire is on the square in front
-      g.svg(councilSvg);
-      chimney = COUNCIL_CHIMNEY;
-      break;
-    case 'chapel': {
-      house(g, w, h, { ...slate, inset: 0.35, wallH: 30, roofH: 30 });
-      const t = P(0.9, 0.9);
-      g.rect(t[0] - 7, t[1] - 58, 14, 40).fill(C.stoneLight);
-      g.poly([t[0] - 9, t[1] - 58, t[0] + 9, t[1] - 58, t[0], t[1] - 80]).fill(C.slateDark);
-      g.moveTo(t[0], t[1] - 80).lineTo(t[0], t[1] - 92).stroke({ width: 2, color: 0x4a3a20 });
-      g.moveTo(t[0] - 4, t[1] - 88).lineTo(t[0] + 4, t[1] - 88).stroke({ width: 2, color: 0x4a3a20 });
-      break;
-    }
-    case 'woodcutter':
-      chimney = house(g, w, h, { ...thatched, inset: 0.35, wallH: 15, roofH: 16 });
-      logPile(g, ...P(w - 0.1, h * 0.75));
-      break;
-    case 'hunter': {
-      chimney = house(g, w, h, { ...thatched, inset: 0.35, wallH: 15, roofH: 16, wall: C.woodLight, wallDark: C.wood, timber: false });
-      const [x, y] = P(w * 0.95, h * 0.5);
-      g.moveTo(x - 6, y).lineTo(x - 6, y - 16).moveTo(x + 6, y + 3).lineTo(x + 6, y - 13).moveTo(x - 6, y - 15).lineTo(x + 6, y - 12).stroke({ width: 1.5, color: C.woodDark });
-      g.rect(x - 4, y - 14, 7, 8).fill(0xb98a5a);
-      break;
-    }
+  // the buildings drawn apart as vector pictures (scripts/art/): read as they are, their chimney from points.json
+  const art = ART[type];
+  if (art) {
+    g.svg(art);
+    chimney = ART_POINTS[type]?.chimney ?? null;
+  } else switch (type) {
     case 'quarry': {
       diamond(g, w, h, C.stoneDark);
       for (const [ix, iy, s] of [[0.6, 0.7, 7], [1.3, 0.6, 6], [1, 1.3, 8], [1.6, 1.4, 5]] as const) {
@@ -262,15 +255,6 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       fire = { x: fp[0], y: fp[1] };
       break;
     }
-    case 'workshop': {
-      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 16, roofH: 17, wall: C.woodLight, wallDark: C.wood, timber: false });
-      const [x, y] = P(w * 0.93, h * 0.6);
-      g.ellipse(x, y, 6, 3).fill({ color: 0x000000, alpha: 0.18 });
-      g.rect(x - 4, y - 7, 8, 7).fill(C.wood).stroke({ width: 0.8, color: C.woodDark });
-      g.poly([x - 8, y - 11, x + 8, y - 11, x + 5, y - 7, x - 5, y - 7]).fill(0x4a4f55);
-      g.poly([x + 8, y - 11, x + 12, y - 10, x + 8, y - 9]).fill(0x4a4f55);
-      break;
-    }
     case 'palisade': {
       diamond(g, w, h, 0x9a8458, 0.45);
       const stake = (x: number, y: number, hh = 18) => {
@@ -296,11 +280,6 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       g.moveTo(g1[0], g1[1] - 24).lineTo(g2[0], g2[1] - 24).stroke({ width: 2.4, color: C.woodDark });
       break;
     }
-    case 'house': {
-      // a hut enlarged: taller, a storey of timber, a tiled roof
-      chimney = house(g, w, h, { ...thatched, inset: 0.15, wallH: 26, roofH: 22, roof: 0xb5653d, roofDark: 0x8e4a2c, roofLight: 0xc77a4e });
-      break;
-    }
     case 'pasture': {
       // a fenced meadow with a few sheep
       diamond(g, w, h, season === 3 ? C.snowShade : C.grassLight, 0.9);
@@ -315,25 +294,6 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
         g.ellipse(x, y + 1, 6, 2.5).fill({ color: 0x000000, alpha: 0.15 });
         g.ellipse(x, y - 4, 6, 4.2).fill(0xf2ecdc).stroke({ width: 0.8, color: 0x8a7e66 });
         g.circle(x + 5.5, y - 5.5, 2.2).fill(0x3a3430);
-      }
-      break;
-    }
-    case 'weaver': {
-      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 17, roofH: 18 });
-      // bolts of dyed cloth drying on a line
-      const [x, y] = P(w * 0.95, h * 0.55);
-      g.moveTo(x - 10, y - 18).lineTo(x + 10, y - 13).stroke({ width: 1, color: C.woodDark });
-      g.rect(x - 8, y - 17, 6, 10).fill(0x6f4a86);
-      g.rect(x + 1, y - 15, 6, 10).fill(0x3f6fa0);
-      break;
-    }
-    case 'brewery': {
-      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 17, roofH: 18, wall: C.woodLight, wallDark: C.wood, timber: false });
-      for (const [ix, iy] of [[w * 0.95, h * 0.45], [w * 0.98, h * 0.75]] as const) {
-        const [x, y] = P(ix, iy);
-        g.ellipse(x, y - 1, 5, 2.4).fill(C.woodDark);
-        g.rect(x - 5, y - 10, 10, 9).fill(0x9a6a36).stroke({ width: 0.8, color: C.woodDark });
-        g.moveTo(x - 5, y - 6).lineTo(x + 5, y - 6).stroke({ width: 1, color: 0x4a4f55 });
       }
       break;
     }
@@ -382,15 +342,6 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       g.circle(hub.x, hub.y, 2.4).fill(C.woodDark);
       break;
     }
-    case 'bakery': {
-      chimney = house(g, w, h, { ...thatched, inset: 0.3, wallH: 17, roofH: 18, roof: 0xb5653d, roofDark: 0x8e4a2c, roofLight: 0xc77a4e });
-      // the bread oven, a dome of clay by the wall
-      const [x, y] = P(w * 0.97, h * 0.6);
-      g.ellipse(x, y, 8, 3.5).fill({ color: 0x000000, alpha: 0.2 });
-      g.ellipse(x, y - 4, 8, 7).fill(0xc08a5a).stroke({ width: 0.8, color: 0x6b4318 });
-      g.ellipse(x - 2, y - 2, 3, 2.2).fill(C.fire);
-      break;
-    }
     case 'stonecutter': {
       // an open lodge on posts, blocks of dressed stone stacked in front
       diamond(g, w, h, C.rockGround);
@@ -409,20 +360,6 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       const [x, y] = P(w * 0.5, h * 0.5);
       g.moveTo(x, y - 48).lineTo(x, y - 66).stroke({ width: 1.6, color: C.woodDark });
       g.poly([x, y - 66, x + 12, y - 63, x + 12, y - 55, x, y - 58]).fill(0xc9a227);
-      break;
-    }
-    case 'church': {
-      // a stone nave, a choir, a tall bell tower with a spire
-      house(g, w, h, { ...slate, inset: 0.3, wallH: 36, roofH: 34 });
-      const t = P(w * 0.85, h * 0.85);
-      // the tower rises well above the nave; its spire is lighter than the roof so it stands out
-      g.rect(t[0] - 9, t[1] - 100, 18, 82).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
-      g.rect(t[0] + 1, t[1] - 100, 8, 82).fill(C.stone);
-      g.rect(t[0] - 3, t[1] - 92, 6, 10).fill(0x2a2622);
-      g.poly([t[0] - 11, t[1] - 100, t[0] + 11, t[1] - 100, t[0], t[1] - 138]).fill(0x7d8894).stroke({ width: 1, color: 0x3a4048 });
-      g.poly([t[0], t[1] - 100, t[0] + 11, t[1] - 100, t[0], t[1] - 138]).fill(0x5f6a76);
-      g.moveTo(t[0], t[1] - 138).lineTo(t[0], t[1] - 150).stroke({ width: 2, color: 0x4a3a20 });
-      g.moveTo(t[0] - 4, t[1] - 146).lineTo(t[0] + 4, t[1] - 146).stroke({ width: 2, color: 0x4a3a20 });
       break;
     }
     case 'wall': break; // drawn along the border (terrain.ts)

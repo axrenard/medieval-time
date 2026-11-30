@@ -1,0 +1,230 @@
+// Shared tools to draw isometric buildings as SVG (one file per building in src/render/art/).
+// Coordinates: the footprint's top corner is (0, 0); a tile is 64 x 32 px; z is the height in px.
+
+export const P = (ix, iy, z = 0) => [(ix - iy) * 32, (ix + iy) * 16 - z];
+export const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const f = (n) => Math.round(n * 10) / 10;
+const pts = (list) => list.map(([x, y]) => `${f(x)},${f(y)}`).join(' ');
+
+/** A tiny pseudo-random generator: the same drawing every time. */
+export function rand(seed) {
+  let s = seed >>> 0 || 1;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+export const PAL = {
+  // daub (clay and straw on wattle), lit side and shaded side; timber
+  daub: '#ead8ae', daubShade: '#cdb789', daubStain: '#d9c290', timber: '#5b3a1e', timberDark: '#432a14',
+  // thatch: golden straw, its shade, the dark fringe at the eaves, the ridge
+  thatch: '#d2aa5e', thatchShade: '#b18a45', thatchDark: '#8f6c33', thatchLine: '#9c7838', ridge: '#7a5a2a',
+  // clay tiles
+  tile: '#b8613c', tileShade: '#94492b', tileLine: '#7a3a22',
+  // slate
+  slate: '#5579ad', slateShade: '#3f5f8e', slateLine: '#2f4870',
+  stone: '#bcb3a3', stoneLight: '#d6cebf', stoneShade: '#9d9483', joint: '#81786a',
+  glass: '#2e3a44', door: '#6b4320', doorDark: '#4d2f16', shutter: '#5d7a40', shutterDark: '#47602f',
+  wood: '#8b5a2b', woodLight: '#a8733c', iron: '#4a4f55', gold: '#c9a227', red: '#9a2f2f',
+};
+
+/** An SVG under construction for a building of w x h tiles. */
+export class Art {
+  constructor(w, h, inset = 0.2) {
+    this.w = w; this.h = h; this.i = inset;
+    this.out = [];
+    this.points = {};
+  }
+  poly(list, fill, extra = '') { this.out.push(`<polygon points="${pts(list)}" fill="${fill}"${extra}/>`); }
+  line(a, b, stroke, w = 1, extra = '') { this.out.push(`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${stroke}" stroke-width="${w}"${extra}/>`); }
+  circle(c, r, fill, extra = '') { this.out.push(`<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${r}" fill="${fill}"${extra}/>`); }
+  ellipse(c, rx, ry, fill, extra = '') { this.out.push(`<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${rx}" ry="${ry}" fill="${fill}"${extra}/>`); }
+  /** The soft shadow on the ground. */
+  shadow(k = 1) { this.ellipse(P(this.w / 2, this.h / 2, -2), 26 * (this.w + this.h) / 2 * k, 10 * (this.w + this.h) / 2 * k, '#000000', ' fill-opacity="0.12"'); }
+
+  // the two faces seen: the left face (y = h - i), from its left corner (t = 0) to the front corner (t = 1),
+  // and the right face (x = w - i), from the front corner (t = 0) to its right corner (t = 1)
+  L(t, z) { const { w, h, i } = this; return P(i + t * (w - 2 * i), h - i, z); }
+  R(t, z) { const { w, h, i } = this; return P(w - i, (h - i) - t * (h - 2 * i), z); }
+  quadL(t0, t1, z0, z1, fill, extra) { this.poly([this.L(t0, z0), this.L(t1, z0), this.L(t1, z1), this.L(t0, z1)], fill, extra); }
+  quadR(t0, t1, z0, z1, fill, extra) { this.poly([this.R(t0, z0), this.R(t1, z0), this.R(t1, z1), this.R(t0, z1)], fill, extra); }
+
+  /** Wattle and daub walls in a timber frame (posts at the given fractions), from z0 to z1. */
+  daubWalls(z0, z1, { posts = [0, 0.5, 1], braces = true, seed = 1 } = {}) {
+    const rnd = rand(seed);
+    this.quadL(0, 1, z0, z1, PAL.daub);
+    this.quadR(0, 1, z0, z1, PAL.daubShade);
+    // a few weathered patches on the daub
+    for (let k = 0; k < 4; k++) {
+      const t = 0.1 + rnd() * 0.8, z = z0 + 3 + rnd() * (z1 - z0 - 6);
+      (k % 2 ? this.quadR : this.quadL).call(this, t, t + 0.08, z, z + 2.5, PAL.daubStain, ' fill-opacity="0.7"');
+    }
+    for (const face of ['L', 'R']) {
+      const F = (t, z) => this[face](t, z);
+      for (const t of posts) this.line(F(t, z0), F(t, z1), PAL.timber, 1.8);
+      this.line(F(0, z0 + 0.8), F(1, z0 + 0.8), PAL.timberDark, 1.8);
+      this.line(F(0, z1 - 0.6), F(1, z1 - 0.6), PAL.timber, 1.8);
+      if (braces) for (let k = 0; k < posts.length - 1; k++) if (k % 2 === 0) this.line(F(posts[k], z0 + 1), F(posts[k + 1], z1 - 1), PAL.timber, 1.2);
+    }
+  }
+
+  /** Stone walls with courses and joints, from z0 to z1. */
+  stoneWalls(z0, z1, { course = 5, seed = 2 } = {}) {
+    this.quadL(0, 1, z0, z1, PAL.stoneLight);
+    this.quadR(0, 1, z0, z1, PAL.stone);
+    const rnd = rand(seed);
+    for (const face of ['L', 'R']) {
+      const F = (t, z) => this[face](t, z);
+      for (let z = z0 + course, k = 0; z < z1; z += course, k++) {
+        this.line(F(0, z), F(1, z), PAL.joint, 0.6, ' stroke-opacity="0.6"');
+        for (let t = (k % 2 ? 0.05 : 0.11) + rnd() * 0.02; t < 1; t += 0.12) this.line(F(t, z - course), F(t, z), PAL.joint, 0.5, ' stroke-opacity="0.5"');
+      }
+    }
+  }
+
+  door(face, t, z, width = 0.14, height = 12, arched = false) {
+    const F = (tt, zz) => this[face](tt, zz);
+    const top = [];
+    if (arched) for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; top.push(F(t - (width / 2) * Math.cos(a), z + height - 3 + 3 * Math.sin(a))); }
+    else top.push(F(t + width / 2, z + height), F(t - width / 2, z + height));
+    this.poly([F(t - width / 2, z), F(t + width / 2, z), ...(arched ? top.reverse() : top)], PAL.door);
+    this.line(F(t, z), F(t, z + height - 1), PAL.doorDark, 0.7);
+  }
+
+  window(face, t, z, { width = 0.1, height = 5, shutters = true } = {}) {
+    const Q = (a, b, z0, z1, fill) => this[face === 'L' ? 'quadL' : 'quadR'](a, b, z0, z1, fill);
+    Q(t - width / 2, t + width / 2, z, z + height, PAL.glass);
+    if (shutters) { Q(t - width, t - width / 2, z, z + height, PAL.shutter); Q(t + width / 2, t + width, z, z + height, PAL.shutterDark); }
+    Q(t - width / 2 - 0.01, t + width / 2 + 0.01, z - 1, z, PAL.timber);
+  }
+
+  /**
+   * A hipped roof from height z: a ridge along x (short on a square footprint), eaves overhanging by o.
+   * kind: 'thatch' (thick straw, a dark fringe), 'tiles' or 'slate'. Returns the ridge's ends and the eave corners.
+   */
+  roof(z, rh, { o = 0.14, kind = 'thatch', ridgeK = 0.8, seed = 3 } = {}) {
+    const { w, h, i } = this;
+    const A = P(i - o, i - o, z), B = P(w - i + o, i - o, z), C = P(w - i + o, h - i + o, z), D = P(i - o, h - i + o, z);
+    const half = (h - 2 * i + 2 * o) / 2 * ridgeK;
+    const x0 = Math.min(w / 2, i - o + half), x1 = Math.max(w / 2, w - i + o - half);
+    const R1 = P(x0, h / 2, z + rh), R2 = P(x1, h / 2, z + rh);
+    const col = kind === 'thatch' ? [PAL.thatch, PAL.thatchShade, PAL.thatchLine]
+      : kind === 'tiles' ? [PAL.tile, PAL.tileShade, PAL.tileLine] : [PAL.slate, PAL.slateShade, PAL.slateLine];
+    this.poly([A, B, R2, R1], col[1]);
+    this.poly([D, A, R1], col[0]);
+    this.poly([D, C, R2, R1], col[0]);
+    this.poly([C, B, R2], col[1]);
+    const rnd = rand(seed);
+    if (kind === 'thatch') {
+      // straw combed down the slopes, a thick dark fringe at the eaves
+      for (let k = 0; k < 26; k++) {
+        const t = rnd(), u = 0.15 + rnd() * 0.7;
+        const a = lerp(lerp(D, C, t), lerp(R1, R2, t), u);
+        this.line(a, lerp(a, lerp(D, C, t), 0.18), PAL.thatchLine, 0.8, ' stroke-opacity="0.75"');
+      }
+      for (let k = 0; k < 14; k++) {
+        const t = rnd(), u = 0.15 + rnd() * 0.7;
+        const a = lerp(lerp(C, B, t), R2, u);
+        this.line(a, lerp(a, lerp(C, B, t), 0.18), PAL.thatchDark, 0.8, ' stroke-opacity="0.6"');
+      }
+      const fringe = (p, q, fill) => this.poly([p, q, [q[0], q[1] + 2.6], [p[0], p[1] + 2.6]], fill);
+      fringe(D, C, PAL.thatchDark); fringe(C, B, PAL.thatchDark);
+      this.line(R1, R2, PAL.ridge, 3);
+      this.line(C, R2, PAL.thatchDark, 1.2, ' stroke-opacity="0.7"');
+    } else {
+      for (const t of [0.2, 0.4, 0.6, 0.8]) {
+        this.line(lerp(D, R1, t), lerp(C, R2, t), col[2], 0.8, ' stroke-opacity="0.6"');
+        this.line(lerp(C, R2, t), lerp(B, R2, t), col[2], 0.8, ' stroke-opacity="0.6"');
+      }
+      if (kind === 'tiles') for (let k = 0; k < 30; k++) {
+        const t = rnd(), row = Math.floor(rnd() * 4) * 0.2 + 0.02;
+        const a = lerp(lerp(D, C, t), lerp(R1, R2, t), row);
+        this.line(a, lerp(a, lerp(R1, R2, t), 0.12), col[2], 0.6, ' stroke-opacity="0.5"');
+      }
+      this.line(D, C, col[2], 1.3); this.line(C, B, col[2], 1.3);
+      this.line(R1, R2, col[2], 2); this.line(C, R2, col[2], 1);
+    }
+    return { A, B, C, D, R1, R2 };
+  }
+
+  /** A stone chimney through the roof at (ix, iy), its top at z; records its top for the smoke. */
+  chimney(ix, iy, z, height = 12) {
+    const c = P(ix, iy, z);
+    this.poly([[c[0] - 3.5, c[1] + 4], [c[0] - 3.5, c[1] - height + 2], [c[0], c[1] - height], [c[0], c[1] + 2]], PAL.stone);
+    this.poly([[c[0], c[1] + 2], [c[0], c[1] - height], [c[0] + 3.5, c[1] - height + 2], [c[0] + 3.5, c[1] + 4]], PAL.stoneShade);
+    this.poly([[c[0] - 4.5, c[1] - height + 2], [c[0], c[1] - height - 1], [c[0] + 4.5, c[1] - height + 2], [c[0], c[1] - height + 4]], PAL.stoneLight);
+    this.points.chimney = { x: f(c[0]), y: f(c[1] - height - 1) };
+  }
+
+  /** A pile of split logs on the ground at (ix, iy). */
+  logs(ix, iy) {
+    const c = P(ix, iy);
+    for (let k = 0; k < 3; k++) for (let j = 0; j < 3 - k; j++) this.circle([c[0] + j * 4.4 + k * 2.2 - 4, c[1] - k * 3.6 - 2], 2.2, j % 2 ? PAL.woodLight : PAL.wood, ` stroke="${PAL.timberDark}" stroke-width="0.6"`);
+  }
+
+  /** A barrel on the ground at (ix, iy). */
+  barrel(ix, iy) {
+    const c = P(ix, iy);
+    this.poly([[c[0] - 3.5, c[1]], [c[0] - 3.5, c[1] - 8], [c[0] + 3.5, c[1] - 8], [c[0] + 3.5, c[1]]], PAL.wood);
+    this.ellipse([c[0], c[1] - 8], 3.5, 1.5, PAL.woodLight);
+    for (const z of [2, 6]) this.line([c[0] - 3.5, c[1] - z], [c[0] + 3.5, c[1] - z], PAL.iron, 0.8);
+  }
+
+  /** Walls of vertical planks (a barn, a store), from z0 to z1. */
+  plankWalls(z0, z1, { boards = 14 } = {}) {
+    this.quadL(0, 1, z0, z1, PAL.woodLight);
+    this.quadR(0, 1, z0, z1, PAL.wood);
+    for (const face of ['L', 'R']) {
+      const F = (t, z) => this[face](t, z);
+      for (let k = 1; k < boards; k++) this.line(F(k / boards, z0), F(k / boards, z1), PAL.timberDark, 0.6, ' stroke-opacity=0.6');
+      this.line(F(0, z0 + 1), F(1, z0 + 1), PAL.timberDark, 1.6);
+      this.line(F(0, z1 - 0.8), F(1, z1 - 0.8), PAL.timberDark, 1.6);
+    }
+  }
+
+  /** A chopping block with an axe stuck in it. */
+  stump(ix, iy) {
+    const c = P(ix, iy);
+    this.poly([[c[0] - 4, c[1]], [c[0] - 4, c[1] - 5], [c[0] + 4, c[1] - 5], [c[0] + 4, c[1]]], PAL.wood);
+    this.ellipse([c[0], c[1] - 5], 4, 1.8, '#c9a46a');
+    this.line([c[0] - 1, c[1] - 6], [c[0] - 6, c[1] - 13], PAL.timberDark, 1.2);
+    this.poly([[c[0] - 1.5, c[1] - 5], [c[0] + 2, c[1] - 8], [c[0] + 0.5, c[1] - 9.5], [c[0] - 2.5, c[1] - 6.5]], PAL.iron);
+  }
+
+  /** A frame with hides drying. */
+  hides(ix, iy) {
+    const c = P(ix, iy);
+    this.line([c[0] - 6, c[1]], [c[0] - 6, c[1] - 15], PAL.timberDark, 1.3);
+    this.line([c[0] + 6, c[1] + 2], [c[0] + 6, c[1] - 13], PAL.timberDark, 1.3);
+    this.line([c[0] - 6, c[1] - 14], [c[0] + 6, c[1] - 12], PAL.timberDark, 1.3);
+    this.poly([[c[0] - 5, c[1] - 13.5], [c[0] - 0.5, c[1] - 13], [c[0] - 1, c[1] - 5], [c[0] - 4.5, c[1] - 6]], '#b98a5a');
+    this.poly([[c[0] + 0.5, c[1] - 12.8], [c[0] + 5, c[1] - 12.3], [c[0] + 4.5, c[1] - 5.5], [c[0] + 1, c[1] - 4.5]], '#9a6e44');
+  }
+
+  /** A workbench with a saw. */
+  bench(ix, iy) {
+    const c = P(ix, iy);
+    this.line([c[0] - 6, c[1]], [c[0] - 6, c[1] - 6], PAL.timberDark, 1.2);
+    this.line([c[0] + 6, c[1] + 2], [c[0] + 6, c[1] - 4], PAL.timberDark, 1.2);
+    this.poly([[c[0] - 8, c[1] - 6], [c[0] + 4, c[1] - 9], [c[0] + 8, c[1] - 4], [c[0] - 4, c[1] - 1]], PAL.woodLight);
+    this.poly([[c[0] - 3, c[1] - 7.5], [c[0] + 3, c[1] - 9], [c[0] + 3.5, c[1] - 8], [c[0] - 2.5, c[1] - 6.5]], PAL.iron);
+  }
+
+  /** A line with dyed cloth drying. */
+  cloth(ix, iy) {
+    const c = P(ix, iy);
+    this.line([c[0] - 9, c[1] - 16], [c[0] + 9, c[1] - 12], PAL.timberDark, 0.9);
+    this.line([c[0] - 9, c[1] + 1], [c[0] - 9, c[1] - 17], PAL.timberDark, 1.2);
+    this.line([c[0] + 9, c[1] + 4], [c[0] + 9, c[1] - 13], PAL.timberDark, 1.2);
+    this.poly([[c[0] - 7, c[1] - 15.5], [c[0] - 1, c[1] - 14.2], [c[0] - 1, c[1] - 5], [c[0] - 7, c[1] - 6.5]], '#7a4f8a');
+    this.poly([[c[0] + 1, c[1] - 13.8], [c[0] + 7, c[1] - 12.5], [c[0] + 7, c[1] - 4], [c[0] + 1, c[1] - 5]], '#3f6fa0');
+  }
+
+  /** A clay bread oven, a glow in its mouth. */
+  oven(ix, iy) {
+    const c = P(ix, iy);
+    this.ellipse([c[0], c[1] - 4], 8, 7, '#c08a5a', ' stroke="#6b4318" stroke-width="0.8"');
+    this.ellipse([c[0] - 2, c[1] - 2], 3, 2.4, '#f2a33a');
+    this.ellipse([c[0] - 2, c[1] - 2], 1.5, 1.1, '#ffe08a');
+  }
+
+  toString() { return `<svg xmlns="http://www.w3.org/2000/svg">\n${this.out.join('\n')}\n</svg>\n`; }
+}

@@ -1,0 +1,48 @@
+{
+  "hut": {
+    "chimney": {
+      "x": 12.8,
+      "y": -3.4
+    }
+  },
+  "house": {
+    "chimney": {
+      "x": 24,
+      "y": -17
+    }
+  },
+  "chapel": {},
+  "church": {},
+  "woodcutter": {
+    "chimney": {
+      "x": 9.6,
+      "y": 0.6
+    }
+  },
+  "hunter": {},
+  "workshop": {
+    "chimney": {
+      "x": 9.6,
+      "y": 0.6
+    }
+  },
+  "weaver": {
+    "chimney": {
+      "x": 9.6,
+      "y": 0.6
+    }
+  },
+  "brewery": {
+    "chimney": {
+      "x": 9.6,
+      "y": 0.6
+    }
+  },
+  "bakery": {
+    "chimney": {
+      "x": 9.6,
+      "y": 0.6
+    }
+  },
+  "storehouse": {}
+}

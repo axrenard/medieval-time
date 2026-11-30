@@ -15,9 +15,10 @@ export const C = {
   slate: 0x4a6fa5,
   slateDark: 0x3a5683,
   slateLight: 0x5d82b6,
-  stone: 0x9aa0a6,
-  stoneDark: 0x7d838a,
-  stoneLight: 0xb3b8bd,
+  // a warm sandstone grey (the stone of the villages, not a cold concrete)
+  stone: 0xa8a092,
+  stoneDark: 0x878073,
+  stoneLight: 0xc4bcae,
   wood: 0x8b5a2b,
   woodDark: 0x6b4320,
   woodLight: 0xa8733c,

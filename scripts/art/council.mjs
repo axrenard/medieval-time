@@ -13,7 +13,7 @@ const poly = (list, fill, extra = '') => out.push(`<polygon points="${pts(list)}
 const line = (a, b, stroke, w = 1, extra = '') => out.push(`<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${stroke}" stroke-width="${w}"${extra}/>`);
 
 const C = {
-  stone: '#a7acb1', stoneLight: '#c3c7cb', stoneDark: '#868c93', joint: '#6f757c',
+  stone: '#b3aa99', stoneLight: '#cfc6b6', stoneDark: '#928979', joint: '#776e61',
   plaster: '#efe3c8', plasterDark: '#d6c6a4', timber: '#5e3b1c', glass: '#2e3a44', shutter: '#4f6b3a', shutterDark: '#3d5530',
   slate: '#4f74aa', slateDark: '#3a5683', slateLight: '#6489bd', slateLine: '#2f4870', door: '#6b4320', doorDark: '#4d2f16', gold: '#c9a227', red: '#9a2f2f',
 };
