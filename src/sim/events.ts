@@ -10,8 +10,9 @@ import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { housingCapacity } from './housing';
 import { placeMark } from './marks';
-import { pillage } from './ruins';
-import { addRelation, battle, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
+import { burnHomes, pillage } from './ruins';
+import { MARKET, MARKET_GOODS } from './market';
+import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
 import { gainLand, loseLand } from './territory';
 import { makeVillager } from './state';
 import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
@@ -217,8 +218,10 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       if (got) s.chronicle.push({ day: d, key: 'chronicle.land.gained', params: { n: got } });
     }
     else if ('pillage' in e) pillage(s, rng, e.pillage);
+    else if ('fire' in e) burnHomes(s, rng, e.fire);
+    else if ('market' in e) for (const r of MARKET_GOODS) { const m = (s.market ??= { prices: {}, sales: 0 }); m.prices[r] = Math.max(MARKET.floor, (m.prices[r] ?? 1) * e.market); }
     else if ('battle' in e) {
-      const enemy = e.battle === 'lord' ? LORD_STRENGTH : s.neighbors.find((n) => n.id === ev.neighbor)?.strength ?? 0;
+      const enemy = e.battle === 'lord' ? LORD_STRENGTH : e.battle === 'brigands' ? BRIGANDS : s.neighbors.find((n) => n.id === ev.neighbor)?.strength ?? 0;
       const won = battle(s, rng, enemy);
       apply(s, rng, won ? e.then : e.otherwise ?? [], ev);
       outcome = won ? 'then' : 'else'; // the battle decides what the player reads, not what came after it

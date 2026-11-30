@@ -13,6 +13,20 @@ export const taxRateOf = (s: GameState): TaxRate => s.taxRate ?? 'low';
 /** The burghers want their liberties a while after the bourg is born: the charter, bought from the lord or granted. */
 export const CHARTER = { afterDays: 16, price: 120 };
 
+/** What a bourg needs to become a town (the town itself comes in a later version). */
+export const CITY = { pop: 100, guilds: 3 };
+export type GoalStep = { id: 'pop' | 'wall' | 'church' | 'guilds' | 'council'; done: boolean; n?: number; of?: number };
+export function cityGoal(s: GameState): GoalStep[] {
+  const built = (type: string) => s.buildings.filter((b) => b.type === type && b.built).length;
+  return [
+    { id: 'pop', done: s.villagers.length >= CITY.pop, n: s.villagers.length, of: CITY.pop },
+    { id: 'wall', done: !!s.flags.wall },
+    { id: 'church', done: built('church') > 0 },
+    { id: 'guilds', done: built('guild') >= CITY.guilds, n: built('guild'), of: CITY.guilds },
+    { id: 'council', done: !!s.flags.council },
+  ];
+}
+
 export function seasonalBourg(s: GameState): void {
   if (!atLeast(s.rank, 'bourg')) return;
   s.res.gold += BOURG_TAX[taxRateOf(s)].gold * mouths(s).adults;

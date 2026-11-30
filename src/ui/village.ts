@@ -6,8 +6,8 @@ import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { lotOf } from '../sim/diplomacy';
-import { BOURG_TAX, TAX_RATES, taxRateOf } from '../sim/bourg';
-import { marketPrice, marketTrade, type Goods } from '../sim/market';
+import { BOURG_TAX, cityGoal, TAX_RATES, taxRateOf } from '../sim/bourg';
+import { MARKET_GOODS, marketPrice, marketTrade, type Goods } from '../sim/market';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
@@ -18,7 +18,6 @@ import { icon, RES_ICON } from './icons';
 
 const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools'],
   ['shepherd', 'wool'], ['weaver', 'cloth'], ['brewer', 'beer'], ['miner', 'iron'], ['smith', 'tools'], ['baker', 'bread'], ['mason', 'ashlar']];
-const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
 const STORED: Resource[] = RESOURCES.filter((r) => r !== 'gold' && r !== 'tools');
 
 /** The village's figures: stocks, what is made and used each day, output per worker, people. */
@@ -87,6 +86,14 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, t('market.help', { sales: Math.round(s.market?.sales ?? 0) }))];
   }
 
+  /** What the bourg still lacks to become a town. */
+  function goalSection(s: GameState): HTMLElement[] {
+    if (s.rank !== 'bourg') return [];
+    return [h('h3', {}, t('goal.title')),
+      h('ul', { class: 'goal' }, ...cityGoal(s).map((g) => h('li', { 'data-goal': g.id, class: g.done ? 'done' : '' }, (g.done ? '✓ ' : '· ') + t(`goal.${g.id}`, { n: g.n ?? 0, of: g.of ?? 0 })))),
+      h('p', { class: 'note' }, t('goal.help'))];
+  }
+
   /** The burghers' tax: four rates, the one in force pressed. */
   function taxSection(s: GameState): HTMLElement[] {
     if (!atLeast(s.rank, 'bourg')) return [];
@@ -120,7 +127,7 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([f, landWait(s, 'clear'), landWait(s, 'buy'), s.market, Math.floor(s.res.gold), s.taxRate]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([f, landWait(s, 'clear'), landWait(s, 'buy'), s.market, Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
 
   function render(s: GameState) {
     const f = figures(s);
@@ -140,6 +147,7 @@ export function mountVillage(ctx: UiContext) {
           h('th', { scope: 'row' }, t(`job.${job}`)),
           ...cells.map((c, i) => h('td', {}, i && c !== '—' ? h('span', {}, c, ' ', icon(RES_ICON[r as Resource])) : c)))))),
       h('p', { class: 'note' }, t('info.jobsHelp')),
+      ...goalSection(s),
       ...taxSection(s),
       ...marketSection(s),
       ...territory(s),

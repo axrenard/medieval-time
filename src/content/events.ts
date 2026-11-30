@@ -46,6 +46,7 @@ const FORCED: EventDef[] = [
     choices: [{ id: 'welcome', effects: [{ comeBack: 'subject' }, { educate: 'courtly' }], chronicle: true }],
   },
   { id: 'rank_village', when: [], weight: 0, forced: true, choices: [{ id: 'continue', effects: [] }] },
+  { id: 'rank_city', when: [], weight: 0, forced: true, choices: [{ id: 'continue', effects: [] }] },
   { id: 'rank_bourg', when: [], weight: 0, forced: true, choices: [{ id: 'continue', effects: [{ settle: 'merchant' }] }] },
   {
     id: 'fever_family_join', when: [], weight: 0, forced: true,

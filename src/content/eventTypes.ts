@@ -61,7 +61,11 @@ export type Effect =
   | { land: number }
   | { landFromNeighbor: number }
   | { pillage: number }
-  | { battle: 'neighbor' | 'lord'; then: Effect[]; otherwise?: Effect[] }
+  | { battle: 'neighbor' | 'lord' | 'brigands'; then: Effect[]; otherwise?: Effect[] }
+  /** n lived-in homes burn down (ruins to rebuild) */
+  | { fire: number }
+  /** every price at the market is multiplied by this (a rival market) */
+  | { market: number }
   | { vassal: boolean }
   | { ally: boolean }
   /** share: part of the tax paid (a plea heard by the lord) */

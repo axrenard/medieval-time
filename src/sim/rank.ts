@@ -1,5 +1,6 @@
 import { dayOf } from './calendar';
 import { trigger } from './events';
+import { cityGoal } from './bourg';
 import type { GameState } from './types';
 
 export const VILLAGE_RANK = { pop: 20 };
@@ -12,6 +13,12 @@ export const LETTER_AGAIN = 8;
  * Paying its fees (10 écus) makes the hamlet a village (the 'promote' effect).
  */
 export function checkRank(s: GameState): void {
+  if (s.rank === 'bourg' && cityGoal(s).every((g) => g.done)) {
+    s.rank = 'city';
+    s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.city', params: { hamlet: s.hamletName } });
+    trigger(s, 'rank_city');
+    return;
+  }
   // a village becomes a bourg once its three neighbours are absorbed (union or conquest)
   if (s.rank === 'village' && s.neighbors.length && s.neighbors.every((n) => n.absorbed)) {
     s.rank = 'bourg';

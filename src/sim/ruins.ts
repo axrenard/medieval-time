@@ -22,6 +22,18 @@ export function pillage(s: GameState, rng: Rng, n: number): void {
   s.chronicle.push({ day, key: 'chronicle.pillage' });
 }
 
+/** A fire in the bourg: n lived-in homes burn down (their people are homeless until it is rebuilt). */
+export function burnHomes(s: GameState, rng: Rng, n: number): void {
+  const lived = new Set(s.villagers.map((v) => v.home));
+  const homes = s.buildings.filter((b) => (b.type === 'hut' || b.type === 'house') && b.built && lived.has(b.id));
+  for (let i = 0; i < n && homes.length; i++) {
+    const b = homes.splice(Math.floor(rng.next() * homes.length), 1)[0];
+    b.ruined = true; b.built = false; b.progress = 0;
+    for (const v of s.villagers) if (v.home === b.id) v.home = null;
+  }
+  s.alerts.push({ key: 'alert.fire', day: dayOf(s.tick) });
+}
+
 /** Paying half the cost turns a ruin back into a building site. */
 export function rebuild(s: GameState, id: number): boolean {
   const b = s.buildings.find((x) => x.id === id);

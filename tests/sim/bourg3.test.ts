@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { BUILDINGS } from '../../src/content/buildings';
+import { EVENTS } from '../../src/content/events';
+import { BOURG_LIFE } from '../../src/content/eventsBourg';
+import { CITY, cityGoal } from '../../src/sim/bourg';
+import { findSpot, placeBuilding } from '../../src/sim/build';
+import { applyEffects } from '../../src/sim/events';
+import { workforce } from '../../src/sim/jobs';
+import { checkRank } from '../../src/sim/rank';
+import { newGame } from '../../src/sim/state';
+import { ourStrength } from '../../src/sim/strength';
+import type { BuildingType, GameState, PendingEvent } from '../../src/sim/types';
+import { fixedRng } from '../helpers';
+
+const bourg = (): GameState => {
+  const s = newGame(1);
+  s.rank = 'bourg';
+  for (const n of s.neighbors) n.absorbed = 'union';
+  s.res.gold = 300; s.res.ashlar = 300; s.res.tools = 50; s.res.wood = 500;
+  return s;
+};
+const ev: PendingEvent = { id: 'x', subject: null, choice: null, outcome: null, neighbor: null };
+const put = (s: GameState, type: BuildingType) => {
+  const p = findSpot(s, type, true)!;
+  const b = placeBuilding(s, type, p.x, p.y)!;
+  b.built = true; b.progress = BUILDINGS[type].workDays;
+  return b;
+};
+
+describe('the bourg’s threats', () => {
+  it('a fire burns a lived-in home down to a ruin', () => {
+    const s = bourg();
+    const homes = () => s.buildings.filter((b) => (b.type === 'hut' || b.type === 'house') && b.built && !b.ruined).length;
+    const before = homes();
+    applyEffects(s, fixedRng([0.3]), [{ fire: 1 }], ev);
+    expect(homes()).toBe(before - 1);
+    expect(s.buildings.some((b) => b.type === 'hut' && b.ruined)).toBe(true);
+  });
+  it('brigands are fought like a battle', () => {
+    const s = bourg();
+    applyEffects(s, fixedRng([0.5]), [{ battle: 'brigands', then: [{ res: 'gold', add: 30 }], otherwise: [{ res: 'gold', add: -30 }] }], ev);
+    expect(s.res.gold).toBe(ourStrength(s) > 14 ? 330 : 270);
+  });
+  it('a rival market drags our prices down', () => {
+    const s = bourg();
+    applyEffects(s, fixedRng([0.5]), [{ market: 0.8 }], ev);
+    expect(s.market!.prices.cloth).toBeCloseTo(0.8);
+    expect(s.market!.prices.food).toBeCloseTo(0.8);
+  });
+  it('a burghers’ militia: one more man at arms for every four adults', () => {
+    const s = bourg();
+    const before = ourStrength(s);
+    s.flags.militia = true;
+    expect(ourStrength(s)).toBe(before + Math.floor(workforce(s).length / 4));
+  });
+});
+
+describe('the bourg’s events', () => {
+  it('about twenty, the random ones for a bourg only', () => {
+    expect(BOURG_LIFE.length).toBeGreaterThanOrEqual(18);
+    for (const e of BOURG_LIFE.filter((x) => !x.forced)) expect(e.when, e.id).toContainEqual({ rank: 'bourg' });
+  });
+  it('the merchant lends, and wants his money back', () => {
+    const loan = EVENTS.find((e) => e.id === 'merchant_loan')!;
+    expect(loan.choices[0].effects).toContainEqual({ later: 'merchant_repay', days: 16 });
+    expect(EVENTS.find((e) => e.id === 'merchant_repay')?.forced).toBe(true);
+  });
+});
+
+describe('towards the town', () => {
+  const ready = () => {
+    const s = bourg();
+    while (s.villagers.length < CITY.pop) s.villagers.push({ ...s.villagers[s.villagers.length - 1], id: s.nextId++ });
+    s.flags.wall = true; s.flags.council = true;
+    put(s, 'church');
+    for (let i = 0; i < CITY.guilds; i++) put(s, 'guild');
+    return s;
+  };
+  it('the goal lists what is missing', () => {
+    const s = bourg();
+    const goal = cityGoal(s);
+    expect(goal.map((g) => g.id)).toEqual(['pop', 'wall', 'church', 'guilds', 'council']);
+    expect(goal.every((g) => !g.done)).toBe(true);
+    expect(cityGoal(ready()).every((g) => g.done)).toBe(true);
+  });
+  it('a bourg that has it all becomes a town', () => {
+    const s = ready();
+    checkRank(s);
+    expect(s.rank).toBe('city');
+    expect(s.events.pending?.id).toBe('rank_city');
+    const b = bourg();
+    checkRank(b);
+    expect(b.rank).toBe('bourg');
+  });
+});

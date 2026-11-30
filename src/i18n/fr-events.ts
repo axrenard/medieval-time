@@ -264,6 +264,11 @@ export const frEvents: Record<string, string> = {
   'event.rank_bourg.text': 'Les trois villages d’alentour sont désormais liés à {hamlet}, par l’amitié ou par les armes. Un marchand, Lambert, s’installe sur la place : le bourg tient marché (page Village). Les bourgeois paieront l’impôt que vous fixerez, et réclameront bientôt leurs libertés.',
   'event.rank_bourg.choice.continue': 'Continuer',
   'event.rank_bourg.result.continue': 'Les cloches de toute la vallée sonnent pour le nouveau bourg.',
+  'event.rank_city.title': 'Le bourg devient ville',
+  'event.rank_city.text': 'Une enceinte de pierre, une église, des corporations, un conseil élu et cent âmes : {hamlet} est une ville. Le seigneur {lord} la regarde désormais avec crainte. La suite de son histoire viendra dans une prochaine version.',
+  'event.rank_city.choice.continue': 'Continuer',
+  'event.rank_city.result.continue': 'Les cloches de l’église sonnent à toute volée pour la nouvelle ville.',
+  'chronicle.rank.city': '{hamlet} devient une ville.',
   'chronicle.rank.bourg': '{hamlet} devient un bourg : toute la vallée lui est liée.',
 
   // ---- tutorial flavour

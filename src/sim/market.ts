@@ -5,6 +5,7 @@ import { MARKET_SHARE } from './strength';
 import { atLeast, type GameState, type Resource } from './types';
 
 export type Goods = Exclude<Resource, 'gold'>;
+export const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar'];
 
 /**
  * The bourg's market: no waiting, but each lot sold lowers that good's price (and each lot bought raises it);

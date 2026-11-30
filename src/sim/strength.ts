@@ -5,6 +5,8 @@ import type { GameState, Lord, Neighbor } from './types';
 
 export type RelationLabel = 'scorn' | 'displeased' | 'neutral' | 'kind' | 'protects';
 export const LORD_STRENGTH = 40;
+/** The brigands on the bourg's roads. */
+export const BRIGANDS = 14;
 /** The lord's share of the market's sales (see market.ts). */
 export const MARKET_SHARE = 0.1;
 
@@ -26,7 +28,7 @@ export const hasPalisade = (s: GameState) => !!s.flags.palisade;
 /** Our men at arms: the adults (not the chief), +2 per guard, a seasoned chief, a palisade (a stone wall: more), and half of each ally. */
 export function ourStrength(s: GameState): number {
   const c = chief(s);
-  return workforce(s).length + 2 * s.villagers.filter((v) => v.job === 'guard').length + (c?.traits.includes('seasoned') ? 3 : 0) + (s.flags.wall ? 8 : hasPalisade(s) ? 4 : 0) + (s.flags.arms ? 3 : 0)
+  return workforce(s).length + 2 * s.villagers.filter((v) => v.job === 'guard').length + (c?.traits.includes('seasoned') ? 3 : 0) + (s.flags.wall ? 8 : hasPalisade(s) ? 4 : 0) + (s.flags.arms ? 3 : 0) + (s.flags.militia ? Math.floor(workforce(s).length / 4) : 0)
     + s.neighbors.filter((n) => n.allied).reduce((sum, n) => sum + n.strength / 2, 0);
 }
 

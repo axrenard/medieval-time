@@ -493,6 +493,8 @@ export const fr: Record<string, string> = {
   'dip.absorbed.conquest': 'Conquis : il verse un tribut chaque saison ({gold} écus, {food} de nourriture).',
   'dip.bourg.goal': 'Pour devenir un bourg : lier les trois villages voisins au vôtre, par l’union ou par la conquête ({n}/{total}).',
   'ui.place.bourg': 'Bourg de {name}',
+  'ui.place.city': 'Ville de {name}',
+  'alert.fire': 'Le feu a pris dans le bourg : une maison a brûlé.',
   'chronicle.union': '{neighbor} s’unit à {hamlet}.',
   'chronicle.conquest': '{hamlet} conquiert {neighbor}.',
   'chronicle.conquest.lost': '{hamlet} échoue à conquérir {neighbor}.',

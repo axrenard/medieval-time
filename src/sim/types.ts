@@ -38,9 +38,9 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   | 'priest'
   // the bourg's merchant, who comes with the market
   | 'merchant';
-export type Rank = 'hamlet' | 'village' | 'bourg';
+export type Rank = 'hamlet' | 'village' | 'bourg' | 'city';
 /** Ranks in order: a condition "village" also holds for a bourg. */
-export const RANKS: Rank[] = ['hamlet', 'village', 'bourg'];
+export const RANKS: Rank[] = ['hamlet', 'village', 'bourg', 'city'];
 export const atLeast = (rank: Rank, min: Rank) => RANKS.indexOf(rank) >= RANKS.indexOf(min);
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
