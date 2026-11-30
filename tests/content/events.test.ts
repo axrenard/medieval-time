@@ -89,7 +89,9 @@ describe('event pacing', () => {
       for (const [id, days] of fired) {
         const def = EVENTS.find((d) => d.id === id)!;
         if (def.forced || def.once) continue;
-        for (let i = 1; i < days.length; i++) expect(days[i] - days[i - 1], id).toBeGreaterThanOrEqual(def.cooldown ?? 64);
+        // an offer to settle comes back up to twice as soon in a happy village (x 2 x happiness / 100)
+        const gap = (def.cooldown ?? 64) / (def.welcoming ? 2 : 1);
+        for (let i = 1; i < days.length; i++) expect(days[i] - days[i - 1], id).toBeGreaterThanOrEqual(gap);
       }
     }
     expect(distinct / 20).toBeGreaterThanOrEqual(12);

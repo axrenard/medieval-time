@@ -148,7 +148,7 @@ export const VILLAGE_LIFE: EventDef[] = [
   },
   // ---- the village grows
   {
-    id: 'families_come', when: [V, { freeBeds: 4 }, { mood: { gte: 55 } }], weight: 2, cooldown: 128, welcoming: true,
+    id: 'families_come', when: [V, { freeBeds: 4 }, { mood: { gte: 55 } }], weight: 2, cooldown: 64, welcoming: true,
     choices: [
       { id: 'welcome', requires: [{ res: 'food', gte: 20 }], effects: [{ res: 'food', add: -20 }, { arrive: 3 }], chronicle: true },
       { id: 'no', effects: [] },

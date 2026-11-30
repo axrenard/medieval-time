@@ -172,14 +172,14 @@ const VILLAGE: EventDef[] = [
   },
   {
     // a couple of day-labourers ask to stay: the commonest offer to settle
-    id: 'travellers_settle', when: [{ freeBeds: 2 }, { mood: { gte: 55 } }, { minDay: 12 }], weight: 2, cooldown: 64, welcoming: true,
+    id: 'travellers_settle', when: [{ freeBeds: 2 }, { mood: { gte: 55 } }, { minDay: 12 }], weight: 2, cooldown: 32, welcoming: true,
     choices: [
       { id: 'welcome', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { arrive: 2 }], chronicle: true },
       { id: 'no', effects: [] },
     ],
   },
   {
-    id: 'refugees', when: [{ season: [0] }, { minDay: 30 }], weight: 3, cooldown: 128, welcoming: true,
+    id: 'refugees', when: [{ season: [0] }, { minDay: 30 }], weight: 3, cooldown: 64, welcoming: true,
     choices: [
       { id: 'accept', effects: [{ arrive: 3 }, { res: 'food', add: -10 }], chronicle: true },
       { id: 'refuse', effects: [{ mood: -4 }, { moodOf: 'friar', add: -10 }] },

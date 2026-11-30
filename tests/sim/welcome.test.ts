@@ -15,6 +15,10 @@ const village = (mood: number): GameState => {
 };
 
 describe('a happy village draws newcomers', () => {
+  it('come back soon: a month for the day-labourers, two for the families and the refugees', () => {
+    const cd = (id: string) => EVENTS.find((e) => e.id === id)!.cooldown;
+    expect([cd('travellers_settle'), cd('families_come'), cd('refugees')]).toEqual([32, 64, 64]);
+  });
   it('the offers to settle are marked as such', () => {
     const ids = EVENTS.filter((e) => e.welcoming).map((e) => e.id);
     expect(ids).toEqual(expect.arrayContaining(['refugees', 'families_come', 'travellers_settle']));
@@ -30,7 +34,7 @@ describe('a happy village draws newcomers', () => {
     const sad = village(56), glad = village(90);
     for (const s of [sad, glad]) {
       s.tick = 200 * TICKS_PER_DAY;
-      s.events.history.families_come = 200 - 80; // 80 days ago: under the usual 128
+      s.events.history.families_come = 200 - 40; // 40 days ago: under the usual 64 (57 at 56 of happiness, 36 at 90)
     }
     expect(eligible(sad, def)).toBe(false);
     expect(eligible(glad, def)).toBe(true);
