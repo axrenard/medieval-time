@@ -1,5 +1,6 @@
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
+import { idx, OWNER_HAMLET } from './map';
 import type { Rng } from './rng';
 import { RESOURCES, type GameState, type Resource } from './types';
 
@@ -38,6 +39,8 @@ export function burnHomes(s: GameState, rng: Rng, n: number): void {
 export function rebuild(s: GameState, id: number): boolean {
   const b = s.buildings.find((x) => x.id === id);
   if (!b?.ruined) return false;
+  const [w, h] = BUILDINGS[b.type].size;
+  for (let ty = b.y; ty < b.y + h; ty++) for (let tx = b.x; tx < b.x + w; tx++) if (s.map.owner[idx(s.map, tx, ty)] !== OWNER_HAMLET) return false;
   const half = Object.entries(BUILDINGS[b.type].cost).map(([r, n]) => [r as Resource, Math.floor((n as number) / 2)] as const);
   if (half.some(([r, n]) => s.res[r] < n)) return false;
   for (const [r, n] of half) s.res[r] -= n;

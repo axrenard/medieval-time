@@ -46,7 +46,9 @@ describe('territory', () => {
     const before = hamletSize(s);
     expect(loseLand(s, 40, 0)).toBe(40);
     expect(hamletSize(s)).toBe(before - 40);
-    for (let i = 0; i < occ.length; i++) if (occ[i] !== -1) expect(s.map.owner[i]).toBe(OWNER_HAMLET);
+    // every building of the village stays on its land (the old relay stands by the royal road, outside it)
+    const relay = s.buildings.find((b) => b.type === 'relay')!.id;
+    for (let i = 0; i < occ.length; i++) if (occ[i] !== -1 && occ[i] !== relay) expect(s.map.owner[i]).toBe(OWNER_HAMLET);
     for (let y = 0; y < s.map.size; y++)
       for (let x = 0; x < s.map.size; x++)
         if (Math.hypot(x + 0.5 - (c.x + 1), y + 0.5 - (c.y + 1)) <= 4) expect(s.map.owner[idx(s.map, x, y)]).toBe(OWNER_HAMLET);

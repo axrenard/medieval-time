@@ -7,6 +7,7 @@ import { checkRank } from './rank';
 import { dailyMarket } from './market';
 import { dailyBourg, seasonalBourg } from './bourg';
 import { revoltDays, seasonalLegacy } from './legacy';
+import { seasonalRoad } from './road';
 import { dailyDiplomacy, seasonalDiplomacy } from './diplomacy';
 import { tutorialStep } from './tutorial';
 import { dailyEvents, trigger } from './events';
@@ -62,6 +63,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalDiplomacy(s, rng);
       seasonalBourg(s);
       seasonalLegacy(s);
+      seasonalRoad(s);
     }
     dailyStory(s);
     dailyDiplomacy(s);

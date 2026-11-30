@@ -64,12 +64,13 @@ describe('the market of a bourg', () => {
 });
 
 describe('the yearly fair', () => {
-  it('comes on the first day of summer, in a bourg only', () => {
+  it('comes on the first day of summer, in a bourg with its market hall', () => {
     const s = bourg();
+    s.buildings.push({ id: s.nextId++, type: 'hall', x: 0, y: 0, built: true, progress: 99 });
     s.tick = DAYS_PER_SEASON * TICKS_PER_DAY;
     dailyMarket(s);
     expect(s.events.scheduled.some((e) => e.id === 'fair') || s.events.pending?.id === 'fair').toBe(true);
-    const v = bourg(); v.rank = 'village'; v.tick = s.tick;
+    const v = bourg(); v.rank = 'village'; v.tick = s.tick; v.buildings.push({ id: v.nextId++, type: 'hall', x: 0, y: 0, built: true, progress: 99 });
     dailyMarket(v);
     expect(v.events.scheduled.some((e) => e.id === 'fair') || v.events.pending?.id === 'fair').toBe(false);
   });

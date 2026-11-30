@@ -8,7 +8,7 @@ export interface BuildingDef {
   job?: Job;
   slots?: number;
   storage?: number;
-  placement: 'any' | 'fertile' | 'nearRock';
+  placement: 'any' | 'fertile' | 'nearRock' | 'road' | 'water';
   walkable?: boolean;
   /** placed by the game or the story (square, pillory, gallows): never built nor demolished by the player */
   mark?: boolean;
@@ -48,6 +48,10 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // the three homes: hut (peasants), house (artisans, from the village), stone house (burghers, from the bourg)
   house: { size: [2, 2], cost: { wood: 40, stone: 15, tools: 2 }, workDays: 5, housing: 6, placement: 'any', village: true },
   townhouse: { size: [2, 2], cost: { wood: 30, stone: 40, ashlar: 15, tools: 3 }, workDays: 8, housing: 8, placement: 'any', bourg: true },
+  // the old relay by the royal road: found in ruins, raised again (half its cost) once the land reaches it
+  relay: { size: [2, 2], cost: { wood: 60, stone: 40, tools: 4 }, workDays: 8, placement: 'any', unique: true },
+  hall: { size: [3, 3], cost: { wood: 60, stone: 40, tools: 4, gold: 40 }, workDays: 10, placement: 'road', unique: true, bourg: true },
+  port: { size: [2, 2], cost: { wood: 50, stone: 20, tools: 3 }, workDays: 8, placement: 'water', unique: true, bourg: true },
   bakery: { size: [2, 2], cost: { wood: 30, stone: 15, tools: 2 }, workDays: 4, job: 'baker', slots: 2, placement: 'any', bourg: true },
   stonecutter: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 3 }, workDays: 4, job: 'mason', slots: 2, placement: 'any', bourg: true },
   guild: { size: [2, 2], cost: { wood: 40, ashlar: 10, gold: 80 }, workDays: 8, placement: 'any', bourg: true },
@@ -61,7 +65,7 @@ export const BUILD_GROUPS: Record<'homes' | 'food' | 'materials' | 'crafts' | 'f
   homes: ['hut', 'house', 'townhouse', 'storehouse', 'well'],
   food: ['field', 'fertilize', 'hunter', 'mill', 'bakery', 'brewery'],
   materials: ['woodcutter', 'quarry', 'mine', 'pasture', 'stonecutter'],
-  crafts: ['workshop', 'forge', 'weaver', 'guild'],
+  crafts: ['workshop', 'forge', 'weaver', 'guild', 'hall', 'port'],
   faith: ['chapel', 'church', 'cemetery', 'tower', 'palisade', 'wall'],
 };
 export type BuildGroup = keyof typeof BUILD_GROUPS;
@@ -69,4 +73,4 @@ export type BuildGroup = keyof typeof BUILD_GROUPS;
 /** Order of the build menu (the council is never built by the player). */
 export const BUILDABLE: BuildingType[] = ['hut', 'house', 'townhouse', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade',
   'pasture', 'weaver', 'brewery', 'mine', 'forge', 'mill',
-  'bakery', 'stonecutter', 'guild', 'church', 'wall'];
+  'bakery', 'stonecutter', 'guild', 'church', 'wall', 'hall', 'port'];

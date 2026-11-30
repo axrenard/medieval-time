@@ -12,6 +12,7 @@ import { housingCapacity } from './housing';
 import { placeMark } from './marks';
 import { burnHomes, pillage } from './ruins';
 import { reputation } from './legacy';
+import { innOpen, ROAD } from './road';
 import { MARKET, MARKET_GOODS } from './market';
 import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
 import { gainLand, loseLand } from './territory';
@@ -73,7 +74,7 @@ export { holds };
  * (never under a quarter), up to twice as likely when everyone is happy. It also brings them back sooner.
  */
 export const WELCOME = { min: 0.25 };
-export const welcomeBoost = (s: GameState) => Math.max(WELCOME.min, (2 * averageHappiness(s)) / 100) * reputation(s);
+export const welcomeBoost = (s: GameState) => Math.max(WELCOME.min, (2 * averageHappiness(s)) / 100) * reputation(s) * (innOpen(s) ? ROAD.innWelcome : 1);
 /** The weight of an event in the daily draw. */
 export const eventWeight = (s: GameState, def: EventDef) => def.weight * (def.welcoming ? welcomeBoost(s) : 1);
 

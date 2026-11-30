@@ -1,4 +1,5 @@
 import { createRng, type Rng } from './rng';
+import { addRoyalRoad } from './road';
 
 export const T = { grass: 0, fertile: 1, forest: 2, rock: 3, water: 4, ford: 5 } as const;
 export type Terrain = (typeof T)[keyof typeof T];
@@ -16,6 +17,8 @@ export interface GameMap {
   owner: number[];
   /** angle (radians) of each neighbour, from the map centre */
   neighborDirs: number[];
+  /** the royal road: its tiles in order, from one edge of the map to the other (see road.ts) */
+  road?: { x: number; y: number }[];
 }
 
 export const idx = (m: { size: number }, x: number, y: number) => y * m.size + x;
@@ -111,6 +114,7 @@ export function generateMap(seed: number, neighborCount = 3, size = MAP_SIZE): G
 
   const map: GameMap = { size, terrain, owner, neighborDirs };
   ensureHamletResources(map, rng);
+  addRoyalRoad(map, seed);
 
   // Central 8x8 is always clear grass (room for the council and the first huts).
   for (let y = c - 4; y < c + 4; y++) for (let x = c - 4; x < c + 4; x++) terrain[idx(map, x, y)] = T.grass;

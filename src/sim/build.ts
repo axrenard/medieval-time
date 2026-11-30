@@ -1,5 +1,6 @@
 import { HOUSE_COST, TOWNHOUSE_COST } from '../content/balance';
 import { homeFinished } from './legacy';
+import { isRoad } from './road';
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
@@ -8,7 +9,7 @@ import { atLeast, type Building, type BuildingType, type GameState, type Point, 
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'needsRoad' | 'needsWater' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
@@ -24,6 +25,7 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
     }
   for (let ty = y; ty < y + h; ty++)
     for (let tx = x; tx < x + w; tx++) {
+      if (isRoad(map, tx, ty)) return { ok: false, reason: 'road' };
       const t = map.terrain[idx(map, tx, ty)];
       if (t !== T.grass && t !== T.fertile) return { ok: false, reason: 'terrain' };
       if (t !== T.fertile) allFertile = false;
@@ -31,8 +33,18 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
     }
   if (def.placement === 'fertile' && !allFertile) return { ok: false, reason: 'needsFertile' };
   if (def.placement === 'nearRock' && !rockNear(state, x, y, w, h)) return { ok: false, reason: 'needsRock' };
+  // the hall along the royal road, the port on the river bank
+  if (def.placement === 'road' && !besides(state, x, y, w, h, (tx, ty) => isRoad(map, tx, ty))) return { ok: false, reason: 'needsRoad' };
+  if (def.placement === 'water' && !besides(state, x, y, w, h, (tx, ty) => map.terrain[idx(map, tx, ty)] === T.water)) return { ok: false, reason: 'needsWater' };
   for (const [r, n] of Object.entries(def.cost) as [Resource, number][]) if (state.res[r] < n) return { ok: false, reason: 'cost' };
   return { ok: true };
+}
+
+/** A tile right next to the footprint (not a corner) answers the test. */
+function besides(state: GameState, x: number, y: number, w: number, h: number, test: (x: number, y: number) => boolean): boolean {
+  for (let k = 0; k < w; k++) if ((inBounds(state.map, x + k, y - 1) && test(x + k, y - 1)) || (inBounds(state.map, x + k, y + h) && test(x + k, y + h))) return true;
+  for (let k = 0; k < h; k++) if ((inBounds(state.map, x - 1, y + k) && test(x - 1, y + k)) || (inBounds(state.map, x + w, y + k) && test(x + w, y + k))) return true;
+  return false;
 }
 
 function rockNear(state: GameState, x: number, y: number, w: number, h: number): boolean {

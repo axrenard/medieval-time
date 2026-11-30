@@ -25,7 +25,9 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   // the bourg: bakery, stonecutter, guild hall, stone church, stone wall (all around the land, like the palisade)
   | 'bakery' | 'stonecutter' | 'guild' | 'church' | 'wall'
   // the burghers' stone house (built, or a house enlarged in a bourg)
-  | 'townhouse';
+  | 'townhouse'
+  // by the royal road: the old relay (an inn once restored), the market hall; on the river, the port
+  | 'relay' | 'hall' | 'port';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
   | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller'
   | 'baker' | 'mason';

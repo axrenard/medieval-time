@@ -9,7 +9,7 @@ describe('pillage', () => {
   it('ruins buildings but never the council', () => {
     const s = newGame(1);
     pillage(s, fixedRng([0, 0.5, 0.9]), 2);
-    const ruined = s.buildings.filter((b) => b.ruined);
+    const ruined = s.buildings.filter((b) => b.ruined && b.type !== 'relay'); // the old relay by the road is a ruin from the start
     expect(ruined).toHaveLength(2);
     expect(ruined.some((b) => b.type === 'council')).toBe(false);
     expect(ruined.every((b) => !b.built && b.progress === 0)).toBe(true);

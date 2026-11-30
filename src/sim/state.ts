@@ -2,6 +2,7 @@ import { START_RESOURCES } from '../content/balance';
 import { ALL_NOTABLES, HAMLET_NAMES, LORD_NAMES, NAMES_F, NAMES_M, NOTABLES, VILLAGE_NAMES } from '../content/names';
 import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
 import { generateMap, type GameMap } from './map';
+import { placeRelay } from './road';
 import { createRng, type Rng } from './rng';
 import { SAVE_VERSION, type Building, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
 
@@ -93,6 +94,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     put(makeVillager(state, rng, { ageYears: n.age, sex: n.sex, name: n.name, role }), huts[0]);
   for (let i = 0; i < 2; i++) put(makeVillager(state, rng, { ageYears: rng.int(20, 41) }), huts[1]);
   for (let i = 0; i < 2; i++) put(makeVillager(state, rng, { ageYears: rng.int(3, 9) }), huts[1]);
+  placeRelay(state);
   state.rng = rng.state();
   return state;
 }
