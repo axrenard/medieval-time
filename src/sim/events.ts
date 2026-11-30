@@ -16,6 +16,7 @@ import { innOpen, ROAD } from './road';
 import { MARKET, MARKET_GOODS } from './market';
 import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
 import { gainLand, loseLand } from './territory';
+import { settleRevolt, villageStrength } from './domain';
 import { makeVillager } from './state';
 import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
 
@@ -63,6 +64,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('lordRelation' in c) return (c.lordRelation.gte === undefined || s.lord.relation >= c.lordRelation.gte) && (c.lordRelation.lte === undefined || s.lord.relation <= c.lordRelation.lte);
   if ('vassal' in c) return (s.vassalOf !== null) === c.vassal;
   if ('lordTemper' in c) return s.lord.temper === c.lordTemper;
+  if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
   return c.weather.includes(s.weather);
 }
@@ -234,6 +236,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('pillage' in e) pillage(s, rng, e.pillage);
     else if ('fire' in e) burnHomes(s, rng, e.fire);
     else if ('market' in e) for (const r of MARKET_GOODS) { const m = (s.market ??= { prices: {}, sales: 0 }); m.prices[r] = Math.max(MARKET.floor, (m.prices[r] ?? 1) * e.market); }
+    else if ('village' in e) { if (ev.village !== undefined) settleRevolt(s, ev.village, e.village, rng); }
     else if ('battle' in e) {
       const enemy = e.battle === 'lord' ? LORD_STRENGTH : e.battle === 'brigands' ? BRIGANDS : s.neighbors.find((n) => n.id === ev.neighbor)?.strength ?? 0;
       const won = battle(s, rng, enemy);

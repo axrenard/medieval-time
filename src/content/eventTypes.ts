@@ -23,7 +23,9 @@ export type Cond =
   | { vassal: boolean }
   | { lordTemper: Temper }
   /** our strength is at least the overlord's */
-  | { outmatchOverlord: true };
+  | { outmatchOverlord: true }
+  /** our strength is at least that of the village the event is about (a village of the domain) */
+  | { villageWeaker: true };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -78,7 +80,9 @@ export type Effect =
   /** the lord's letter: the hamlet becomes a village (and the neighbours take notice) */
   | { promote: 'village' }
   /** a notable of the village settles (miller, smith) */
-  | { settle: 'miller' | 'smith' | 'priest' | 'merchant' };
+  | { settle: 'miller' | 'smith' | 'priest' | 'merchant' }
+  /** how the revolt of the event's village ends (see domain.ts) */
+  | { village: 'crush' | 'concede' | 'release' };
 
 export interface ChoiceDef {
   id: string;
