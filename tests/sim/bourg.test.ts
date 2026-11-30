@@ -86,3 +86,51 @@ describe('the merchant', () => {
     expect(rb.choices[0].effects).toContainEqual({ settle: 'merchant' });
   });
 });
+
+describe('the burghers’ tax', () => {
+  it('is paid each season by every adult, at the rate the chief sets', async () => {
+    const { seasonalBourg, BOURG_TAX } = await import('../../src/sim/bourg');
+    const { mouths } = await import('../../src/sim/economy');
+    const s = bourg(); s.res.gold = 0; s.taxRate = 'high';
+    seasonalBourg(s);
+    expect(s.res.gold).toBe(BOURG_TAX.high.gold * mouths(s).adults);
+    const v = bourg(); v.rank = 'village'; v.res.gold = 0;
+    seasonalBourg(v);
+    expect(v.res.gold).toBe(0);
+  });
+  it('a heavy tax saddens, no tax cheers', async () => {
+    const { happinessTarget } = await import('../../src/sim/population');
+    const s = bourg(); const v = s.villagers[0];
+    s.taxRate = 'high'; const high = happinessTarget(v, s);
+    s.taxRate = 'none'; const none = happinessTarget(v, s);
+    expect(none).toBeGreaterThan(high);
+  });
+});
+
+describe('the charter of franchise', () => {
+  it('the burghers ask for it once, 16 days after the village became a bourg', async () => {
+    const { dailyBourg, CHARTER } = await import('../../src/sim/bourg');
+    const s = bourg(); s.bourgDay = 0;
+    s.tick = (CHARTER.afterDays - 1) * TICKS_PER_DAY; dailyBourg(s);
+    expect(s.events.pending?.id).not.toBe('charter');
+    s.tick = CHARTER.afterDays * TICKS_PER_DAY; dailyBourg(s);
+    expect(s.events.pending?.id).toBe('charter');
+    s.events.pending = null; s.events.history.charter = CHARTER.afterDays;
+    s.tick += TICKS_PER_DAY; dailyBourg(s);
+    expect(s.events.pending).toBeNull();
+  });
+  it('granted, bought or refused; refused, the burghers riot later', () => {
+    const c = EVENTS.find((e) => e.id === 'charter')!;
+    expect(c.choices.map((x) => x.id)).toEqual(['grant', 'buy', 'refuse']);
+    expect(c.choices[0].effects).toContainEqual({ flag: 'council', set: true });
+    expect(c.choices[2].effects).toContainEqual({ later: 'burghers_riot', days: 8 });
+    expect(EVENTS.find((e) => e.id === 'burghers_riot')?.forced).toBe(true);
+  });
+  it('a council of burghers cheers the bourg', async () => {
+    const { happinessTarget } = await import('../../src/sim/population');
+    const s = bourg(); const v = s.villagers[0];
+    const before = happinessTarget(v, s);
+    s.flags.council = true;
+    expect(happinessTarget(v, s)).toBeGreaterThan(before);
+  });
+});

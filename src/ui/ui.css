@@ -167,6 +167,11 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .dip h3 { margin: 0; font: 600 17px var(--serif); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .dip .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--green); color: #f6efd9; }
 .dip .vassal { background: rgba(142, 47, 47, 0.1); padding: 8px; border-radius: 6px; }
+/* the burghers' tax: four rates side by side (two by two on a phone) */
+.village .rates { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 6px 0; }
+.village .rates .btn { flex-direction: column; align-items: stretch; text-align: center; gap: 2px; }
+.village .rates .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--parchment-deep); font-weight: 600; }
+.village .rates .sub { font-size: 12px; opacity: .8; }
 .dip .trade, .village .trade { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
 /* the goods on one line, buying and selling side by side, the same width */
 .dip .trade select, .village .trade select { flex: 1 1 100%; min-height: var(--tap); }

@@ -6,6 +6,7 @@ import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { lotOf } from '../sim/diplomacy';
+import { BOURG_TAX, TAX_RATES, taxRateOf } from '../sim/bourg';
 import { marketPrice, marketTrade, type Goods } from '../sim/market';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
@@ -85,6 +86,18 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, t('market.help', { sales: Math.round(s.market?.sales ?? 0) }))];
   }
 
+  /** The burghers' tax: four rates, the one in force pressed. */
+  function taxSection(s: GameState): HTMLElement[] {
+    if (!atLeast(s.rank, 'bourg')) return [];
+    const now = taxRateOf(s);
+    return [h('h3', {}, t('tax.title')),
+      h('div', { class: 'rates' }, ...TAX_RATES.map((r) => h('button', {
+        class: 'btn ghost', 'data-tax': r, 'aria-pressed': String(r === now),
+        onclick: () => { ctx.getState().taxRate = r; ctx.onStateChanged(); render(ctx.getState()); },
+      }, h('span', { class: 'name' }, t(`tax.${r}`)), h('span', { class: 'sub' }, t('tax.rate', { gold: BOURG_TAX[r].gold, mood: signed(BOURG_TAX[r].mood) }))))),
+      h('p', { class: 'note' }, t('tax.help', { gold: BOURG_TAX[now].gold * mouths(s).adults }))];
+  }
+
   /** The land: its size, and from the rank of village the ways to make it grow. */
   function territory(s: GameState): HTMLElement[] {
     const out: HTMLElement[] = [h('h3', {}, t('info.land')), h('p', {}, t('info.landSize', { n: hamletSize(s) }))];
@@ -126,6 +139,7 @@ export function mountVillage(ctx: UiContext) {
           h('th', { scope: 'row' }, t(`job.${job}`)),
           ...cells.map((c, i) => h('td', {}, i && c !== '—' ? h('span', {}, c, ' ', icon(RES_ICON[r as Resource])) : c)))))),
       h('p', { class: 'note' }, t('info.jobsHelp')),
+      ...taxSection(s),
       ...marketSection(s),
       ...territory(s),
       h('h3', {}, t('info.population')),

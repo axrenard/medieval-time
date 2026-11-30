@@ -5,6 +5,7 @@ import { economyTick } from './economy';
 import { endChronicle, seasonalChronicle } from './chronicle';
 import { checkRank } from './rank';
 import { dailyMarket } from './market';
+import { dailyBourg, seasonalBourg } from './bourg';
 import { dailyDiplomacy, seasonalDiplomacy } from './diplomacy';
 import { tutorialStep } from './tutorial';
 import { dailyEvents, trigger } from './events';
@@ -58,10 +59,12 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       s.alerts.push({ key: `alert.weather.${s.weather}`, day });
       seasonalPopulation(s, rng);
       seasonalDiplomacy(s, rng);
+      seasonalBourg(s);
     }
     dailyStory(s);
     dailyDiplomacy(s);
     dailyMarket(s);
+    dailyBourg(s);
     checkRank(s);
     dailyEvents(s, rng, EVENTS);
     assignHomes(s);
