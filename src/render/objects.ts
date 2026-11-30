@@ -1,7 +1,7 @@
 import { Container, type Sprite } from 'pixi.js';
 import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
-import { idx, neighborOwner, T } from '../sim/map';
+import { idx, inBounds, neighborOwner, T } from '../sim/map';
 import { createRng } from '../sim/rng';
 import { buffActive } from '../sim/buffs';
 import type { Building, GameState, Point } from '../sim/types';
@@ -28,7 +28,20 @@ const FLAT = new Set(['square', 'field', 'fertilize', 'pasture']);
  * Another look for a building: one home in two has its door and yard on the other side (the light unchanged);
  * the chapel shows its bell once cast, the church its stained glass, the pasture its snow in winter.
  */
+/** The paper mill's picture with its wheel in the water: east (''), south ('l'), north ('br'), west ('bl'). */
+export function millVariant(s: GameState, b: Building): string {
+  const [w, h] = BUILDINGS[b.type].size, m = s.map;
+  const wet = (x: number, y: number) => inBounds(m, x, y) && (m.terrain[idx(m, x, y)] === T.water || m.terrain[idx(m, x, y)] === T.ford);
+  const side = (pts: [number, number][]) => pts.some(([x, y]) => wet(x, y));
+  if (side(Array.from({ length: h }, (_, k) => [b.x + w, b.y + k]))) return '';
+  if (side(Array.from({ length: w }, (_, k) => [b.x + k, b.y + h]))) return 'l';
+  if (side(Array.from({ length: w }, (_, k) => [b.x + k, b.y - 1]))) return 'br';
+  if (side(Array.from({ length: h }, (_, k) => [b.x - 1, b.y + k]))) return 'bl';
+  return '';
+}
+
 function variantOf(s: GameState, b: Building, season: Season): string {
+  if (b.type === 'papermill') return millVariant(s, b);
   if ((b.type === 'hut' || b.type === 'house' || b.type === 'townhouse') && b.id % 2) return 'b';
   if (b.type === 'chapel' && s.flags.bell) return 'bell';
   if (b.type === 'church' && s.flags.glass) return 'glass';

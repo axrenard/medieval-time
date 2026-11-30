@@ -22,7 +22,8 @@ const affordable = (s: GameState, type: BuildingType) =>
   (Object.entries(costOf(s, type)) as [Resource, number][]).every(([r, n]) => s.res[r] >= n)
   && !(isFence(type) && s.flags[type])
   && !(BUILDINGS[type].village && s.rank === 'hamlet')
-  && !(BUILDINGS[type].bourg && !atLeast(s.rank, 'bourg'));
+  && !(BUILDINGS[type].bourg && !atLeast(s.rank, 'bourg'))
+  && !(BUILDINGS[type].city && !atLeast(s.rank, 'city'));
 
 export function mountBuildMenu(ctx: UiContext) {
   const raise = async (type: Fence) => {
@@ -36,7 +37,7 @@ export function mountBuildMenu(ctx: UiContext) {
   const items = BUILDABLE.map((type) => {
     const def = BUILDINGS[type];
     const cost = h('span', { class: 'cost-holder' }, costNodes(def.cost));
-    const tag = def.bourg ? 'ui.bourgOnly' : def.village ? 'ui.villageOnly' : '';
+    const tag = def.city ? 'ui.cityOnly' : def.bourg ? 'ui.bourgOnly' : def.village ? 'ui.villageOnly' : '';
     const el = h('button', {
       class: 'item', 'data-building': type,
       onclick: () => {
@@ -44,7 +45,7 @@ export function mountBuildMenu(ctx: UiContext) {
         if (isFence(type)) void raise(type); else ctx.startPlacement(type);
       },
     },
-    h('span', { class: 'name' }, t(`building.${type}.name`), tag ? h('span', { class: 'tag', 'data-rank': def.bourg ? 'bourg' : 'village' }, t(tag)) : ''),
+    h('span', { class: 'name' }, t(`building.${type}.name`), tag ? h('span', { class: 'tag', 'data-rank': def.city ? 'city' : def.bourg ? 'bourg' : 'village' }, t(tag)) : ''),
     cost,
     h('span', { class: 'sub' }, t(`building.${type}.desc`)));
     return { type, el, cost };
@@ -65,7 +66,7 @@ export function mountBuildMenu(ctx: UiContext) {
     i.el.setAttribute('aria-disabled', String(!affordable(s, i.type)));
     // the rank tag only while the rank is not reached
     const tag = i.el.querySelector<HTMLElement>('[data-rank]');
-    tag?.toggleAttribute('hidden', atLeast(s.rank, tag.dataset.rank as 'village' | 'bourg'));
+    tag?.toggleAttribute('hidden', atLeast(s.rank, tag.dataset.rank as 'village' | 'bourg' | 'city'));
     if (!isFence(i.type)) return;
     const key = JSON.stringify([FENCES[i.type].cost(s), !!s.flags[i.type]]);
     if (key === fenceKeys[i.type]) return;

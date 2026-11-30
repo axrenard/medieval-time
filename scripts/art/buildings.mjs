@@ -3,6 +3,7 @@
 // "b" for the second look of a home (door and yard on the other side, the light unchanged),
 // "bell" for the chapel once its bell is cast, "glass" for the church with its stained glass, "winter" for the pasture.
 // Usage (in site/): node scripts/art/buildings.mjs — then look at them: node scripts/gallery-shot.mjs <out.png>
+import { cityPictures } from './city.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Art, P, PAL, lerp } from './lib.mjs';
 
@@ -705,6 +706,9 @@ pictures['pasture-winter'] = pasture(true);
   a.barrel(0.7, 1.4); a.barrel(0.95, 1.6); a.sack(1.4, 1.5);
   pictures.port = a;
 }
+
+// the town's buildings (V3)
+cityPictures(pictures);
 
 mkdirSync('src/render/art', { recursive: true });
 const points = {};

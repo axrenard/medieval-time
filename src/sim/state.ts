@@ -63,7 +63,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
   const state: GameState = {
     version: SAVE_VERSION, seed, rng: 0, tick: START_TICK, map,
     res: { ...START_RESOURCES }, buildings: [], villagers: [], nextId: 1,
-    jobTargets: { builder: 0, farmer: 0, hunter: 0, woodcutter: 0, quarrier: 0, artisan: 0, guard: 0, shepherd: 0, weaver: 0, brewer: 0, miner: 0, smith: 0, miller: 0, baker: 0, mason: 0 },
+    jobTargets: { builder: 0, farmer: 0, hunter: 0, woodcutter: 0, quarrier: 0, artisan: 0, guard: 0, shepherd: 0, weaver: 0, brewer: 0, miner: 0, smith: 0, miller: 0, baker: 0, mason: 0, furrier: 0, papermaker: 0, soldier: 0 },
     weather: 'normal', today: { hungry: false, cold: false }, recentDeaths: [], alerts: [],
     hamletName: opts.hamletName ?? rng.pick(HAMLET_NAMES), rank: 'hamlet', flags: {}, buffs: [],
     events: { pending: null, history: {}, scheduled: [], lastRandomDay: 0 },

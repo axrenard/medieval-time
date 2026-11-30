@@ -455,6 +455,7 @@ function rock(r: Renderer, winter: boolean, seed: number): Tex {
 export const JOB_COLORS: Record<Job | 'idle', number> = {
   idle: 0x5d7fa8, builder: 0xb8733a, farmer: 0x6d9a3d, hunter: 0x6a5a33, woodcutter: 0xa8443a, quarrier: 0x8a8f96, artisan: 0x3f6f6a, guard: 0x7a2f3a,
   shepherd: 0xd8cfb8, weaver: 0x7a4f8a, brewer: 0xc28a2e, miner: 0x4d4a48, smith: 0x2f2f33, miller: 0xe3dcc8, baker: 0xf0e6cf, mason: 0x9a8f7c,
+  furrier: 0x8a5a33, papermaker: 0xe9e2cf, soldier: 0x3a4a6a,
 };
 
 function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {

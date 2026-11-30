@@ -18,6 +18,8 @@ export interface BuildingDef {
   village?: boolean;
   /** from the rank of bourg only */
   bourg?: boolean;
+  /** from the rank of town only */
+  city?: boolean;
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
@@ -58,19 +60,28 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   church: { size: [3, 3], cost: { wood: 40, ashlar: 60, tools: 6, gold: 150 }, workDays: 16, placement: 'any', unique: true, bourg: true },
   // raised all around the land (like the palisade), never placed
   wall: { size: [2, 2], cost: {}, workDays: 0, placement: 'any', unique: true, bourg: true },
+  // the town: its luxuries, its notables, its defence
+  furrier: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 2 }, workDays: 4, job: 'furrier', slots: 2, placement: 'any', city: true },
+  papermill: { size: [2, 2], cost: { wood: 40, stone: 20, ashlar: 15, tools: 4 }, workDays: 8, job: 'papermaker', slots: 2, placement: 'water', city: true },
+  manor: { size: [2, 2], cost: { wood: 40, ashlar: 30, gold: 40, tools: 4 }, workDays: 10, housing: 8, placement: 'any', city: true },
+  keep: { size: [3, 3], cost: { wood: 40, ashlar: 80, gold: 150, tools: 6 }, workDays: 18, placement: 'any', unique: true, city: true },
+  prison: { size: [2, 2], cost: { wood: 20, ashlar: 20, gold: 60 }, workDays: 8, placement: 'any', unique: true, city: true },
+  barracks: { size: [3, 3], cost: { wood: 60, stone: 40, iron: 20, tools: 4, gold: 100 }, workDays: 12, job: 'soldier', slots: 6, placement: 'any', city: true },
+  arsenal: { size: [3, 3], cost: { wood: 40, ashlar: 60, iron: 40, tools: 10, gold: 400 }, workDays: 20, placement: 'any', unique: true, city: true },
 };
 
 /** The build menu, by use: homes, food, materials, crafts, faith and defence (in this order on the menu). */
 export const BUILD_GROUPS: Record<'homes' | 'food' | 'materials' | 'crafts' | 'faith', BuildingType[]> = {
-  homes: ['hut', 'house', 'townhouse', 'storehouse', 'well'],
+  homes: ['hut', 'house', 'townhouse', 'manor', 'storehouse', 'well'],
   food: ['field', 'fertilize', 'hunter', 'mill', 'bakery', 'brewery'],
   materials: ['woodcutter', 'quarry', 'mine', 'pasture', 'stonecutter'],
-  crafts: ['workshop', 'forge', 'weaver', 'guild', 'hall', 'port'],
-  faith: ['chapel', 'church', 'cemetery', 'tower', 'palisade', 'wall'],
+  crafts: ['workshop', 'forge', 'weaver', 'guild', 'hall', 'port', 'furrier', 'papermill'],
+  faith: ['chapel', 'church', 'cemetery', 'tower', 'palisade', 'wall', 'keep', 'prison', 'barracks', 'arsenal'],
 };
 export type BuildGroup = keyof typeof BUILD_GROUPS;
 
 /** Order of the build menu (the council is never built by the player). */
 export const BUILDABLE: BuildingType[] = ['hut', 'house', 'townhouse', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade',
   'pasture', 'weaver', 'brewery', 'mine', 'forge', 'mill',
-  'bakery', 'stonecutter', 'guild', 'church', 'wall', 'hall', 'port'];
+  'bakery', 'stonecutter', 'guild', 'church', 'wall', 'hall', 'port',
+  'manor', 'furrier', 'papermill', 'keep', 'prison', 'barracks', 'arsenal'];

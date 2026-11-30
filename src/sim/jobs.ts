@@ -4,18 +4,20 @@ import { rectOf } from './grid';
 import { findPath } from './path';
 import { atLeast, type Building, type GameState, type Job, type Villager } from './types';
 
-export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard', 'shepherd', 'weaver', 'brewer', 'miner', 'smith', 'miller', 'baker', 'mason'];
+export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard', 'shepherd', 'weaver', 'brewer', 'miner', 'smith', 'miller', 'baker', 'mason', 'furrier', 'papermaker', 'soldier'];
 /** The village's trades (hidden in the jobs panel of a hamlet). */
 export const VILLAGE_JOBS: readonly Job[] = ['shepherd', 'weaver', 'brewer', 'miner', 'smith', 'miller'];
 /** The bourg's trades. */
 export const BOURG_JOBS: readonly Job[] = ['baker', 'mason'];
 /** A trade shown in the panels: the village's from the rank of village, the bourg's from the rank of bourg. */
-export const jobOpen = (s: GameState, job: Job) => (BOURG_JOBS.includes(job) ? atLeast(s.rank, 'bourg') : s.rank !== 'hamlet' || !VILLAGE_JOBS.includes(job));
+/** The town's trades. */
+export const CITY_JOBS: readonly Job[] = ['furrier', 'papermaker', 'soldier'];
+export const jobOpen = (s: GameState, job: Job) => (CITY_JOBS.includes(job) ? atLeast(s.rank, 'city') : BOURG_JOBS.includes(job) ? atLeast(s.rank, 'bourg') : s.rank !== 'hamlet' || !VILLAGE_JOBS.includes(job));
 export const ADULT_AGE = 14;
 /** The trades the player staffs. Builders are not one: adults without a trade build while there is a site. */
 export const TRADES: readonly Job[] = JOBS.filter((j) => j !== 'builder');
 /** When adults run short, food and firewood keep their hands first. */
-const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'miller', 'quarrier', 'shepherd', 'weaver', 'brewer', 'baker', 'miner', 'smith', 'mason', 'artisan', 'guard'];
+const KEEP_ORDER: readonly Job[] = ['farmer', 'hunter', 'woodcutter', 'miller', 'quarrier', 'shepherd', 'weaver', 'brewer', 'baker', 'miner', 'smith', 'mason', 'furrier', 'papermaker', 'artisan', 'guard', 'soldier'];
 
 const workplaces = (s: GameState, job: Job) => s.buildings.filter((b) => b.built && BUILDINGS[b.type].job === job);
 

@@ -31,10 +31,14 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   // the burghers' stone house (built, or a house enlarged in a bourg)
   | 'townhouse'
   // by the royal road: the old relay (an inn once restored), the market hall; on the river, the port
-  | 'relay' | 'hall' | 'port';
+  | 'relay' | 'hall' | 'port'
+  // the town: furrier, paper mill (by the river), the notables' hôtel, keep, prison, barracks, arsenal
+  | 'furrier' | 'papermill' | 'manor' | 'keep' | 'prison' | 'barracks' | 'arsenal';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
   | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller'
-  | 'baker' | 'mason';
+  | 'baker' | 'mason'
+  // the town's trades
+  | 'furrier' | 'papermaker' | 'soldier';
 export type Trait =
   // from the education of the chief's children (no character traits)
   | 'lettered' | 'seasoned' | 'courtly' | 'woodwise';

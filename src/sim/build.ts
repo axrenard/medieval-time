@@ -16,7 +16,7 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
   const { map } = state;
   const [w, h] = def.size;
   if (def.unique && state.buildings.some((b) => b.type === type)) return { ok: false, reason: 'unique' };
-  if ((def.village && state.rank === 'hamlet') || (def.bourg && !atLeast(state.rank, 'bourg'))) return { ok: false, reason: 'rank' };
+  if ((def.village && state.rank === 'hamlet') || (def.bourg && !atLeast(state.rank, 'bourg')) || (def.city && !atLeast(state.rank, 'city'))) return { ok: false, reason: 'rank' };
   if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
   let allFertile = true;
   for (let ty = y; ty < y + h; ty++)
