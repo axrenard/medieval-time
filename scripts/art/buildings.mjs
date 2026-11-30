@@ -77,26 +77,34 @@ const chapel = (bell) => {
   for (const t of [0.25, 0.5, 0.75]) a.quadR(t - 0.025, t + 0.025, 9, 19, PAL.glass);
   for (const t of [0.2, 0.8]) a.quadL(t - 0.025, t + 0.025, 9, 19, PAL.glass);
   const r = a.roof(26, 24, { o: 0.12, kind: 'slate', ridgeK: 0.75, seed: 32 });
-  // the bell-cote on the ridge: a wooden turret, wide open under an arch, its little slate spire and the cross
-  const b = lerp(r.R1, r.R2, 0.85), K = 1.5;
-  /** a point of the bell-cote, from its foot on the ridge (px, scaled by K) */
-  const S = (dx, dy) => [b[0] + dx * K, b[1] + dy * K];
-  a.poly([S(-8, 3), S(-8, -18), S(8, -18), S(8, 3)], PAL.woodLight);
-  a.poly([S(4, 3), S(4, -18), S(8, -18), S(8, 3)], PAL.wood);
-  const arch = Array.from({ length: 9 }, (_, k) => { const t = Math.PI * k / 8; return S(5.5 * Math.cos(t), -12 - 3 * Math.sin(t)); });
-  a.poly([S(5.5, -1.5), ...arch, S(-5.5, -1.5)], '#3a2a1a');
-  if (bell) {
-    // the bell: hung from its yoke, a narrow crown flaring to a wide lip, the clapper under it
-    a.line(S(-5.5, -13.5), S(5.5, -13.5), PAL.timberDark, 1.6 * K);
-    a.poly([S(-2.4, -13), S(2.4, -13), S(3.2, -10), S(3.6, -6.5), S(5, -4.2), S(-5, -4.2), S(-3.6, -6.5), S(-3.2, -10)], PAL.gold, ' stroke="#8a6a10" stroke-width="0.8"');
-    a.poly([S(-1.6, -12.4), S(-0.4, -12.4), S(-1.2, -5), S(-3, -5)], '#ecd27a', ' fill-opacity="0.8"');
-    a.ellipse(S(0, -4.2), 5 * K, 1.1 * K, '#a8841a');
-    a.circle(S(0, -2.6), 1.3 * K, '#5a4a20');
+  // the bell-cote astride the ridge (at x 1.7, the ridge 50 px up): a little wooden turret seen on its two faces,
+  // an arched opening in each, the bell hung in the front one, a pyramid of slate and the cross
+  const bx = 1.7, by = 1.5, s = 0.25, z0 = 45, z1 = 70;
+  const BL = (t, z) => P(bx - s + 2 * s * t, by + s, z), BR = (t, z) => P(bx + s, by + s - 2 * s * t, z);
+  a.poly([BL(0, z0), BL(1, z0), BL(1, z1), BL(0, z1)], PAL.woodLight);
+  a.poly([BR(0, z0), BR(1, z0), BR(1, z1), BR(0, z1)], PAL.wood);
+  for (const F of [BL, BR]) {
+    const head = Array.from({ length: 9 }, (_, k) => { const t = Math.PI * k / 8; return F(0.5 + 0.3 * Math.cos(t), 63 + 4 * Math.sin(t)); });
+    a.poly([F(0.8, 49), ...head, F(0.2, 49)], '#3a2a1a');
   }
-  a.poly([S(-10, -18), S(0, -32), S(10, -18)], PAL.slate);
-  a.poly([S(0, -32), S(10, -18), S(4, -18)], PAL.slateShade);
-  a.line(S(0, -32), S(0, -41), '#4a3a20', 1.8);
-  a.line(S(-3, -38), S(3, -38), '#4a3a20', 1.8);
+  a.line(BL(0, z0), BL(0, z1), PAL.timberDark, 1.2); a.line(BL(1, z0), BL(1, z1), PAL.timberDark, 1.5); a.line(BR(1, z0), BR(1, z1), PAL.timberDark, 1.2);
+  a.line(BL(0, z1), BL(1, z1), PAL.timberDark, 1.2); a.line(BR(0, z1), BR(1, z1), PAL.timberDark, 1.2);
+  if (bell) {
+    // the bell in the front opening: its yoke, a narrow crown flaring to a wide lip, the clapper under it
+    const c = BR(0.5, 56), S = (dx, dy) => [c[0] + dx, c[1] + dy];
+    a.line(BR(0.24, 63), BR(0.76, 63), PAL.timberDark, 1.8);
+    a.poly([S(-2, -6.5), S(2, -6.5), S(2.7, -3.5), S(3, -0.5), S(4.3, 2.5), S(-4.3, 2.5), S(-3, -0.5), S(-2.7, -3.5)], PAL.gold, ' stroke="#8a6a10" stroke-width="0.7"');
+    a.poly([S(-1.3, -6), S(-0.3, -6), S(-1, 1.6), S(-2.6, 1.6)], '#ecd27a', ' fill-opacity="0.8"');
+    a.ellipse(S(0, 2.5), 4.3, 1, '#a8841a');
+    a.circle(S(0, 4), 1.3, '#5a4a20');
+  }
+  const so = 0.05, apex = P(bx, by, z1 + 18);
+  const sD = P(bx - s - so, by + s + so, z1), sC = P(bx + s + so, by + s + so, z1), sB = P(bx + s + so, by - s - so, z1);
+  a.poly([sD, sC, apex], PAL.slate);
+  a.poly([sC, sB, apex], PAL.slateShade);
+  a.line(sD, sC, PAL.slateLine, 1); a.line(sC, sB, PAL.slateLine, 1);
+  a.line(apex, [apex[0], apex[1] - 10], '#4a3a20', 1.8);
+  a.line([apex[0] - 3, apex[1] - 7], [apex[0] + 3, apex[1] - 7], '#4a3a20', 1.8);
   return a;
 };
 pictures.chapel = chapel(false);
@@ -161,16 +169,16 @@ const church = (glass) => {
   a.line(T.R(0.5, 80), T.R(0.5, 84), '#2a2622', 0.9); a.line(T.R(0.5, 80), T.R(0.58, 80), '#2a2622', 0.9);
   // the belfry: an arched opening on each face
   for (const F of [T.L, T.R]) arched(F, 0.5, 0.12, 88, 100, '#2a2622');
-  // the cornice, the onion dome, the golden ball and the cross
+  // the cornice, a plain spire of slate (its two faces seen), the golden ball and the cross
   quad(T.L, -0.03, 1.03, top, top + 3, PAL.stoneShade); quad(T.R, -0.03, 1.03, top, top + 3, PAL.joint);
-  const c = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, top + 3), wd = 20;
-  const onion = [[-0.8, 0], [-1.05, -6], [-1, -12], [-0.72, -19], [-0.32, -25], [-0.12, -29], [0, -33]];
-  a.poly([...onion.map(([x, y]) => [c[0] + x * wd, c[1] + y]), ...onion.slice(0, -1).reverse().map(([x, y]) => [c[0] - x * wd, c[1] + y])], '#6f7a86');
-  a.poly([...onion.map(([x, y]) => [c[0] - x * wd, c[1] + y])], '#56606b');
-  a.ellipse([c[0], c[1]], 0.85 * wd, 4, '#4d5660');
-  a.circle([c[0], c[1] - 35], 2.4, PAL.gold);
-  a.line([c[0], c[1] - 37], [c[0], c[1] - 49], '#4a3a20', 1.8);
-  a.line([c[0] - 4, c[1] - 45], [c[0] + 4, c[1] - 45], '#4a3a20', 1.8);
+  const so = 0.05, sz = top + 3, apex = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, sz + 38);
+  const sD = P(tx0 - so, ty1 + so, sz), sC = P(tx1 + so, ty1 + so, sz), sB = P(tx1 + so, ty0 - so, sz);
+  a.poly([sD, sC, apex], '#7d8894');
+  a.poly([sC, sB, apex], '#5f6a76');
+  a.line(sD, sC, '#4d5660', 1); a.line(sC, sB, '#4d5660', 1); a.line(sC, apex, '#4d5660', 0.8);
+  a.circle([apex[0], apex[1] - 1.5], 2.2, PAL.gold);
+  a.line([apex[0], apex[1] - 3], [apex[0], apex[1] - 14], '#4a3a20', 1.8);
+  a.line([apex[0] - 4, apex[1] - 10], [apex[0] + 4, apex[1] - 10], '#4a3a20', 1.8);
 
   // the porch before the door: two posts of stone, a little gabled roof of tiles
   const px0 = tx1, px1 = 2.95, py0 = 1.25, py1 = 1.75, pz = 15;
