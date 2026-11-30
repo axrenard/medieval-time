@@ -73,50 +73,70 @@ export class TerrainLayer {
     this.drawBorder();
   }
 
-  /** Dashed line with boundary stones around the hamlet's land. */
+  /** Where the fence pieces go: the object layer, so that each piece is sorted with the buildings, trees and people. */
+  fenceLayer: Container | null = null;
+  private fencePieces: Graphics[] = [];
+
+  /**
+   * The border: a dashed line with boundary stones on the ground; a palisade or a stone wall standing on it.
+   * Each piece of fence is drawn apart and placed at the depth of its edge, so that a piece at the back passes behind
+   * what stands inside the land, and a piece at the front passes in front of it.
+   */
   drawBorder(): void {
     const { map } = this.state;
     const g = this.border.clear();
     const own = (x: number, y: number) => x >= 0 && y >= 0 && x < map.size && y < map.size && map.owner[idx(map, x, y)] === OWNER_HAMLET;
     let n = 0;
     const stones: { x: number; y: number }[] = [];
-    const fence: [{ x: number; y: number }, { x: number; y: number }][] = [];
+    const fence: { a: Point; b: Point; depth: number }[] = [];
     for (let y = 0; y < map.size; y++)
       for (let x = 0; x < map.size; x++) {
         if (!own(x, y)) continue;
         const top = tileToScreen(x, y), right = tileToScreen(x + 1, y), bottom = tileToScreen(x + 1, y + 1), left = tileToScreen(x, y + 1);
-        const edges: [boolean, typeof top, typeof top][] = [
-          [!own(x + 1, y), right, bottom], [!own(x, y + 1), left, bottom], [!own(x - 1, y), top, left], [!own(x, y - 1), top, right],
+        // each open edge, with the depth of its middle (tile coordinates: x + y)
+        const edges: [boolean, Point, Point, number][] = [
+          [!own(x + 1, y), right, bottom, x + y + 1.5], [!own(x, y + 1), left, bottom, x + y + 1.5],
+          [!own(x - 1, y), top, left, x + y + 0.5], [!own(x, y - 1), top, right, x + y + 0.5],
         ];
-        for (const [open, a, b] of edges) {
+        for (const [open, p, q, depth] of edges) {
           if (!open) continue;
-          const m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-          g.moveTo(a.x + (m.x - a.x) * 0.15, a.y + (m.y - a.y) * 0.15).lineTo(m.x - (m.x - a.x) * 0.15, m.y - (m.y - a.y) * 0.15);
-          if (n++ % 5 === 0) stones.push(a);
-          fence.push([a, b]);
+          const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+          g.moveTo(p.x + (m.x - p.x) * 0.15, p.y + (m.y - p.y) * 0.15).lineTo(m.x - (m.x - p.x) * 0.15, m.y - (m.y - p.y) * 0.15);
+          if (n++ % 5 === 0) stones.push(p);
+          fence.push({ a: p, b: q, depth });
         }
       }
     g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
-    if (this.state.flags.wall) {
-      // the stone wall: a grey band with crenels all along the border
-      for (const [a, b] of fence) {
-        g.poly([a.x, a.y, b.x, b.y, b.x, b.y - 12, a.x, a.y - 12]).fill(0xb3ac9c).stroke({ width: 0.8, color: 0x5a554b });
+    for (const piece of this.fencePieces) piece.destroy();
+    this.fencePieces = [];
+    const kind = this.state.flags.wall ? 'wall' : this.state.flags.palisade ? 'palisade' : null;
+    if (!kind || !this.fenceLayer) {
+      for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+      return;
+    }
+    for (const { a, b, depth } of fence) {
+      const piece = new Graphics();
+      if (kind === 'wall') {
+        // a stretch of stone wall: its face, a coping, three merlons
+        piece.poly([a.x, a.y, b.x, b.y, b.x, b.y - 12, a.x, a.y - 12]).fill(0xb3ac9c).stroke({ width: 0.8, color: 0x5a554b });
+        piece.poly([a.x, a.y - 12, b.x, b.y - 12, b.x, b.y - 14, a.x, a.y - 14]).fill(0xd9d3c4);
         for (const k of [0.1, 0.45, 0.8]) {
           const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, dx = (b.x - a.x) * 0.15, dy = (b.y - a.y) * 0.15;
-          g.poly([x, y - 12, x + dx, y + dy - 12, x + dx, y + dy - 16, x, y - 16]).fill(0xd9d3c4).stroke({ width: 0.6, color: 0x5a554b });
+          piece.poly([x, y - 14, x + dx, y + dy - 14, x + dx, y + dy - 18, x, y - 18]).fill(0xd9d3c4).stroke({ width: 0.6, color: 0x5a554b });
+        }
+      } else {
+        // a stretch of palisade: pointed stakes and a rail
+        piece.moveTo(a.x, a.y - 7).lineTo(b.x, b.y - 7).stroke({ width: 1.2, color: C.woodDark, alpha: 0.9 });
+        for (const k of [0.17, 0.5, 0.83]) {
+          const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+          piece.rect(x - 1.3, y - 12, 2.6, 12).fill(C.wood);
+          piece.poly([x - 1.3, y - 12, x, y - 15, x + 1.3, y - 12]).fill(C.woodLight);
         }
       }
-    } else if (this.state.flags.palisade) {
-      // the palisade: pointed stakes all along the border
-      for (const [a, b] of fence) for (const k of [0.17, 0.5, 0.83]) {
-        const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
-        g.rect(x - 1.3, y - 12, 2.6, 12).fill(C.wood);
-        g.poly([x - 1.3, y - 12, x, y - 15, x + 1.3, y - 12]).fill(C.woodLight);
-      }
-      g.moveTo(0, 0);
-      for (const [a, b] of fence) g.moveTo(a.x, a.y - 7).lineTo(b.x, b.y - 7);
-      g.stroke({ width: 1.2, color: C.woodDark, alpha: 0.9 });
-    } else for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
+      piece.zIndex = depth;
+      this.fenceLayer.addChild(piece);
+      this.fencePieces.push(piece);
+    }
   }
 
   /** The territory changed (land gained or lost): new border, new tints. */
@@ -141,15 +161,44 @@ export class TerrainLayer {
   /**
    * The villagers' daily ways wear the grass into paths: each way is a soft band of earth from home to work,
    * and where many ways meet, the bands pile up into a well-trodden track.
+   * From the rank of bourg, the ways are paved: stone roads with a kerb and cobbles.
    */
-  setPaths(ways: Point[][]): void {
+  setPaths(ways: Point[][], paved = false): void {
     const g = this.paths.clear();
-    for (const way of ways) {
-      if (way.length < 2) continue;
-      const p0 = tileToScreen(way[0].x, way[0].y);
-      g.moveTo(p0.x, p0.y);
-      for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
-      g.stroke({ width: 10, color: C.path, alpha: this.winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
+    if (!paved) {
+      for (const way of ways) {
+        if (way.length < 2) continue;
+        const p0 = tileToScreen(way[0].x, way[0].y);
+        g.moveTo(p0.x, p0.y);
+        for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
+        g.stroke({ width: 10, color: C.path, alpha: this.winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
+      }
+      return;
+    }
+    // each stretch of road once, however many ways share it
+    const segs = new Map<string, [Point, Point]>();
+    for (const way of ways)
+      for (let k = 1; k < way.length; k++) {
+        const p = way[k - 1], q = way[k];
+        const key = [`${Math.round(p.x * 2)},${Math.round(p.y * 2)}`, `${Math.round(q.x * 2)},${Math.round(q.y * 2)}`].sort().join('|');
+        if (!segs.has(key)) segs.set(key, [tileToScreen(p.x, p.y), tileToScreen(q.x, q.y)]);
+      }
+    const strokeAll = (width: number, color: number) => {
+      for (const [p, q] of segs.values()) g.moveTo(p.x, p.y).lineTo(q.x, q.y);
+      g.stroke({ width, color, cap: 'round', join: 'round' });
+    };
+    strokeAll(15, this.winter ? 0xb9c2c9 : C.stoneDark);
+    strokeAll(12, this.winter ? 0xe6ebee : 0xc4bcae);
+    // cobbles in two rows along each stretch
+    for (const [p, q] of segs.values()) {
+      const len = Math.hypot(q.x - p.x, q.y - p.y);
+      if (len < 1) continue;
+      const ux = (q.x - p.x) / len, uy = (q.y - p.y) / len;
+      for (let d = 2, k = 0; d < len; d += 4.5, k++)
+        for (const side of [-2.6, 2.6]) {
+          const x = p.x + ux * (d + (side > 0 ? 2.2 : 0)) - uy * side, y = p.y + uy * (d + (side > 0 ? 2.2 : 0)) + ux * side;
+          g.ellipse(x, y, 1.9, 1.1).fill(this.winter ? 0xd5dee6 : (k + (side > 0 ? 1 : 0)) % 3 ? C.stone : C.stoneLight);
+        }
     }
   }
 

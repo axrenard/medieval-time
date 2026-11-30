@@ -1,7 +1,7 @@
 import { Container, type Application } from 'pixi.js';
 import { dayOf, isNight, seasonOf, type Season } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
-import type { GameState, Point } from '../sim/types';
+import { atLeast, type GameState, type Point } from '../sim/types';
 import { Camera } from './camera';
 import { Effects } from './effects';
 import { tileToScreen } from './iso';
@@ -32,6 +32,9 @@ export function createView(app: Application, state: GameState): GameView {
   const objects = new ObjectLayer(state, textures);
   const walkers = new Walkers(objects.container, textures);
   const effects = new Effects(textures);
+  // the palisade or the wall: its pieces are sorted with the buildings, trees and villagers
+  terrain.fenceLayer = objects.container;
+  terrain.drawBorder();
   world.addChild(terrain.container, terrain.paths, terrain.border, objects.container, effects.smoke);
   app.stage.addChild(world, effects.sky);
 
@@ -46,7 +49,7 @@ export function createView(app: Application, state: GameState): GameView {
   const sync = (s: GameState) => {
     objects.syncBuildings(s, season);
     walkers.sync(s, occupancy(s));
-    terrain.setPaths(walkers.ways());
+    terrain.setPaths(walkers.ways(), atLeast(s.rank, 'bourg'));
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

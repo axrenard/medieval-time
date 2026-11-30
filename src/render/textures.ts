@@ -3,7 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
 import { T, type Terrain } from '../sim/map';
 import { createRng } from '../sim/rng';
-import type { BuildingType, Job, Point } from '../sim/types';
+import { RANKS, type BuildingType, type Job, type Point, type Rank } from '../sim/types';
 import { C } from './palette';
 import churchSvg from './art/church.svg?raw';
 import chapelSvg from './art/chapel.svg?raw';
@@ -163,6 +163,82 @@ function house(g: Graphics, w: number, h: number, s: HouseStyle): Point | null {
 
 function logPile(g: Graphics, x: number, y: number) {
   for (let k = 0; k < 3; k++) for (let j = 0; j < 3 - k; j++) g.circle(x + j * 5 + k * 2.5, y - k * 4, 2.6).fill(j % 2 ? C.woodLight : C.wood).stroke({ width: 0.8, color: C.woodDark });
+}
+
+/**
+ * The village square, as it grows with the rank: packed earth and a camp fire (hamlet), a stone kerb, stepping stones
+ * and a gravel ring (village), cobbles, bollards and a stone brazier (bourg), flagstones and a fountain (town).
+ */
+function squareTex(r: Renderer, rank: Rank, season: Season): BuildingTex {
+  const g = new Graphics();
+  const w = 4, h = 4, winter = season === 3;
+  const rng = createRng(4040);
+  const corners = [P(0, 0), P(w, 0), P(w, h), P(0, h)];
+  const inner = (k: number) => poly(P(k, k), P(w - k, k), P(w - k, h - k), P(k, h - k));
+  const c = P(w / 2, h / 2);
+  let fire: Point | null = { x: c[0], y: c[1] };
+  if (rank === 'hamlet') {
+    diamond(g, w, h, winter ? C.snowShade : 0xb79c6c);
+    for (let k = 0; k < 70; k++) {
+      const [x, y] = P(0.2 + rng.next() * (w - 0.4), 0.2 + rng.next() * (h - 0.4));
+      g.ellipse(x, y, 2.6, 1.3).fill(winter ? 0xc4ced8 : rng.chance(0.5) ? 0xa88d5e : 0xc8b084);
+    }
+    g.poly(poly(...corners)).stroke({ width: 2, color: C.stoneDark, alpha: 0.5 });
+    fireRing(g, ...c);
+  } else if (rank === 'village') {
+    diamond(g, w, h, winter ? C.snowShade : 0xc2a776);
+    // a kerb of laid stones all round
+    for (let k = 0; k < 4; k++) {
+      const [a, b] = [corners[k], corners[(k + 1) % 4]];
+      for (let t = 0.02; t < 1; t += 0.06) g.ellipse(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 3.4, 1.8).fill(rng.chance(0.5) ? C.stoneLight : C.stone).stroke({ width: 0.6, color: C.stoneDark });
+    }
+    // stepping stones from each side to the fire
+    for (const [ix, iy] of [[0.4, 2], [3.6, 2], [2, 0.4], [2, 3.6]] as const)
+      for (let t = 0; t < 1; t += 0.2) {
+        const [x, y] = P(ix + (2 - ix) * t * 0.8, iy + (2 - iy) * t * 0.8);
+        g.ellipse(x, y, 4.2, 2.1).fill(winter ? 0xdfe6ea : C.stoneLight).stroke({ width: 0.6, color: C.stoneDark });
+      }
+    g.ellipse(c[0], c[1], 22, 11).fill(winter ? 0xd5dee6 : 0xd6c8a6);
+    for (let k = 0; k < 40; k++) { const a = rng.next() * 6.283, d = 8 + rng.next() * 12; g.circle(c[0] + Math.cos(a) * d, c[1] + Math.sin(a) * d * 0.5, 0.9).fill(C.stoneDark); }
+    fireRing(g, ...c);
+  } else {
+    // cobbles (bourg) or large flagstones (town), in rows across the square
+    const flag = rank === 'city';
+    diamond(g, w, h, winter ? 0xe3e8ec : flag ? 0xcfc6b4 : 0xb3a994);
+    const step = flag ? 0.5 : 0.25;
+    for (let iy = 0; iy < h - 1e-6; iy += step)
+      for (let ix = (iy / step) % 2 ? step / 2 : 0; ix < w - 1e-6; ix += step) {
+        const x1 = Math.min(w, ix + step);
+        const q = poly(P(ix + 0.02, iy + 0.02), P(x1 - 0.02, iy + 0.02), P(x1 - 0.02, iy + step - 0.02), P(ix + 0.02, iy + step - 0.02));
+        const shade = rng.next();
+        g.poly(q).fill(winter ? (shade < 0.5 ? 0xf2f5f7 : 0xdfe6ea) : flag ? (shade < 0.33 ? 0xd9d1c0 : shade < 0.66 ? 0xcbc2af : 0xbfb5a1) : (shade < 0.33 ? 0xc4bcae : shade < 0.66 ? 0xb0a898 : 0xa39b8c));
+      }
+    // a kerb, and the town's bollards at the corners
+    g.poly(poly(...corners)).stroke({ width: 3, color: C.stoneDark, alpha: 0.9 });
+    g.poly(inner(0.12)).stroke({ width: 1, color: C.stoneDark, alpha: 0.4 });
+    for (const [x, y] of corners) { g.rect(x - 2.5, y - 9, 5, 9).fill(C.stoneLight).stroke({ width: 0.6, color: C.stoneDark }); g.ellipse(x, y - 9, 2.5, 1.2).fill(C.stone); }
+    if (flag) {
+      // the fountain: a round basin, a column, water
+      g.ellipse(c[0], c[1] + 2, 26, 13).fill({ color: 0, alpha: 0.12 });
+      g.ellipse(c[0], c[1], 24, 12).fill(C.stoneDark);
+      g.ellipse(c[0], c[1] - 4, 24, 12).fill(C.stoneLight);
+      g.ellipse(c[0], c[1] - 4, 20, 10).fill(winter ? 0xcfe0ec : C.water);
+      g.ellipse(c[0] - 4, c[1] - 6, 8, 3).fill({ color: 0xffffff, alpha: 0.35 });
+      g.rect(c[0] - 3, c[1] - 26, 6, 22).fill(C.stoneLight).stroke({ width: 0.8, color: C.stoneDark });
+      g.ellipse(c[0], c[1] - 26, 8, 3.5).fill(C.stone);
+      if (!winter) for (const dx of [-5, 5]) g.moveTo(c[0] + dx * 0.4, c[1] - 27).quadraticCurveTo(c[0] + dx * 1.6, c[1] - 30, c[0] + dx * 2.4, c[1] - 9).stroke({ width: 1.2, color: 0xbfe0f2 });
+      fire = null;
+    } else {
+      // the brazier of the bourg: a stone basin on a step, the council fire in it
+      g.ellipse(c[0], c[1], 16, 8).fill(C.stoneDark);
+      g.ellipse(c[0], c[1] - 2, 16, 8).fill(C.stoneLight);
+      g.ellipse(c[0], c[1] - 4, 9, 4.5).fill(C.stoneDark);
+      g.ellipse(c[0], c[1] - 5, 7, 3.4).fill(0x3a2a1a);
+      fire = { x: c[0], y: c[1] - 5 };
+    }
+  }
+  const t = bake(r, g);
+  return { ...t, chimney: null, fire };
 }
 
 function fireRing(g: Graphics, x: number, y: number) {
@@ -573,6 +649,8 @@ export interface Textures {
   banner: Tex;
   /** what stands on the village square, depending on the season and the hamlet's life */
   props: { maypole: Tex; table: Tex; stall: Tex };
+  /** the village square, by rank and season */
+  squares: Record<Rank, Record<Season, BuildingTex>>;
   puff: Tex;
   flake: Tex;
   drop: Tex;
@@ -609,6 +687,7 @@ export function createTextures(r: Renderer): Textures {
     ruins: Object.fromEntries([...sizes].map((k) => { const [w, h] = k.split('x').map(Number); return [k, ruins(r, w, h)]; })),
     banner: bake(r, new Graphics().moveTo(0, 0).lineTo(0, -40).stroke({ width: 2, color: 0x3b2a1a }).poly([0, -40, 20, -35, 0, -28]).fill(0xffffff)),
     props: { maypole: maypole(r), table: feastTable(r), stall: stall(r) },
+    squares: Object.fromEntries(RANKS.map((rank) => [rank, Object.fromEntries(([0, 1, 2, 3] as Season[]).map((s) => [s, squareTex(r, rank, s)]))])) as Textures['squares'],
     puff: bake(r, new Graphics().circle(0, 0, 6).fill(0xffffff)),
     flake: bake(r, new Graphics().circle(0, 0, 1.6).fill(0xffffff)),
     drop: bake(r, new Graphics().moveTo(0, 0).lineTo(-1.5, 9).stroke({ width: 1.2, color: 0xcfe3f2 })),

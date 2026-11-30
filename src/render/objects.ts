@@ -20,6 +20,9 @@ function boundsOf(s: Sprite, t: Tex): ViewRect {
 /** Depth for iso sorting: sum of the object's centre coordinates in tile space. */
 export const depthOf = (x: number, y: number) => x + y;
 
+/** Buildings that are flat ground: drawn under the villagers who work on them. */
+const FLAT = new Set(['square', 'field', 'fertilize', 'pasture']);
+
 /** Homes drawn the other way round for one building in two. */
 const FLIPPED = new Set(['hut', 'house']);
 
@@ -98,15 +101,17 @@ export class ObjectLayer {
       seen.add(b.id);
       const [w, h] = BUILDINGS[b.type].size;
       const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
-      const key = b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' || b.type === 'square' || b.type === 'pasture' ? season : 0}`;
-      const t = b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
+      const square = b.type === 'square' && b.built && !b.ruined;
+      const key = square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' || b.type === 'pasture' ? season : 0}`;
+      // the square grows with the rank (earth, stones, cobbles, flagstones)
+      const t = square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier] : this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {
         e = { s: sprite(t), key: '' };
         const p = tileToScreen(b.x, b.y);
         e.s.position.set(p.x, p.y);
-        // the square is flat ground: under every object, so nothing on it or beside it is ever hidden
-        e.s.zIndex = b.type === 'square' ? -1e4 : depthOf(b.x + w / 2, b.y + h / 2);
+        // flat ground (the square, fields, a pasture): under every object, so nothing on it or beside it is ever hidden
+        e.s.zIndex = FLAT.has(b.type) ? -1e4 : depthOf(b.x + w / 2, b.y + h / 2);
         // homes are not all alike: one in two is drawn the other way round (a square footprint stays the same)
         if (FLIPPED.has(b.type) && b.id % 2) e.s.scale.x = -1;
         this.container.addChild(e.s);
@@ -120,7 +125,7 @@ export class ObjectLayer {
       const chimney = b.built ? this.tex.buildings[season][b.type].chimney : null;
       if (chimney) this.chimneys.set(b.id, { x: e.s.x + chimney.x * e.s.scale.x, y: e.s.y + chimney.y });
       else this.chimneys.delete(b.id);
-      const fire = b.built ? this.tex.buildings[season][b.type].fire : null;
+      const fire = square ? this.tex.squares[state.rank][season].fire : b.built ? this.tex.buildings[season][b.type].fire : null;
       if (fire) this.fires.set(b.id, { x: e.s.x + fire.x * e.s.scale.x, y: e.s.y + fire.y });
     }
     for (const [id, e] of this.buildings)
