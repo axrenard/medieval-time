@@ -5,6 +5,7 @@ import {
   ABSORB, ally, askHelp, buyFreedom, claimLand, conquer, COOLDOWN, proposeUnion, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
   type ActionResult, type Dealing,
 } from '../sim/diplomacy';
+import { buyFreeFair, buySerfs, FREE_FAIR, SERFS, serfsWait } from '../sim/settlers';
 import { atLeast, type GameState, type Neighbor, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
@@ -88,6 +89,26 @@ export function mountDiplomacy(ctx: UiContext) {
       h('p', { class: 'note' }, left ? t('dip.steward.next', { n: left }) : t('dip.steward.rule')));
   }
 
+  /** What the king grants for écus (from the rank of village): serfs bought free, the charter of a free fair. */
+  function favours(s: GameState): HTMLElement | string {
+    if (s.rank === 'hamlet') return '';
+    const left = serfsWait(s), coming = s.events.scheduled.some((e) => e.id === 'serfs_freed');
+    const grant = (fn: () => ActionResult, okKey: string) => () => {
+      const r = fn();
+      ctx.toast(r.ok ? t(okKey) : t(`favour.reason.${r.reason}`, { n: serfsWait(ctx.getState()), beds: SERFS.n }));
+      ctx.onStateChanged();
+      render(ctx.getState());
+    };
+    const serfs = t('dip.serfs', { n: SERFS.n, gold: SERFS.n * SERFS.price });
+    return h('div', { class: 'favours', 'data-favours': '' },
+      h('h4', {}, t('dip.favours')),
+      h('div', { class: 'actions' },
+        h('button', { class: 'btn ghost', 'data-serfs': '', 'aria-disabled': String(left > 0 || coming), onclick: grant(() => buySerfs(s), 'dip.ok.serfs') }, left ? t('dip.wait', { label: serfs, n: left }) : serfs),
+        s.flags.freeFair ? '' : h('button', { class: 'btn ghost', 'data-fair': '', onclick: grant(() => buyFreeFair(s), 'dip.ok.fair') }, t('dip.fair', { gold: FREE_FAIR.price }))),
+      h('p', { class: 'note' }, coming ? t('dip.serfs.coming') : t('dip.serfs.help', { n: SERFS.n })),
+      h('p', { class: 'note' }, s.flags.freeFair ? t('dip.fair.held') : t('dip.fair.help')));
+  }
+
   function render(s: GameState) {
     const tax = taxAmount(s);
     const lord = h('section', { class: 'card lord' },
@@ -96,7 +117,7 @@ export function mountDiplomacy(ctx: UiContext) {
       h('dl', {},
         h('dt', {}, t('dip.relation')), h('dd', {}, t(`relation.${relationLabel(s.lord.relation)}`)),
         h('dt', {}, t('dip.tax')), h('dd', {}, t(atLeast(s.rank, 'bourg') ? 'dip.tax.gold' : 'dip.tax.amount', { gold: tax.gold, food: tax.food }))),
-      steward(s));
+      steward(s), favours(s));
     const adults = workforce(s).length, guards = 2 * s.villagers.filter((v) => v.job === 'guard').length;
     const total = Math.floor(ourStrength(s));
     const ours = h('section', { class: 'card ours' },
@@ -124,7 +145,7 @@ export function mountDiplomacy(ctx: UiContext) {
     signature = sig(s);
   }
 
-  const sig = (s: GameState) => JSON.stringify([s.rank, s.lord.steward, s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength, n.absorbed]),
+  const sig = (s: GameState) => JSON.stringify([s.rank, s.lord.steward, s.lord.serfs, s.flags.freeFair, s.events.scheduled.length, s.lord.relation, s.vassalOf, s.neighbors.map((n) => [n.relation, n.allied, n.strength, n.absorbed]),
     Math.floor(ourStrength(s)), s.villagers.length, dayOf(s.tick), goods]);
 
   return {

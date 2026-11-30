@@ -49,7 +49,11 @@ export const atLeast = (rank: Rank, min: Rank) => RANKS.indexOf(rank) >= RANKS.i
 export type Temper = 'greedy' | 'pious' | 'warlike' | 'friendly' | 'fair';
 
 /** steward: first day the lord's steward deals again (once a season). */
-export interface Lord { name: string; temper: Temper; relation: number; steward?: number }
+export interface Lord {
+  name: string; temper: Temper; relation: number; steward?: number;
+  /** the day serfs can be bought free from him again */
+  serfs?: number;
+}
 
 /** A neighbouring village, summed up (no economy of its own). */
 export interface Neighbor {
@@ -100,6 +104,8 @@ export interface GameState {
   hamletName: string;
   rank: Rank;
   flags: Record<string, boolean>;
+  /** the crier sent round the towns: how many times, and the day he can go again */
+  crier?: { calls: number; next: number };
   buffs: { id: string; until: number }[];
   events: {
     pending: PendingEvent | null;

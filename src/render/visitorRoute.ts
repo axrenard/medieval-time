@@ -10,9 +10,9 @@ export type VisitorKind = 'rider' | 'cart' | 'pilgrim' | 'traveller';
 /** The events that bring people to the square: the king's men ride in, merchants drive a cart, pilgrims and newcomers walk. */
 const KINDS: Record<VisitorKind, string[]> = {
   rider: ['lord_envoy', 'lord_tax', 'royal_tax', 'lord_levy', 'lord_decree', 'land_offer', 'lord_letter', 'bourg_levy', 'jealous_lord', 'banquet', 'lord_punitive'],
-  cart: ['merchant', 'merchant_caravan', 'cloth_merchant', 'fair', 'market_day', 'merchant_loan', 'merchant_repay'],
+  cart: ['merchant', 'merchant_caravan', 'cloth_merchant', 'fair', 'market_day', 'merchant_loan', 'merchant_repay', 'free_fair'],
   pilgrim: ['pilgrims', 'relic_pilgrims'],
-  traveller: ['refugees', 'travellers_settle', 'families_come', 'land_settlers', 'fever_family'],
+  traveller: ['refugees', 'travellers_settle', 'families_come', 'land_settlers', 'fever_family', 'crier_family', 'serfs_freed'],
 };
 
 export function visitorKind(eventId: string): VisitorKind | null {

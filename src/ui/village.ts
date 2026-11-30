@@ -9,6 +9,7 @@ import { activeLegacy } from '../sim/legacy';
 import { relayReached, ROAD, roadGap } from '../sim/road';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
+import { callCrier, CRIER, crierPrice, crierWait } from '../sim/settlers';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
@@ -109,8 +110,24 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, t('land.help'))];
   }
 
+  /** The crier: écus spent for a family found in the towns around (from the rank of village). */
+  function crierSection(s: GameState): HTMLElement[] {
+    if (!atLeast(s.rank, 'village')) return [];
+    const left = crierWait(s), coming = s.events.scheduled.some((e) => e.id === 'crier_family');
+    const label = t('crier.call', { gold: crierPrice(s) });
+    const call = () => {
+      const r = callCrier(ctx.getState());
+      ctx.toast(r.ok ? t('crier.ok') : t(`favour.reason.${r.reason}`, { n: crierWait(ctx.getState()), beds: CRIER.minBeds }));
+      ctx.onStateChanged();
+      render(ctx.getState());
+    };
+    return [h('h3', {}, t('crier.title')),
+      h('div', { class: 'actions' }, h('button', { class: 'btn ghost', 'data-crier': '', 'aria-disabled': String(left > 0 || coming), onclick: call }, left ? t('dip.wait', { label, n: left }) : label)),
+      h('p', { class: 'note' }, coming ? t('crier.coming') : t('crier.help', { beds: CRIER.minBeds }))];
+  }
+
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.crier, crierWait(s), s.events.scheduled.length]);
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {
@@ -130,7 +147,7 @@ export function mountVillage(ctx: UiContext) {
 
   function domainSection(s: GameState): HTMLElement[] {
     const next = s.rank === 'village' ? [h('h3', {}, t('goal.bourg.title')), h('p', { class: 'note' }, t('dip.bourg.goal', { n: s.neighbors.filter((x) => x.absorbed).length, total: s.neighbors.length }))] : [];
-    return [...goalSection(s), ...next, ...territory(s), ...roadSection(s)];
+    return [...goalSection(s), ...next, ...territory(s), ...crierSection(s), ...roadSection(s)];
   }
 
   function render(s: GameState) {

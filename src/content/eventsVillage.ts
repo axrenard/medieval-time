@@ -169,4 +169,22 @@ export const VILLAGE_LIFE: EventDef[] = [
       { id: 'skip', effects: [] },
     ],
   },
+  // ---- écus that bring people (sim/settlers.ts): the crier's family, the serfs bought free, the free fair of autumn
+  {
+    id: 'crier_family', when: [V], weight: 0, forced: true,
+    choices: [{
+      id: 'welcome', chronicle: true,
+      // three of them, four if the village is liked, five if it is loved (and there are beds)
+      effects: [{ when: [{ mood: { gte: 80 } }, { freeBeds: 5 }], then: [{ arrive: 5 }],
+        otherwise: [{ when: [{ mood: { gte: 60 } }, { freeBeds: 4 }], then: [{ arrive: 4 }], otherwise: [{ arrive: 3 }] }] }],
+    }],
+  },
+  { id: 'serfs_freed', when: [V], weight: 0, forced: true, choices: [{ id: 'welcome', effects: [{ arrive: 3 }, { mood: 1 }], chronicle: true }] },
+  {
+    id: 'free_fair', when: [V], weight: 0, forced: true,
+    choices: [
+      { id: 'stalls', requires: [{ res: 'food', gte: 20 }], effects: [{ res: 'food', add: -20 }, { res: 'gold', add: 90 }, { mood: 4 }, { when: [{ freeBeds: 2 }], then: [{ chance: 0.6, then: [{ arrive: 2 }] }] }] },
+      { id: 'stroll', effects: [{ res: 'gold', add: 40 }, { mood: 2 }, { when: [{ freeBeds: 1 }], then: [{ chance: 0.3, then: [{ arrive: 1 }] }] }] },
+    ],
+  },
 ];
