@@ -6,6 +6,8 @@ import type { GameState, TownKind } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { foundButton, villageCard } from './domain';
+import { caravanSection } from './caravan';
+import { caravansOf } from '../sim/caravans';
 import { freeSites, villageAt, villagesOf } from '../sim/domain';
 import { dayOf } from '../sim/calendar';
 
@@ -32,6 +34,7 @@ export function mountKingdom(ctx: UiContext) {
         ...row(t('dip.strength'), might),
         ...row(t('town.status'), t(`town.status.${town.status}`)),
         ...row(t('town.distance'), far)),
+      caravanSection(ctx, s, kind, () => render(ctx.getState())),
       h('p', { class: 'note' }, t('town.soon')));
   }
 
@@ -50,7 +53,7 @@ export function mountKingdom(ctx: UiContext) {
       ctx.panel.open('kingdom:site', villageAt(s, shown.site)?.name ?? t('site.free'), siteCard(s, shown.site));
     }
   }
-  const sig = (s: GameState) => JSON.stringify([shown, s.kingdom?.towns, s.lord.relation, ourStrength(s), villagesOf(s), freeSites(s)]);
+  const sig = (s: GameState) => JSON.stringify([shown, s.kingdom?.towns, s.lord.relation, ourStrength(s), villagesOf(s), freeSites(s), caravansOf(s), Math.floor(s.tick / 30)]);
 
   return {
     showTown(kind: TownKind) { shown = { kind: 'town', town: kind }; const s = ctx.getState(); signature = sig(s); render(s); },

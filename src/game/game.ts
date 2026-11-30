@@ -203,6 +203,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       fps: () => app.ticker.FPS,
       trigger: (id: string) => { trigger(state, id); ui.update(state); },
       kingdom: (on: boolean) => showKingdom(on),
+      kingdomTap: (hit: Parameters<typeof ui.handleKingdomTap>[0]) => ui.handleKingdomTap(hit),
       scene: () => (kingdom?.shown() ? 'kingdom' : 'village'),
       zooms: () => ({ village: view.camera.zoom, kingdom: kingdom?.camera.zoom ?? null }),
       kingdomToClient: (target: KingdomTarget) => {

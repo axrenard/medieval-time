@@ -1,7 +1,8 @@
 // The kingdom map as a second scene in the same PixiJS application: shown instead of the village, with its own camera.
 // Moving things: waves, the river's current, cloud shadows, smoke over the towns, a ship off the port, banners.
 import { Container, Graphics, type Application } from 'pixi.js';
-import { dayOf, seasonOf, type Season } from '../../sim/calendar';
+import { dayOf, seasonOf, TICKS_PER_DAY, type Season } from '../../sim/calendar';
+import { caravanAt, caravansOf } from '../../sim/caravans';
 import type { GameState, TownKind } from '../../sim/types';
 import { Camera } from '../camera';
 import type { Frame } from '../view';
@@ -23,6 +24,27 @@ export interface KingdomView {
 
 const TOWN_HIT = 60, SITE_HIT = 40;
 
+/** The point a fraction t (0..1) of the way along a line. */
+function pointAlong(line: KPoint[], t: number): KPoint {
+  const seg = line.slice(1).map((b, i) => Math.hypot(b.x - line[i].x, b.y - line[i].y));
+  let left = Math.max(0, Math.min(1, t)) * seg.reduce((n, l) => n + l, 0);
+  for (let i = 0; i < seg.length; i++) {
+    if (left <= seg[i] || i === seg.length - 1) { const k = seg[i] ? Math.min(1, left / seg[i]) : 0; return { x: line[i].x + (line[i + 1].x - line[i].x) * k, y: line[i].y + (line[i + 1].y - line[i].y) * k }; }
+    left -= seg[i];
+  }
+  return line[0];
+}
+/** A cart with its mule and a little pennant. */
+function cart(gr: Graphics, x: number, y: number) {
+  gr.ellipse(x, y + 4, 26, 6).fill({ color: 0x3a2a1a, alpha: 0.15 });
+  gr.rect(x - 14, y - 16, 22, 14).fill(0xc9a46a).stroke({ width: 1.5, color: K.ink });
+  gr.moveTo(x - 14, y - 16).quadraticCurveTo(x - 3, y - 30, x + 8, y - 16).fill(0xeadfc6).stroke({ width: 1.5, color: K.ink });
+  for (const wx of [-10, 4]) gr.circle(x + wx, y, 5).fill(0x6b4320).stroke({ width: 1.5, color: K.ink });
+  gr.ellipse(x + 18, y - 8, 7, 5).fill(0x8a7660).stroke({ width: 1.5, color: K.ink });
+  gr.moveTo(x - 14, y - 16).lineTo(x - 14, y - 36).stroke({ width: 1.5, color: K.ink });
+  gr.poly([x - 14, y - 36, x - 2, y - 32, x - 14, y - 28]).fill(K.banner);
+}
+
 export function createKingdomView(app: Application, s: GameState, names: (s: GameState) => MapNames): KingdomView {
   const g = geography(s.seed, s.map);
   const container = new Container();
@@ -35,8 +57,8 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
 
   let still: Container | null = null, key = '', frames = 0, time = 0;
   const moving = new Container();
-  const water = new Graphics(), clouds = new Graphics(), smoke = new Graphics(), boat = new Graphics(), flags = new Graphics();
-  moving.addChild(water, boat, smoke, flags, clouds);
+  const water = new Graphics(), clouds = new Graphics(), smoke = new Graphics(), boat = new Graphics(), flags = new Graphics(), carts = new Graphics();
+  moving.addChild(water, boat, carts, smoke, flags, clouds);
   container.addChild(moving);
 
   const rebuild = (st: GameState) => {
@@ -66,8 +88,16 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   const flagSet = (Object.entries(FLAGS) as [TownKind | 'home', { x: number; y: number; color: number }[]][]).flatMap(([k, list]) =>
     list.map((f) => { const at = k === 'home' ? g.home : g.towns[k]; return { x: at.x + f.x, y: at.y + f.y, color: f.color }; }));
 
-  const animate = () => {
+  const animate = (st: GameState) => {
     const t = time / 1000;
+    // the caravans on their way: a cart on the road, a barge on the river
+    carts.clear();
+    const now = dayOf(st.tick) + (st.tick % TICKS_PER_DAY) / TICKS_PER_DAY;
+    for (const c of caravansOf(st)) {
+      const at = caravanAt(c, now), line = c.route === 'river' ? g.river : g.roads[c.town];
+      const p = pointAlong(line, at.leg === 'out' ? at.t : 1 - at.t);
+      if (c.route === 'river') ship(carts, p.x, p.y - 4, 0.9); else cart(carts, p.x, p.y);
+    }
     water.clear();
     for (const w of waves) {
       const drift = Math.sin(t * 0.5 + w.ph) * 10, a = 0.35 + 0.25 * Math.sin(t * 0.8 + w.ph);
@@ -115,7 +145,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
     update(st, frame) {
       time += frame.dtMs;
       if (!still || ++frames % 30 === 0) rebuild(st);
-      animate();
+      animate(st);
     },
     pick(p) {
       const d = (q: KPoint) => Math.hypot(p.x - q.x, p.y - (q.y - 30));

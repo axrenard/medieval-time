@@ -235,6 +235,19 @@ try {
   check(await st('s.kingdom.villages.length') === 4, 'fonder un village depuis la carte du royaume');
   await page.screenshot({ path: `${outDir}/check-founded.png` });
   await page.click('.panel .close');
+  // a caravan to the fort with two lots of food
+  await mt(() => { const s = window.__mt.state(); s.res.food = 200; window.__mt.kingdomTap({ town: 'fort' }); });
+  await page.waitForTimeout(300);
+  const food0 = await st('s.res.food');
+  await page.click('[data-sell="food"] [data-more]');
+  await page.click('[data-sell="food"] [data-more]');
+  await page.screenshot({ path: `${outDir}/check-caravan-form.png` });
+  await page.click('[data-send]');
+  await page.waitForTimeout(300);
+  check(await st('s.kingdom.caravans.length') === 1 && Math.round(food0 - (await st('s.res.food'))) === 20, 'une caravane part vers la ville forte avec deux lots de nourriture');
+  check(await page.locator('.caravan .enroute').isVisible(), 'la fiche de la ville montre la caravane en route');
+  await page.screenshot({ path: `${outDir}/check-caravan.png` });
+  await page.click('.panel .close');
   const z0 = await mt(() => window.__mt.zooms());
   await page.mouse.move(500, 450); await page.mouse.wheel(0, -400); await page.waitForTimeout(200);
   const z1 = await mt(() => window.__mt.zooms());

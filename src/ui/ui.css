@@ -254,3 +254,20 @@ dl.stats dd.total { font-size: 16px; }
 .dvillage .provost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .dvillage h3 .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: #a8322a; color: #fff; }
 .town .kind { font-style: italic; color: var(--ink-soft); margin: 0; }
+
+/* a caravan in a town's card */
+.caravan .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.caravan .row > span:first-child { color: var(--ink-soft); min-width: 5em; }
+.caravan .seg .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.stepper { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
+.stepper .btn { min-width: 32px; min-height: 32px; padding: 0 8px; }
+.stepper .n { min-width: 1.4em; text-align: center; font-weight: 600; }
+.trade .good { border-top: 1px solid rgba(58, 42, 26, 0.15); padding: 6px 0; }
+.trade .name { font-weight: 600; }
+.trade .sides { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 2px; }
+.trade .side { display: inline-flex; align-items: center; gap: 4px; }
+.trade .what { color: var(--ink-soft); font-size: 13px; }
+.trade .price { font-weight: 600; min-width: 2em; text-align: right; }
+.trade .want, .trade .cheap { font: 600 10px var(--sans); text-transform: uppercase; padding: 1px 4px; border-radius: 3px; }
+.trade .want { background: #e7c98a; }
+.trade .cheap { background: #bcd3a8; }
