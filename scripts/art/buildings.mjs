@@ -399,6 +399,87 @@ const pasture = (winter) => {
 pictures.pasture = pasture(false);
 pictures['pasture-winter'] = pasture(true);
 
+// ---------- by the royal road ----------
+
+// the relay, restored: an inn of stone and timber, its sign with a tankard, a trough and a post for the horses
+{
+  const a = new Art(2, 2, 0.22);
+  a.shadow(0.95);
+  a.stoneWalls(0, 15, { course: 5, seed: 101 });
+  a.quadL(0, 1, 15, 17, PAL.timber); a.quadR(0, 1, 15, 17, PAL.timberDark);
+  a.daubWalls(17, 29, { posts: [0, 0.33, 0.66, 1], seed: 102 });
+  a.door('L', 0.42, 0, 0.16, 12, true);
+  a.window('L', 0.8, 5, { shutters: false }); a.window('R', 0.35, 5); a.window('R', 0.75, 5);
+  a.window('L', 0.2, 21); a.window('L', 0.6, 21); a.window('R', 0.5, 21);
+  a.roof(29, 22, { o: 0.12, kind: 'tiles', ridgeK: 0.8, seed: 103 });
+  a.chimney(1.45, 0.75, 41, 10);
+  // the sign: an iron bracket, a board with a tankard
+  const s = a.L(0.1, 15);
+  a.line(s, [s[0] - 10, s[1] + 5], PAL.iron, 1.2);
+  a.poly([[s[0] - 10, s[1] + 6], [s[0] - 3, s[1] + 2.5], [s[0] - 3, s[1] + 10], [s[0] - 10, s[1] + 13.5]], PAL.woodLight, ` stroke="${PAL.timberDark}" stroke-width="0.6"`);
+  a.poly([[s[0] - 8, s[1] + 7.5], [s[0] - 5, s[1] + 6], [s[0] - 5, s[1] + 10], [s[0] - 8, s[1] + 11.5]], '#d99a2b');
+  // the trough and the hitching post
+  const t0 = a.spot(1.6, 1.9), t1 = a.spot(1.95, 1.55);
+  a.poly([[t0[0], t0[1] - 4], [t1[0], t1[1] - 4], [t1[0], t1[1]], [t0[0], t0[1]]], PAL.wood);
+  a.line([t0[0], t0[1] - 4], [t1[0], t1[1] - 4], '#4f8fc0', 2);
+  const hp = a.spot(1.92, 0.7);
+  a.line(hp, [hp[0], hp[1] - 9], PAL.timberDark, 1.6); a.line([hp[0] - 5, hp[1] - 7], [hp[0] + 5, hp[1] - 9], PAL.timber, 1.4);
+  pictures.relay = a;
+}
+
+// the market hall: a great tiled roof on tall timber pillars at the back, the stalls and their awnings in front
+{
+  const a = new Art(3, 3, 0.18);
+  a.ground('#b9ad95', 0.1);
+  const z = 26, pillars = [0.3, 1.25, 2.2];
+  const pillar = (ix, iy, col) => { a.line(P(ix, iy), P(ix, iy, z), col, 2.8); a.line(P(ix, iy, z - 2.5), P(ix, iy, z), PAL.timberDark, 3.8); };
+  for (const ix of pillars) for (const iy of pillars) if (ix + iy < 2.5) pillar(ix, iy, PAL.timberDark);
+  a.sack(0.9, 0.9); a.barrel(1.4, 0.7); a.barrel(0.7, 1.4); a.sack(1.2, 1.2);
+  for (const ix of pillars) for (const iy of pillars) if (ix + iy >= 2.5) pillar(ix, iy, ix + iy > 2.5 ? PAL.timber : PAL.timberDark);
+  // the roof over the back part (a footprint of its own, from the same corner)
+  const r = new Art(2.5, 2.5, 0.15);
+  r.roof(z, 20, { o: 0.12, kind: 'tiles', ridgeK: 0.75, seed: 111 });
+  a.out.push(...r.out);
+  // the stalls in front, under striped awnings
+  const stall = (ix, iy, goods, stripe) => {
+    const c = P(ix, iy);
+    a.poly([[c[0] - 9, c[1] - 5], [c[0], c[1] - 9.5], [c[0] + 9, c[1] - 5], [c[0], c[1] - 0.5]], PAL.woodLight);
+    a.poly([[c[0] - 9, c[1] - 5], [c[0], c[1] - 0.5], [c[0], c[1] + 2.5], [c[0] - 9, c[1] - 2]], PAL.wood);
+    a.poly([[c[0] - 5, c[1] - 6.5], [c[0], c[1] - 9], [c[0] + 4, c[1] - 7], [c[0] - 1, c[1] - 4.5]], goods);
+    for (const dx of [-9, 9]) a.line([c[0] + dx, c[1] - 5], [c[0] + dx, c[1] - 17], PAL.timberDark, 1);
+    a.poly([[c[0] - 11, c[1] - 17], [c[0], c[1] - 22], [c[0] + 11, c[1] - 17], [c[0], c[1] - 12]], '#f1e6cc');
+    for (const k of [0.2, 0.6]) a.poly([lerp([c[0] - 11, c[1] - 17], [c[0], c[1] - 22], k), lerp([c[0] - 11, c[1] - 17], [c[0], c[1] - 22], k + 0.2), lerp([c[0], c[1] - 12], [c[0] + 11, c[1] - 17], 1 - k - 0.2), lerp([c[0], c[1] - 12], [c[0] + 11, c[1] - 17], 1 - k)], stripe);
+  };
+  stall(2.65, 0.9, '#7a4f8a', '#b8323a'); stall(2.65, 2.05, '#c98a3e', '#2f5fa8'); stall(0.9, 2.65, '#3f6fa0', '#b8323a'); stall(2.05, 2.65, '#d9c69a', '#2f5fa8');
+  pictures.hall = a;
+}
+
+// the port: a deck of planks, mooring posts, a little crane lifting a crate, crates and barrels waiting
+{
+  const a = new Art(2, 2, 0.1);
+  a.ground(PAL.wood, 0.04);
+  for (let k = 0.2; k < 2; k += 0.2) a.line(P(k, 0.04), P(k, 1.96), PAL.timberDark, 0.6, ' stroke-opacity="0.6"');
+  a.poly([P(0.04, 1.96), P(1.96, 1.96), P(1.96, 1.96, -4), P(0.04, 1.96, -4)], PAL.timber);
+  a.poly([P(1.96, 1.96), P(1.96, 0.04), P(1.96, 0.04, -4), P(1.96, 1.96, -4)], PAL.timberDark);
+  for (const [ix, iy] of [[0.15, 1.85], [1.85, 1.85], [1.85, 0.15]]) { const p = P(ix, iy); a.line(p, [p[0], p[1] - 7], PAL.timberDark, 2.2); }
+  // the crane
+  const foot = P(0.55, 0.55), top = [foot[0], foot[1] - 34], end = [foot[0] + 22, foot[1] - 30];
+  a.line(foot, top, PAL.timberDark, 2.6);
+  a.line([top[0], top[1] + 2], end, PAL.timber, 2);
+  a.line([foot[0], foot[1] - 14], [top[0] + 10, top[1] + 4], PAL.timber, 1.2);
+  a.line(end, [end[0], end[1] + 14], '#5a4a32', 0.8);
+  a.poly([[end[0] - 4, end[1] + 14], [end[0] + 4, end[1] + 14], [end[0] + 4, end[1] + 21], [end[0] - 4, end[1] + 21]], PAL.woodLight, ` stroke="${PAL.timberDark}" stroke-width="0.6"`);
+  // crates and barrels
+  for (const [ix, iy] of [[1.3, 0.5], [1.55, 0.75], [1.3, 0.85]]) {
+    const c = P(ix, iy);
+    a.poly([[c[0] - 5, c[1] - 3], [c[0], c[1] - 5.5], [c[0] + 5, c[1] - 3], [c[0], c[1] - 0.5]], PAL.woodLight);
+    a.poly([[c[0] - 5, c[1] - 3], [c[0], c[1] - 0.5], [c[0], c[1] + 4], [c[0] - 5, c[1] + 1.5]], PAL.wood);
+    a.poly([[c[0] + 5, c[1] - 3], [c[0], c[1] - 0.5], [c[0], c[1] + 4], [c[0] + 5, c[1] + 1.5]], PAL.timber);
+  }
+  a.barrel(0.7, 1.4); a.barrel(0.95, 1.6); a.sack(1.4, 1.5);
+  pictures.port = a;
+}
+
 mkdirSync('src/render/art', { recursive: true });
 const points = {};
 for (const [name, a] of Object.entries(pictures)) {

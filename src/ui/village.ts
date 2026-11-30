@@ -6,6 +6,7 @@ import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
 import { layerCounts } from '../sim/layers';
 import { activeLegacy } from '../sim/legacy';
+import { relayReached, ROAD, roadGap } from '../sim/road';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
@@ -109,7 +110,7 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {
@@ -119,9 +120,17 @@ export function mountVillage(ctx: UiContext) {
   }
 
   /** The domain's tab: the land, and what is still missing for the next rank. */
+  /** The royal road: how far it is, its old relay, what can stand along it. */
+  function roadSection(s: GameState): HTMLElement[] {
+    const gap = roadGap(s), relay = s.buildings.find((b) => b.type === 'relay');
+    const relayState = !relay ? '' : relay.ruined ? (relayReached(s) ? t('road.relay.reached') : t('road.relay.ruin')) : relay.built ? t('road.relay.inn', { gold: ROAD.innGold }) : t('road.relay.site');
+    return [h('h3', {}, t('road.title')), h('p', { class: 'note', 'data-road': String(gap) }, gap > 0 ? t('road.far', { n: gap }) : t('road.reached')),
+      ...(relayState ? [h('p', { class: 'note' }, relayState)] : []), h('p', { class: 'note' }, t('road.help'))];
+  }
+
   function domainSection(s: GameState): HTMLElement[] {
     const next = s.rank === 'village' ? [h('h3', {}, t('goal.bourg.title')), h('p', { class: 'note' }, t('dip.bourg.goal', { n: s.neighbors.filter((x) => x.absorbed).length, total: s.neighbors.length }))] : [];
-    return [...goalSection(s), ...next, ...territory(s)];
+    return [...goalSection(s), ...next, ...territory(s), ...roadSection(s)];
   }
 
   function render(s: GameState) {

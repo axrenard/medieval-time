@@ -34,6 +34,8 @@ export class TerrainLayer {
   private banks: { s: Sprite; edge: number }[] = [];
   /** trodden earth along the villagers' daily ways (drawn over the ground, under everything else) */
   readonly paths = new Graphics();
+  /** the royal road: paved, with milestones, a wooden bridge over the river */
+  readonly road = new Graphics();
   private water: { s: Sprite; phase: number }[] = [];
   private winter = false;
 
@@ -71,6 +73,7 @@ export class TerrainLayer {
         this.container.addChild(c);
       }
     this.drawBorder();
+    this.drawRoad();
   }
 
   /** Where the fence pieces go: the object layer, so that each piece is sorted with the buildings, trees and people. */
@@ -149,6 +152,44 @@ export class TerrainLayer {
     if (winter === this.winter) return;
     this.winter = winter;
     this.redrawGround();
+    this.drawRoad();
+  }
+
+  /** The royal road, from edge to edge: a kerb, a paved way, cobbles; a milestone every so often; a bridge over the river. */
+  drawRoad(): void {
+    const m = this.state.map, road = m.road ?? [], g = this.road.clear();
+    if (road.length < 2) return;
+    const pts = road.map((p) => tileToScreen(p.x + 0.5, p.y + 0.5));
+    const along = (width: number, color: number) => {
+      g.moveTo(pts[0].x, pts[0].y);
+      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+      g.stroke({ width, color, cap: 'round', join: 'round' });
+    };
+    along(20, this.winter ? 0xb9c2c9 : 0x8a8070);
+    along(16, this.winter ? 0xe8edf0 : 0xc2b8a3);
+    // cobbles in rows across the way
+    for (let k = 1; k < pts.length; k++) {
+      const a = pts[k - 1], b = pts[k], len = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+      for (let d = 2; d < len; d += 5)
+        for (const side of [-5, 0, 5]) g.ellipse(a.x + ux * (d + (side ? 2.5 : 0)) - uy * side, a.y + uy * (d + (side ? 2.5 : 0)) + ux * side, 2, 1.1)
+          .fill(this.winter ? 0xd5dee6 : (k + d + side) % 3 ? C.stone : C.stoneLight);
+    }
+    // milestones beside the road
+    for (let k = 10; k < road.length; k += 24) {
+      const p = tileToScreen(road[k].x + 1, road[k].y + 0.2);
+      g.rect(p.x - 2, p.y - 9, 4, 9).fill(C.stoneLight).stroke({ width: 0.6, color: C.stoneDark });
+      g.ellipse(p.x, p.y - 9, 2, 1).fill(C.stone);
+    }
+    // the bridge: planks across the river, a railing on each side
+    for (let k = 0; k < road.length; k++) {
+      if (m.terrain[idx(m, road[k].x, road[k].y)] !== T.ford) continue;
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+      const len = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, nx = -uy, ny = ux, c = pts[k];
+      const q = (s: number, t: number) => [c.x + ux * s + nx * t, c.y + uy * s + ny * t];
+      g.poly([...q(-20, -11), ...q(20, -11), ...q(20, 11), ...q(-20, 11)]).fill(C.wood).stroke({ width: 1, color: C.woodDark });
+      for (let s = -18; s <= 18; s += 4) g.moveTo(...(q(s, -11) as [number, number])).lineTo(...(q(s, 11) as [number, number])).stroke({ width: 0.8, color: C.woodDark, alpha: 0.6 });
+      for (const t of [-11, 11]) g.moveTo(q(-20, t)[0], q(-20, t)[1] - 6).lineTo(q(20, t)[0], q(20, t)[1] - 6).stroke({ width: 1.6, color: C.woodDark });
+    }
   }
 
   /** Ground textures from the terrain (season, or land changed: a patch made fertile). */

@@ -92,4 +92,13 @@ export function seasonalRoad(s: GameState): void {
   if (innOpen(s)) s.res.gold += ROAD.innGold;
 }
 
+/** Tiles between the village's land and the royal road (0: the land touches it). */
+export function roadGap(s: GameState): number {
+  const m = s.map, mine: [number, number][] = [];
+  for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (m.owner[idx(m, x, y)] === OWNER_HAMLET) mine.push([x, y]);
+  let best = Infinity;
+  for (const p of m.road ?? []) for (const [x, y] of mine) best = Math.min(best, Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) - 1);
+  return Math.max(0, best);
+}
+
 export const builtHere = (s: GameState, type: string) => s.buildings.some((b) => b.type === type && b.built && !b.ruined);

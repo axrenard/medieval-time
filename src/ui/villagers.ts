@@ -8,6 +8,7 @@ import { occupancy } from '../sim/grid';
 import { ADULT_AGE, assignWorkers } from '../sim/jobs';
 import { chief, isFamily } from '../sim/people';
 import { rebuild } from '../sim/ruins';
+import { relayReached } from '../sim/road';
 import { atLeast, type GameState, type Villager } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
@@ -86,7 +87,12 @@ export function mountVillagers(ctx: UiContext) {
         const list = dl(rows);
         list.querySelector('dd')?.setAttribute('data-live', '');
         const card = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), list);
-        if (b.ruined) {
+        if (b.type === 'relay' && b.ruined) {
+          // the old relay: raised again once the village's land reaches it
+          const reached = relayReached(ctx.getState());
+          card.append(h('p', { class: 'note' }, t(reached ? 'relay.reached' : 'relay.far')), h('div', { class: 'actions' },
+            h('button', { class: 'btn', 'data-action': 'rebuild', 'aria-disabled': String(!reached), onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t(reached ? 'place.reason.cost' : 'relay.far')); } }, t('relay.rebuild'))));
+        } else if (b.ruined) {
           card.append(h('div', { class: 'actions' },
             h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
             h('button', {
@@ -97,7 +103,7 @@ export function mountVillagers(ctx: UiContext) {
                 afterDemolish();
               },
             }, t('ui.building.clear'))));
-        } else if (b.type !== 'council' && !def.mark && !b.graves) {
+        } else if (b.type !== 'council' && b.type !== 'relay' && !def.mark && !b.graves) {
           // a village's hut can become a house (cloth and beer in store)
           if (b.type === 'hut' && b.built && ctx.getState().rank !== 'hamlet')
             card.append(h('div', { class: 'actions' }, h('button', {
