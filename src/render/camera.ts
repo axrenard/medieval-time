@@ -21,7 +21,7 @@ export class Camera {
   private hoverHandlers: ((tile: Point | null) => void)[] = [];
 
   /** bounds: where the screen's centre may go (in world units); without them, over the isometric map */
-  constructor(private canvas: HTMLCanvasElement, private world: Container, private mapSize: number, private bounds?: { l: number; t: number; r: number; b: number }) {
+  constructor(private canvas: HTMLCanvasElement, private world: Container, private mapSize: number, private bounds?: { l: number; t: number; r: number; b: number }, private zoomRange?: [number, number]) {
     canvas.style.touchAction = 'none';
     canvas.addEventListener('pointerdown', this.onDown);
     canvas.addEventListener('pointermove', this.onMove);
@@ -62,7 +62,7 @@ export class Camera {
 
   private zoomAt(sx: number, sy: number, z: number) {
     const before = this.screenToWorld(sx, sy);
-    this.zoom = clampZoom(z);
+    this.zoom = this.zoomRange ? Math.min(this.zoomRange[1], Math.max(this.zoomRange[0], z)) : clampZoom(z);
     this.world.scale.set(this.zoom);
     this.world.x = sx - before.x * this.zoom;
     this.world.y = sy - before.y * this.zoom;

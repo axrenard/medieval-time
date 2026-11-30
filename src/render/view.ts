@@ -24,6 +24,8 @@ export interface GameView {
   sync(state: GameState): void;
   update(state: GameState, frame: Frame): void;
   pickVillager(world: Point): number | null;
+  /** The village shown, or put aside for the kingdom map (hidden, its camera asleep). */
+  setShown(on: boolean): void;
   destroy(): void;
 }
 
@@ -91,6 +93,7 @@ export function createView(app: Application, state: GameState): GameView {
       effects.update(s, objects.chimneys, objects.fires, frame.dtMs, app.screen, season === 3);
     },
     pickVillager: (p) => walkers.pick(p, 12),
+    setShown(on) { world.visible = on; effects.sky.visible = on; camera.active = on; camera.changed = true; },
     destroy: () => world.destroy({ children: true }),
   };
 }
