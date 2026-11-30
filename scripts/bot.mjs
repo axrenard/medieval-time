@@ -21,7 +21,7 @@ const { cityGoal } = await L('/src/sim/bourg.ts');
 const { createRng } = await L('/src/sim/rng.ts');
 
 const YEARS = Number(process.argv[2] ?? 5);
-const PREFER = { lord_letter: 'pay', lord_tax: 'gold', lord_envoy: 'welcome', miller_settles: 'welcome', smith_settles: 'welcome', families_come: 'welcome', winter_cloaks: 'give', chapel_bell: 'cast',
+const PREFER = { lord_letter: 'pay', lord_tax: 'gold', royal_tax: 'gold', lord_envoy: 'welcome', miller_settles: 'welcome', smith_settles: 'welcome', families_come: 'welcome', winter_cloaks: 'give', chapel_bell: 'cast',
   charter: 'buy', burghers_riot: 'yield', militia_call: 'arm', night_watch: 'set', fair: 'cloth', church_consecration: 'feast', merchant_repay: 'repay', bourg_levy: 'gold', brigands: 'hunt' };
 
 function play(seed) {

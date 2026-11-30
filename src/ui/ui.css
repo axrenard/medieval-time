@@ -71,6 +71,12 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .panel h2 { margin: 0; font: 600 20px var(--serif); }
 .panel .close { min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent; font-size: 20px; }
 .panel .body { overflow-y: auto; padding: 8px 14px 14px; }
+/* the tabs of a page: one row, scrolled sideways if it does not fit */
+.panel .tabs { display: flex; gap: 2px; padding: 6px 10px 0; border-bottom: 2px solid var(--parchment-deep); overflow-x: auto; scrollbar-width: none; }
+.panel .tabs[hidden] { display: none; }
+.panel .tab { flex: 0 0 auto; min-height: 38px; padding: 0 12px; border: 2px solid transparent; border-bottom: 0; border-radius: 6px 6px 0 0; background: transparent; color: var(--ink-soft); font: 600 14px var(--sans); cursor: pointer; }
+.panel .tab[aria-selected="true"] { background: var(--parchment-deep); color: var(--ink); border-color: var(--parchment-deep); }
+.panel .tab:hover { color: var(--ink); }
 
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { border-bottom: 1px solid rgba(58, 42, 26, 0.15); }

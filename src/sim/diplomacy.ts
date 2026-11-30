@@ -8,7 +8,7 @@ import { createRng } from './rng';
 import { makeVillager } from './state';
 import { gainLand } from './territory';
 import { addRelation, battle } from './strength';
-import { RESOURCES, type GameState, type Neighbor, type Resource, type Temper } from './types';
+import { atLeast, RESOURCES, type GameState, type Neighbor, type Resource, type Temper } from './types';
 
 export { addRelation, battle, LORD_STRENGTH, ourStrength, relationLabel, taxAmount } from './strength';
 export type { RelationLabel } from './strength';
@@ -239,7 +239,8 @@ export function dailyDiplomacy(s: GameState): void {
   const day = dayOf(s.tick);
   const queued = (id: string) => s.events.pending?.id === id || s.events.scheduled.some((e) => e.id === id);
   if (day >= 12 && s.events.history.lord_envoy === undefined && !queued('lord_envoy')) trigger(s, 'lord_envoy');
-  if (day % DAYS_PER_YEAR === 20 && s.events.history.lord_tax !== day && !queued('lord_tax')) trigger(s, 'lord_tax');
+  const tax = atLeast(s.rank, 'bourg') ? 'royal_tax' : 'lord_tax';
+  if (day % DAYS_PER_YEAR === 20 && s.events.history[tax] !== day && !queued(tax)) trigger(s, tax);
   const last = s.events.history.lord_punitive;
   if (s.lord.relation <= -60 && (last === undefined || day - last >= 64) && !queued('lord_punitive')) trigger(s, 'lord_punitive');
 }

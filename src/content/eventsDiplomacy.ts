@@ -22,6 +22,18 @@ export const DIPLOMACY_EVENTS: EventDef[] = [
       { id: 'refuse', effects: [{ relation: 'lord', add: -30 }], chronicle: true },
     ],
   },
+  // a bourg pays the king in écus only: he wants no more grain from his lord of the bourg (Axel, 30/11)
+  {
+    id: 'royal_tax', when: [], weight: 0, forced: true,
+    choices: [
+      { id: 'gold', effects: [{ tax: 'gold' }, { relation: 'lord', add: 5 }] },
+      {
+        id: 'plead', // a fair lord listens, a greedy one does not
+        effects: [{ when: [{ lordTemper: 'fair' }], then: [{ chance: 0.6, then: [{ tax: 'gold', share: 0.5 }, { relation: 'lord', add: -5 }], otherwise: [{ tax: 'gold' }, { relation: 'lord', add: -10 }] }], otherwise: [{ when: [{ lordTemper: 'pious' }], then: [{ chance: 0.5, then: [{ tax: 'gold', share: 0.5 }, { relation: 'lord', add: -5 }], otherwise: [{ tax: 'gold' }, { relation: 'lord', add: -10 }] }], otherwise: [{ when: [{ lordTemper: 'greedy' }], then: [{ chance: 0.2, then: [{ tax: 'gold', share: 0.5 }, { relation: 'lord', add: -5 }], otherwise: [{ tax: 'gold' }, { relation: 'lord', add: -10 }] }], otherwise: [{ chance: 0.35, then: [{ tax: 'gold', share: 0.5 }, { relation: 'lord', add: -5 }], otherwise: [{ tax: 'gold' }, { relation: 'lord', add: -10 }] }] }] }] }],
+      },
+      { id: 'refuse', effects: [{ relation: 'lord', add: -30 }], chronicle: true },
+    ],
+  },
   {
     id: 'lord_levy', when: [{ minDay: 40 }, { pop: { gte: 14 } }], weight: 2, cooldown: 96,
     choices: [

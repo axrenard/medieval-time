@@ -111,3 +111,18 @@ describe('the king', () => {
     expect(s.chronicle.at(-1)?.params?.chief).toBeTruthy();
   });
 });
+
+describe('the king’s tax in a bourg', () => {
+  it('is paid in écus only: no more grain', async () => {
+    const { dailyDiplomacy } = await import('../../src/sim/diplomacy');
+    const s = bourg();
+    s.tick = 20 * 30; s.events.history.lord_envoy = 12;
+    dailyDiplomacy(s);
+    expect(s.events.pending?.id).toBe('royal_tax');
+    const ev = EVENTS.find((e) => e.id === 'royal_tax')!;
+    expect(ev.choices.map((c) => c.id)).toEqual(['gold', 'plead', 'refuse']);
+    const v = newGame(1); v.rank = 'village'; v.tick = 20 * 30; v.events.history.lord_envoy = 12;
+    dailyDiplomacy(v);
+    expect(v.events.pending?.id).toBe('lord_tax');
+  });
+});
