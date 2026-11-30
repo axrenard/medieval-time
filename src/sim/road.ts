@@ -11,16 +11,11 @@ import type { GameState } from './types';
 export const ROAD = {
   /** distance of the road from the map's centre, in tiles */
   dist: 20,
-  /** half its width, in tiles: a road two tiles wide */
-  half: 1.05,
   /** the restored relay: écus each season from the travellers, and more of them ask to settle */
   innGold: 12, innWelcome: 1.2,
 };
 
-/**
- * The road, laid on the map on the side where no neighbour lives: a smooth centre line from edge to edge
- * (map.road, in tile coordinates), and the tiles along it, two wide, cleared (a ford where it crosses the river).
- */
+/** The road, laid on the map: a chain of tiles from edge to edge, on the side where no neighbour lives. */
 export function addRoyalRoad(m: GameMap, seed: number): void {
   const rng = createRng((seed ^ 0x2f6a1b) >>> 0);
   const c = m.size / 2;
@@ -34,54 +29,46 @@ export function addRoyalRoad(m: GameMap, seed: number): void {
   if (!dirs.length) normal = rng.next() * 2 * Math.PI;
   const nx = Math.cos(normal), ny = Math.sin(normal), ux = -ny, uy = nx;
   const phase = rng.next() * 6.283;
-  const line: { x: number; y: number }[] = [];
+  const road: { x: number; y: number }[] = [];
+  const push = (x: number, y: number) => {
+    const last = road[road.length - 1];
+    if (last && last.x === x && last.y === y) return;
+    // one step at a time (no corner cutting): the road is walked tile by tile
+    if (last) {
+      let cx = last.x, cy = last.y;
+      while (cx !== x || cy !== y) {
+        if (cx !== x) cx += Math.sign(x - cx); else cy += Math.sign(y - cy);
+        road.push({ x: cx, y: cy });
+      }
+    } else road.push({ x, y });
+  };
   for (let t = -2 * m.size; t <= 2 * m.size; t += 0.5) {
     const d = ROAD.dist + 1.5 * Math.sin(t / 12 + phase);
-    const x = c + nx * d + ux * t, y = c + ny * d + uy * t;
-    if (x >= 0 && y >= 0 && x < m.size && y < m.size) line.push({ x, y });
+    const x = Math.floor(c + nx * d + ux * t), y = Math.floor(c + ny * d + uy * t);
+    if (inBounds(m, x, y)) push(x, y);
   }
-  m.road = line;
-  m.roadWidth = 2;
-  roads.delete(m);
-  for (const i of roadTiles(m)) m.terrain[i] = m.terrain[i] === T.water || m.terrain[i] === T.ford ? T.ford : T.grass;
+  for (const p of road) {
+    const i = idx(m, p.x, p.y);
+    m.terrain[i] = m.terrain[i] === T.water || m.terrain[i] === T.ford ? T.ford : T.grass;
+  }
+  m.road = road;
 }
 
 const roads = new WeakMap<GameMap, Set<number>>();
-/** The tiles of the road: those whose centre lies within half its width of its centre line. */
-export function roadTiles(m: GameMap): Set<number> {
-  let set = roads.get(m);
-  if (set) return set;
-  set = new Set<number>();
-  const line = m.road ?? [], r = ROAD.half;
-  for (let k = 1; k < line.length; k++) {
-    const a = line[k - 1], b = line[k], dx = b.x - a.x, dy = b.y - a.y, len2 = dx * dx + dy * dy || 1;
-    for (let y = Math.floor(Math.min(a.y, b.y) - r - 1); y <= Math.max(a.y, b.y) + r + 1; y++)
-      for (let x = Math.floor(Math.min(a.x, b.x) - r - 1); x <= Math.max(a.x, b.x) + r + 1; x++) {
-        if (!inBounds(m, x, y)) continue;
-        const px = x + 0.5, py = y + 0.5, t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2));
-        if (Math.hypot(px - a.x - t * dx, py - a.y - t * dy) <= r) set.add(idx(m, x, y));
-      }
-  }
-  roads.set(m, set);
-  return set;
-}
-
 /** Is this tile part of the royal road? */
-export const isRoad = (m: GameMap, x: number, y: number) => roadTiles(m).has(idx(m, x, y));
-
-/** The point of the road's centre line nearest the map's centre (where the village meets it). */
-export function roadNearest(m: GameMap): { x: number; y: number } {
-  const c = m.size / 2;
-  return (m.road ?? [{ x: c, y: c }]).reduce((a, b) => (Math.hypot(b.x - c, b.y - c) < Math.hypot(a.x - c, a.y - c) ? b : a));
+export function isRoad(m: GameMap, x: number, y: number): boolean {
+  let set = roads.get(m);
+  if (!set) { set = new Set((m.road ?? []).map((p) => idx(m, p.x, p.y))); roads.set(m, set); }
+  return set.has(idx(m, x, y));
 }
 
 /** The ruined relay, on the village's side of the road where the road comes nearest. */
 export function placeRelay(s: GameState): void {
   const m = s.map, c = m.size / 2;
   if (!m.road?.length || s.buildings.some((b) => b.type === 'relay')) return;
-  const p = roadNearest(m);
-  const d = Math.hypot(p.x - c, p.y - c) || 1;
-  const x = Math.round(p.x + ((c - p.x) / d) * 3.2 - 1), y = Math.round(p.y + ((c - p.y) / d) * 3.2 - 1);
+  const p = m.road.reduce((a, b) => (Math.hypot(b.x + 0.5 - c, b.y + 0.5 - c) < Math.hypot(a.x + 0.5 - c, a.y + 0.5 - c) ? b : a));
+  const d = Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c) || 1;
+  const x = Math.floor(p.x + 0.5 + ((c - p.x - 0.5) / d) * 2.6 - 1), y = Math.floor(p.y + 0.5 + ((c - p.y - 0.5) / d) * 2.6 - 1);
   for (let ty = y; ty < y + 2; ty++) for (let tx = x; tx < x + 2; tx++) if (!isRoad(m, tx, ty)) m.terrain[idx(m, tx, ty)] = T.grass;
   s.buildings.push({ id: s.nextId++, type: 'relay', x, y, built: false, progress: 0, ruined: true });
 }
@@ -110,7 +97,7 @@ export function roadGap(s: GameState): number {
   const m = s.map, mine: [number, number][] = [];
   for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) if (m.owner[idx(m, x, y)] === OWNER_HAMLET) mine.push([x, y]);
   let best = Infinity;
-  for (const i of roadTiles(m)) { const px = i % m.size, py = Math.floor(i / m.size); for (const [x, y] of mine) best = Math.min(best, Math.max(Math.abs(px - x), Math.abs(py - y)) - 1); }
+  for (const p of m.road ?? []) for (const [x, y] of mine) best = Math.min(best, Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) - 1);
   return Math.max(0, best);
 }
 

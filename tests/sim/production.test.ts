@@ -71,6 +71,17 @@ describe('village workshops', () => {
     day(plain); day(milled);
     expect(milled.res.food - 100 + eaten(milled)).toBeCloseTo((plain.res.food - 100 + eaten(plain)) * 1.3, 4);
   });
+  it('two mills by the same field do not add up (choice of Axel)', () => {
+    const one = village(), two = village();
+    for (const s of [one, two]) { s.tick = 8 * TICKS_PER_DAY; s.res.food = 0; employ(s, 3, 'farmer', put(s, 'field')); employ(s, 1, 'miller', put(s, 'mill')); }
+    const m1 = two.buildings.find((b) => b.type === 'mill')!, m2 = put(two, 'mill');
+    Object.assign(m2, { x: m1.x, y: m1.y }); // both within reach of the field
+    employ(two, 1, 'miller', m2);
+    expect(two.villagers.filter((v) => v.job === 'miller').map((v) => v.work).sort()).toEqual([m1.id, m2.id].sort());
+    one.res.food = two.res.food = 100;
+    day(one); day(two);
+    expect(two.res.food).toBeCloseTo(one.res.food, 4);
+  });
 });
 
 describe('the needs of a village', () => {
