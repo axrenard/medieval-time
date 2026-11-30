@@ -55,7 +55,7 @@ export function buyFreeFair(s: GameState): ActionResult {
   s.res.gold -= FREE_FAIR.price;
   s.flags.freeFair = true;
   addRelation(s.lord, FREE_FAIR.relation);
-  s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.freeFair', params: {} });
+  s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.freeFair', params: { hamlet: s.hamletName } });
   return { ok: true };
 }
 

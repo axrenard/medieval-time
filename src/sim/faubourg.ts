@@ -1,0 +1,83 @@
+// The faubourg: bought by a bourg, it grows along the royal road, outside the village's land (as faubourgs grew
+// outside the walls): a house each season, a family in each. The charter gives a plot of land by the road too,
+// room for a burgher house or two.
+import { BUILDINGS } from '../content/buildings';
+import { dayOf, DAYS_PER_SEASON } from './calendar';
+import type { ActionResult } from './diplomacy';
+import { occupancy } from './grid';
+import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
+import type { Rng } from './rng';
+import { isRoad, roadNearest } from './road';
+import { makeVillager } from './state';
+import { atLeast, type GameState } from './types';
+
+export const FAUBOURG = { price: 350, houses: 6, everyDays: DAYS_PER_SEASON, family: 3, land: { w: 5, h: 4 }, reach: 40 };
+
+/**
+ * A w×h rectangle touching the road, its tiles open (grass, fertile, or wood to clear), free, and nobody's land yet;
+ * the nearest to where the road meets the village. side 1: on the village's side of the road, -1: across it.
+ */
+function besideRoad(s: GameState, w: number, h: number, side: 1 | -1): { x: number; y: number } | null {
+  const m = s.map, road = m.road ?? [], occ = occupancy(s), c = m.size / 2;
+  if (!road.length) return null;
+  const open = (x: number, y: number) => {
+    if (!inBounds(m, x, y) || isRoad(m, x, y) || occ[idx(m, x, y)] !== -1 || m.owner[idx(m, x, y)] !== OWNER_COMMON) return false;
+    const t = m.terrain[idx(m, x, y)];
+    return t === T.grass || t === T.fertile || t === T.forest;
+  };
+  const fits = (x: number, y: number) => { for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) if (!open(tx, ty)) return false; return true; };
+  const kn = road.indexOf(roadNearest(m));
+  for (let d = 0; d <= FAUBOURG.reach; d++) for (const k of d ? [kn + d, kn - d] : [kn]) {
+    const p = road[k];
+    if (!p) continue;
+    const far = Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c);
+    for (const [x, y] of [[p.x + 1, p.y - (h >> 1)], [p.x - w, p.y - (h >> 1)], [p.x - (w >> 1), p.y + 1], [p.x - (w >> 1), p.y - h]]) {
+      // the village's side: nearer the middle of the map than the road there
+      const near = Math.hypot(x + w / 2 - c, y + h / 2 - c) < far;
+      if (near === (side === 1) && fits(x, y)) return { x, y };
+    }
+  }
+  return null;
+}
+
+/** The wood on a patch is cleared for building. */
+const clear = (s: GameState, x: number, y: number, w: number, h: number) => {
+  for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) if (s.map.terrain[idx(s.map, tx, ty)] === T.forest) s.map.terrain[idx(s.map, tx, ty)] = T.grass;
+  s.terrainRev = (s.terrainRev ?? 0) + 1;
+};
+
+export function foundFaubourg(s: GameState): ActionResult {
+  if (!atLeast(s.rank, 'bourg')) return { ok: false, reason: 'rank' };
+  if (s.faubourg) return { ok: false, reason: 'already' };
+  if (s.res.gold < FAUBOURG.price) return { ok: false, reason: 'gold' };
+  const { w, h } = FAUBOURG.land;
+  const along = besideRoad(s, w, h, 1), across = along ? null : besideRoad(s, h, w, 1);
+  const at = along ?? across;
+  if (!at) return { ok: false, reason: 'noLand' };
+  const plot = { x: at.x, y: at.y, w: along ? w : h, h: along ? h : w };
+  s.res.gold -= FAUBOURG.price;
+  for (let ty = plot.y; ty < plot.y + plot.h; ty++) for (let tx = plot.x; tx < plot.x + plot.w; tx++) s.map.owner[idx(s.map, tx, ty)] = OWNER_HAMLET;
+  clear(s, plot.x, plot.y, plot.w, plot.h);
+  s.territoryRev++;
+  s.faubourg = { since: dayOf(s.tick), houses: 0, houseIds: [], plot };
+  s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.faubourg', params: { hamlet: s.hamletName } });
+  return { ok: true };
+}
+
+/** Each day: when its season comes, a house grows by the road and a family moves in. */
+export function dailyFaubourg(s: GameState, rng: Rng): void {
+  const f = s.faubourg, day = dayOf(s.tick);
+  if (!f || f.houses >= FAUBOURG.houses || day < f.since + f.houses * FAUBOURG.everyDays) return;
+  const at = besideRoad(s, 2, 2, -1) ?? besideRoad(s, 2, 2, 1);
+  if (!at) return;
+  clear(s, at.x, at.y, 2, 2);
+  const house = { id: s.nextId++, type: 'house' as const, x: at.x, y: at.y, built: true, progress: BUILDINGS.house.workDays };
+  s.buildings.push(house);
+  f.houseIds.push(house.id);
+  f.houses++;
+  for (let i = 0; i < FAUBOURG.family; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
+  s.alerts.push({ key: 'alert.faubourg', params: { n: FAUBOURG.family }, day });
+  if (f.houses === FAUBOURG.houses) s.chronicle.push({ day, key: 'chronicle.faubourg.full', params: { hamlet: s.hamletName, n: FAUBOURG.houses } });
+}
+
+export const faubourgNext = (s: GameState) => (s.faubourg ? Math.max(0, s.faubourg.since + s.faubourg.houses * FAUBOURG.everyDays - dayOf(s.tick)) : 0);

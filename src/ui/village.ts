@@ -9,6 +9,7 @@ import { activeLegacy } from '../sim/legacy';
 import { relayReached, ROAD, roadGap } from '../sim/road';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
+import { FAUBOURG, faubourgNext, foundFaubourg } from '../sim/faubourg';
 import { callCrier, CRIER, crierPrice, crierWait } from '../sim/settlers';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
@@ -126,8 +127,26 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, coming ? t('crier.coming') : t('crier.help', { beds: CRIER.minBeds }))];
   }
 
+  /** The faubourg (from the rank of bourg): bought once, it grows along the royal road and gives a plot of land. */
+  function faubourgSection(s: GameState): HTMLElement[] {
+    if (!atLeast(s.rank, 'bourg')) return [];
+    const f = s.faubourg, title = h('h3', {}, t('faubourg.title'));
+    if (f) return [title,
+      h('p', { class: 'note', 'data-faubourg': String(f.houses) }, f.houses >= FAUBOURG.houses ? t('faubourg.full', { n: f.houses }) : t(faubourgNext(s) ? 'faubourg.growing' : 'faubourg.growing.soon', { n: f.houses, total: FAUBOURG.houses, days: faubourgNext(s) })),
+      h('p', { class: 'note' }, t('faubourg.plot'))];
+    const found = () => {
+      const r = foundFaubourg(ctx.getState());
+      ctx.toast(r.ok ? t('faubourg.ok') : t(`favour.reason.${r.reason}`, { n: 0, beds: 0 }));
+      ctx.onStateChanged();
+      render(ctx.getState());
+    };
+    return [title,
+      h('div', { class: 'actions' }, h('button', { class: 'btn ghost', 'data-faubourg': '', onclick: found }, t('faubourg.found', { gold: FAUBOURG.price }))),
+      h('p', { class: 'note' }, t('faubourg.help', { n: FAUBOURG.houses, family: FAUBOURG.family }))];
+  }
+
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.crier, crierWait(s), s.events.scheduled.length]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, faubourgNext(s)]);
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {
@@ -147,7 +166,7 @@ export function mountVillage(ctx: UiContext) {
 
   function domainSection(s: GameState): HTMLElement[] {
     const next = s.rank === 'village' ? [h('h3', {}, t('goal.bourg.title')), h('p', { class: 'note' }, t('dip.bourg.goal', { n: s.neighbors.filter((x) => x.absorbed).length, total: s.neighbors.length }))] : [];
-    return [...goalSection(s), ...next, ...territory(s), ...crierSection(s), ...roadSection(s)];
+    return [...goalSection(s), ...next, ...territory(s), ...crierSection(s), ...faubourgSection(s), ...roadSection(s)];
   }
 
   function render(s: GameState) {
