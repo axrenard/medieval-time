@@ -68,13 +68,14 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   let acc = 0;
   let leaving = false;
   let pausedBy: Speed | null = null; // the speed the player had when an event paused the game
+  let lastRun: Speed = 1; // the speed before the last pause, that the space bar starts again
   let sinceUi = UI_EVERY_MS;
   const view: GameView = createView(app, state);
   if (params.has('zoom')) view.camera.setZoom(Number(params.get('zoom')));
 
   const ui: Ui = mountUi(uiRoot, {
     getState: () => state,
-    setSpeed: (s) => { speed = s; ui.update(state); },
+    setSpeed: (s) => { if (s === 0 && speed > 0) lastRun = speed; speed = s; ui.update(state); },
     getSpeed: () => speed,
     saveNow: () => !state.ended && store.save(state),
     newGame: () => {
@@ -138,12 +139,24 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (!leaving) autosave();
+      if (speed > 0) lastRun = speed;
       speed = 0;
       app.ticker.stop();
     } else {
       app.ticker.start();
       ui.update(state);
     }
+  });
+
+  // The space bar pauses the game, or starts it again at the speed it had (not while an event waits, nor while typing).
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    const el = e.target as HTMLElement | null;
+    if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
+    e.preventDefault(); // not a click on the button that has the focus
+    if (state.events.pending || state.ended) return;
+    if (speed > 0) { lastRun = speed; speed = 0; } else speed = lastRun;
+    ui.update(state);
   });
 
   if (params.has('debug')) {

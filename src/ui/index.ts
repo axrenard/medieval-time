@@ -90,6 +90,8 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     ctx,
     toast: toasts.push,
     update(s) {
+      // first: a view that an event put aside comes back before the others refresh it
+      events.update(s);
       hud.update(s);
       build.update(s);
       jobs.update(s);
@@ -102,7 +104,6 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       market.update(s);
       tutorial.update(s);
       toasts.update(s);
-      events.update(s);
       end.update(s);
     },
     handleTap(tile, world) {

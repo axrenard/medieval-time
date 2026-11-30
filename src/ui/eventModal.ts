@@ -53,7 +53,7 @@ export function mountEventModal(root: HTMLElement, ctx: UiContext) {
 
   function draw(s: GameState, ev: PendingEvent, def: EventDef) {
     ctx.cancelPlacement();
-    ctx.panel.close();
+    ctx.panel.stash();
     root.querySelectorAll('.modal:not(.event)').forEach((m) => m.remove()); // an open confirmation gives way
     close();
     const params = ev.choice ? ev.params ?? textParams(s, ev) : textParams(s, ev);
@@ -85,7 +85,7 @@ export function mountEventModal(root: HTMLElement, ctx: UiContext) {
     update(s: GameState) {
       const ev = s.events.pending;
       const def = ev && EVENTS.find((d) => d.id === ev.id);
-      if (!ev || !def) { if (modal) close(); return; }
+      if (!ev || !def) { if (modal) { close(); ctx.panel.unstash(); } return; }
       const key = `${ev.id}:${ev.choice}`;
       if (key !== shown) { draw(s, ev, def); shown = key; }
     },
