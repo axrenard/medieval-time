@@ -6,7 +6,7 @@ import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { lotOf } from '../sim/diplomacy';
-import { BOURG_TAX, cityGoal, TAX_RATES, taxRateOf } from '../sim/bourg';
+import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxRateOf } from '../sim/bourg';
 import { MARKET_GOODS, marketPrice, marketTrade, type Goods } from '../sim/market';
 import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
@@ -21,8 +21,11 @@ const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woo
 const STORED: Resource[] = RESOURCES.filter((r) => r !== 'gold' && r !== 'tools');
 
 /** The village's figures: stocks, what is made and used each day, output per worker, people. */
+type VillageTab = 'village' | 'village:land' | 'village:market' | 'village:council';
+
 export function mountVillage(ctx: UiContext) {
   let signature = '';
+  let view: VillageTab = 'village';
   const body = h('div', { class: 'village' });
 
   function figures(s: GameState) {
@@ -127,11 +130,28 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([f, landWait(s, 'clear'), landWait(s, 'buy'), s.market, Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), s.market, Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s)]);
+
+  /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
+  function councilSection(s: GameState): HTMLElement[] {
+    return hasCouncil(s)
+      ? [h('p', { class: 'note' }, t('council.yes')), ...taxSection(s)]
+      : [h('p', { class: 'note', 'data-council': 'none' }, t('council.no'))];
+  }
+
+  /** The domain's tab: the land, and what is still missing for the next rank. */
+  function domainSection(s: GameState): HTMLElement[] {
+    const next = s.rank === 'village' ? [h('h3', {}, t('goal.bourg.title')), h('p', { class: 'note' }, t('dip.bourg.goal', { n: s.neighbors.filter((x) => x.absorbed).length, total: s.neighbors.length }))] : [];
+    return [...goalSection(s), ...next, ...territory(s)];
+  }
 
   function render(s: GameState) {
     const f = figures(s);
     const head = (...cols: string[]) => h('tr', {}, ...cols.map((c) => h('th', { scope: 'col' }, c)));
+    signature = sig(s, f);
+    if (view === 'village:land') return body.replaceChildren(...domainSection(s));
+    if (view === 'village:market') return body.replaceChildren(...marketSection(s));
+    if (view === 'village:council') return body.replaceChildren(...councilSection(s));
     body.replaceChildren(
       h('h3', {}, t('info.stocks')),
       h('table', { class: 'stats', 'data-table': 'stocks' },
@@ -147,18 +167,21 @@ export function mountVillage(ctx: UiContext) {
           h('th', { scope: 'row' }, t(`job.${job}`)),
           ...cells.map((c, i) => h('td', {}, i && c !== '—' ? h('span', {}, c, ' ', icon(RES_ICON[r as Resource])) : c)))))),
       h('p', { class: 'note' }, t('info.jobsHelp')),
-      ...goalSection(s),
-      ...taxSection(s),
-      ...marketSection(s),
-      ...territory(s),
       h('h3', {}, t('info.population')),
       h('dl', { class: 'stats' }, ...f.people.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
     );
-    signature = sig(s, f);
   }
 
+  /** The page's tabs: the figures, the domain, and from the rank of bourg the market and the council. */
+  const open = (tab: VillageTab) => () => { view = tab; render(ctx.getState()); ctx.panel.open(tab, t('ui.village'), body); };
   return {
-    open() { render(ctx.getState()); ctx.panel.open('village', t('ui.village'), body); },
-    update(s: GameState) { if (ctx.panel.current() === 'village' && sig(s, figures(s)) !== signature) render(s); },
+    tabs: [
+      { id: 'village', label: t('tab.figures'), open: open('village') },
+      { id: 'village:land', label: t('tab.domain'), open: open('village:land') },
+      { id: 'village:market', label: t('tab.market'), open: open('village:market'), shown: () => atLeast(ctx.getState().rank, 'bourg') },
+      { id: 'village:council', label: t('tab.council'), open: open('village:council'), shown: () => atLeast(ctx.getState().rank, 'bourg') },
+    ],
+    open: open('village'),
+    update(s: GameState) { if (ctx.panel.current() === view && sig(s, figures(s)) !== signature) render(s); },
   };
 }

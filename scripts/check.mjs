@@ -73,8 +73,9 @@ try {
   check(/rendement ici : \d+ %/.test(await page.locator('.placing .reason').textContent()), 'pose d’un bûcheron : le rendement selon la forêt est affiché');
   await page.click('.placing .btn');
 
-  // jobs
-  await page.click('[data-panel=jobs]');
+  // jobs: the Villagers page opens on its Trades tab
+  await page.click('[data-panel=villagers]');
+  check(await page.locator('.panel [data-tab=jobs][aria-selected=true]').count() === 1 && await page.locator('.panel [data-tab=villagers]').count() === 1, 'Villageois : onglets Métiers (ouvert) et Habitants');
   check(await page.locator('button[data-job=builder]').count() === 0 && (await st("s.villagers.filter((v) => v.job === 'builder').length")) > 0, 'Métiers : les adultes sans métier bâtissent la cabane, sans bouton');
   await page.click('button[data-job=woodcutter][data-delta="1"]');
 
@@ -117,11 +118,13 @@ try {
   check(await huts() === 3, 'aucune cabane posée par erreur après l’événement');
 
   // the chronicle
-  await page.click('[data-panel=chronicle]');
+  await page.click('[data-panel=village]');
+  check(await page.locator('.panel [data-tab]').count() === 3, 'Village (hameau) : onglets Bilan, Domaine, Chronique');
+  await page.click('[data-tab=chronicle]');
   check((await page.locator('.chron').textContent()).includes('Testville'), 'la chronique raconte la fondation de Testville');
   await page.click('[data-action=copy-chronicle]');
   await page.waitForTimeout(300);
-  await page.click('[data-panel=chronicle]');
+  await page.click('[data-panel=village]');
 
   // diplomacy at the hamlet: the lord and his steward only
   await page.click('[data-panel=diplomacy]');
@@ -243,15 +246,16 @@ try {
     const r = a.getBoundingClientRect(), o = b.getBoundingClientRect();
     return r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
   }, sel);
-  await p2.click('[data-panel=jobs]');
+  await p2.click('[data-panel=villagers]');
   check(!(await overlap('.panel')), 'mobile : le tutoriel ne cache pas le panneau Métiers');
+  check(await smallButtons() === 0, 'mobile : onglets assez grands');
   await p2.screenshot({ path: `${outDir}/check-phone-jobs.png` });
-  await p2.click('[data-panel=jobs]');
+  await p2.click('[data-panel=villagers]');
   await p2.click('[data-panel=build]');
   await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
   await p2.click('.placing .btn');
-  check(await p2.locator('.bar .btn').count() === 8, 'mobile : la barre du bas a ses 8 boutons');
+  check(await p2.locator('.bar .btn').count() === 6, 'mobile : la barre du bas a ses 6 boutons');
   await p2.click('[data-panel=village]');
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : la page Village tient en largeur');
   await p2.screenshot({ path: `${outDir}/check-phone-village.png` });

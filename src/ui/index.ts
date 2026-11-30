@@ -57,17 +57,21 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const events = mountEventModal(root, ctx);
   const end = mountEndModal(root, ctx);
 
-  const toggle = (id: string, open: () => void) => () => (panel.current() === id ? panel.close() : open());
+  // pages made of tabs: the villagers (their trades, then each of them), the village (figures, domain, market, council, chronicle)
+  panel.definePage('villagers', t('ui.villagers'), [
+    { id: 'jobs', label: t('tab.jobs'), open: jobs.open },
+    { id: 'villagers', label: t('tab.people'), open: villagers.openList },
+  ]);
+  panel.definePage('village', t('ui.village'), [...village.tabs, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
+  const toggle = (id: string, open: () => void) => () => (panel.page() === id ? panel.close() : open());
   const btn = (id: IconName, label: string, open: () => void) =>
     h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) }, icon(id), h('span', { class: 'txt' }, label));
   root.append(h('nav', { class: 'bar frame' },
     btn('build', t('ui.build'), build.open),
-    btn('jobs', t('ui.jobs'), jobs.open),
-    btn('villagers', t('ui.villagers'), villagers.openList),
+    btn('villagers', t('ui.villagers'), jobs.open),
     btn('diplomacy', t('ui.diplomacy'), diplomacy.open),
     btn('festivals', t('ui.festivals'), festivals.open),
     btn('village', t('ui.village'), village.open),
-    btn('chronicle', t('ui.chronicle'), chronicle.open),
     btn('menu', t('ui.menu'), menu.open)));
   root.classList.toggle('has-banner', !base.storageAvailable);
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
