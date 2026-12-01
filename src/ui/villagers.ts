@@ -13,6 +13,7 @@ import { atLeast, type GameState, type Villager } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { moodWord } from './hud';
+import { buildingInfo } from './buildingInfo';
 
 /** A role's name: the chief of a bourg is its lord. */
 const roleName = (v: Villager, s: GameState) => t(v.role === 'chief' && atLeast(s.rank, 'bourg') ? 'role.chief.lord' : `role.${v.role}`);
@@ -81,6 +82,8 @@ export function mountVillagers(ctx: UiContext) {
       const rows: [string, string][] = [[t('ui.building.state'), state]];
       if (def.job) rows.push([t('ui.building.workers'), `${names(s.villagers.filter((v) => v.work === b.id))} (${s.villagers.filter((v) => v.work === b.id).length}/${def.slots})`]);
       if (def.housing) rows.push([t('ui.building.residents'), names(s.villagers.filter((v) => v.home === b.id))]);
+      // its numbers at work: production, beds, room, what it gives everyone
+      rows.push(...buildingInfo(s, b));
       // the progress of a site changes all the time: it is not part of the signature, it is updated in place
       const sig = JSON.stringify([site ? 'site' : state, ...rows.slice(1)]);
       const body = () => {
