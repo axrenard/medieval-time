@@ -4,6 +4,7 @@ import { isRoad } from '../sim/road';
 import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { C } from './palette';
+import { borderEdges } from './fence';
 import { bridgeRuns, roadLine } from './roadDecor';
 import { sprite, type Textures } from './textures';
 
@@ -81,6 +82,7 @@ export class TerrainLayer {
   /** Where the fence pieces go: the object layer, so that each piece is sorted with the buildings, trees and people. */
   fenceLayer: Container | null = null;
   private fencePieces: Graphics[] = [];
+  private borderKey = '';
 
   /**
    * The border: a dashed line with boundary stones on the ground; a palisade or a stone wall standing on it.
@@ -88,36 +90,26 @@ export class TerrainLayer {
    * what stands inside the land, and a piece at the front passes in front of it.
    */
   drawBorder(): void {
-    const { map } = this.state;
+    // drawn again only when something it depends on changed: the land, the fence, the buildings standing on its edge
+    const kind = this.state.flags.wall ? 'wall' : this.state.flags.palisade ? 'palisade' : null;
+    const key = `${this.state.territoryRev}|${kind}|${!!this.fenceLayer}|${this.state.buildings.map((b) => `${b.type}@${b.x},${b.y}`).join(';')}|${this.state.map.road?.length}`;
+    if (key === this.borderKey) return;
+    this.borderKey = key;
     const g = this.border.clear();
-    const own = (x: number, y: number) => x >= 0 && y >= 0 && x < map.size && y < map.size && map.owner[idx(map, x, y)] === OWNER_HAMLET;
     let n = 0;
-    const stones: { x: number; y: number }[] = [];
+    const stones: Point[] = [];
     const fence: { a: Point; b: Point; depth: number }[] = [];
-    for (let y = 0; y < map.size; y++)
-      for (let x = 0; x < map.size; x++) {
-        if (!own(x, y)) continue;
-        const top = tileToScreen(x, y), right = tileToScreen(x + 1, y), bottom = tileToScreen(x + 1, y + 1), left = tileToScreen(x, y + 1);
-        // each open edge, with the depth of its middle (tile coordinates: x + y), and whether water lies on either side of it
-        const wet = (tx: number, ty: number) => tx >= 0 && ty >= 0 && tx < map.size && ty < map.size && isWet(map.terrain[idx(map, tx, ty)]);
-        const here = wet(x, y);
-        const edges: [boolean, Point, Point, number, boolean][] = [
-          [!own(x + 1, y), right, bottom, x + y + 1.5, here || wet(x + 1, y)], [!own(x, y + 1), left, bottom, x + y + 1.5, here || wet(x, y + 1)],
-          [!own(x - 1, y), top, left, x + y + 0.5, here || wet(x - 1, y)], [!own(x, y - 1), top, right, x + y + 0.5, here || wet(x, y - 1)],
-        ];
-        for (const [open, p, q, depth, water] of edges) {
-          if (!open) continue;
-          const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
-          g.moveTo(p.x + (m.x - p.x) * 0.15, p.y + (m.y - p.y) * 0.15).lineTo(m.x - (m.x - p.x) * 0.15, m.y - (m.y - p.y) * 0.15);
-          if (n++ % 5 === 0 && !water) stones.push(p);
-          // no wall nor palisade in the river: the water guards that side
-          if (!water) fence.push({ a: p, b: q, depth });
-        }
-      }
+    for (const e of borderEdges(this.state)) {
+      const p = tileToScreen(...e.a), q = tileToScreen(...e.b);
+      const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+      g.moveTo(p.x + (m.x - p.x) * 0.15, p.y + (m.y - p.y) * 0.15).lineTo(m.x - (m.x - p.x) * 0.15, m.y - (m.y - p.y) * 0.15);
+      if (n++ % 5 === 0 && !e.water) stones.push(p);
+      // no wall nor palisade in the river, across the road or against a building: it stops there and goes on beyond
+      if (!e.water && !e.gap) fence.push({ a: p, b: q, depth: e.depth });
+    }
     g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
     for (const piece of this.fencePieces) piece.destroy();
     this.fencePieces = [];
-    const kind = this.state.flags.wall ? 'wall' : this.state.flags.palisade ? 'palisade' : null;
     if (!kind || !this.fenceLayer) {
       for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
       return;

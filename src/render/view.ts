@@ -55,6 +55,7 @@ export function createView(app: Application, state: GameState): GameView {
   let time = 0;
   const sync = (s: GameState) => {
     objects.syncBuildings(s, season);
+    terrain.drawBorder(); // a building raised or gone on the border opens or closes the wall
     const occ = occupancy(s);
     walkers.sync(s, occ);
     // once the relay is raised, the way from the royal road to the square (the one the visitors take) is a path on the map

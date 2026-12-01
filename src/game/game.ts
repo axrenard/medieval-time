@@ -232,6 +232,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
         return { x: s.x + r.left, y: s.y + r.top };
       },
       setSpeed: (s: Speed) => { speed = s; },
+      centerOn: (x: number, y: number) => { const p = tileToScreen(x + 0.5, y + 0.5); view.camera.centerOn(p.x, p.y); },
       fps: () => app.ticker.FPS,
       trigger: (id: string) => { trigger(state, id); ui.update(state); },
       kingdom: (on: boolean) => showKingdom(on),
