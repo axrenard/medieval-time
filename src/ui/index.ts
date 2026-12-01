@@ -23,6 +23,7 @@ import { mountHud } from './hud';
 import { mountJobsPanel } from './jobsPanel';
 import { mountMenu } from './menu';
 import { mountGuide } from './guide';
+import { mountAchievements } from './achievements';
 import { confirmDialog, createPanel } from './panel';
 import { mountPlacement } from './placement';
 import { mountToasts } from './toasts';
@@ -56,7 +57,8 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const jobs = mountJobsPanel(ctx);
   const villagers = mountVillagers(ctx);
   const guide = mountGuide(ctx);
-  const menu = mountMenu(ctx, guide.open);
+  const achievements = mountAchievements(ctx);
+  const menu = mountMenu(ctx, guide.open, achievements.open);
   const placement = mountPlacement(root, ctx, view);
   const chronicle = mountChronicle(ctx);
   const diplomacy = mountDiplomacy(ctx);

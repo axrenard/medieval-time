@@ -19,7 +19,8 @@ import { EVENTS } from '../content/events';
 import { endChronicle } from '../sim/chronicle';
 import { dismiss, resolve, trigger } from '../sim/events';
 import { createRng } from '../sim/rng';
-import { createAutosaver, createStore, LAST_KEY, peekSlot, probeStorage, slotKey, SLOTS } from '../sim/save';
+import { createAutosaver, createStore, LAST_KEY, loadAchievements, peekSlot, probeStorage, saveAchievements, slotKey, SLOTS } from '../sim/save';
+import { newlyEarned } from '../sim/achievements';
 import { askHome } from '../ui/home';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
@@ -151,6 +152,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       state.rng = rng.state();
       return out;
     },
+    achievements: () => (storage ? loadAchievements(storage) : {}),
     toggleKingdom: () => showKingdom(!kingdom?.shown()),
     kingdomShown: () => !!kingdom?.shown(),
     reloadLastSave: () => {
@@ -167,6 +169,16 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   const autosaver = createAutosaver(store, () => ui.toast(t('ui.autosaveFailed')));
   // A hamlet that has ended is never saved: the last save where it lived stays there to reload.
   const autosave = () => { if (store.available && !state.ended) autosaver(state); };
+  // the achievements (none in a debug game): checked each new day, announced when won
+  const won = storage ? loadAchievements(storage) : {};
+  const checkAchievements = () => {
+    if (!storage) return;
+    const got = newlyEarned(state, won);
+    if (!got.length) return;
+    for (const id of got) { won[id] = new Date().toISOString().slice(0, 10); ui.toast(t('ach.won', { title: t(`ach.${id}.title`) })); }
+    saveAchievements(storage, won);
+  };
+  checkAchievements();
 
   app.ticker.add((tk) => {
     const r = advance(acc, tk.deltaMS, speed);
@@ -179,7 +191,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       if (res.newDay) changed = true;
       if (res.newSeason) autosave();
     }
-    if (changed) view.sync(state);
+    if (changed) { view.sync(state); checkAchievements(); }
     const frame = { dtMs: tk.deltaMS, dayFraction: dayFraction(state.tick + acc) };
     if (kingdom?.shown()) kingdom.update(state, frame); else view.update(state, frame);
     sinceUi += tk.deltaMS;

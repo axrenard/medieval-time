@@ -2,12 +2,13 @@ import { t } from '../i18n/t';
 import type { UiContext } from './context';
 import { h } from './dom';
 
-export function mountMenu(ctx: UiContext, openGuide: () => void) {
+export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievements: () => void) {
   const body = h('div', { class: 'card' },
     h('p', { class: 'note' }, t('ui.menu.about')),
     ...(ctx.storageAvailable ? [] : [h('p', { class: 'note' }, t('ui.noStorage'))]),
     h('div', { class: 'actions' },
       h('button', { class: 'btn ghost', 'data-action': 'guide', onclick: openGuide }, t('guide.open')),
+      h('button', { class: 'btn ghost', 'data-action': 'achievements', onclick: openAchievements }, t('ach.title')),
       h('button', { class: 'btn', 'data-action': 'save', disabled: !ctx.storageAvailable, onclick: () => ctx.toast(ctx.saveNow() ? t('ui.saved') : t('ui.saveFailed')) }, ctx.slot ? t('ui.saveSlot', { n: ctx.slot }) : t('ui.save')),
       // with nothing kept in the browser, going home loses the game: say so first
       h('button', {

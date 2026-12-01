@@ -63,6 +63,20 @@ try {
   check((await page.locator('#panel-title').textContent()) === 'Guide du jeu' && await page.locator('.guide details').count() === 11, 'le menu ouvre le guide du jeu et ses 11 chapitres');
   await page.screenshot({ path: `${outDir}/check-guide.png` });
   await page.click('.panel .close');
+  // the achievements: none at first; the first winter passed, one is won and announced
+  await page.click('[data-panel=menu]');
+  await page.click('[data-action=achievements]');
+  check(await page.locator('.ach li').count() === 24 && await page.locator('.ach li.won').count() === 0, 'le menu ouvre les succès : 24, aucun obtenu au départ');
+  await page.click('.panel .close');
+  const speed0 = await mt(() => { const s = window.__mt.state(); s.flags.firstWinter = true; s.tick = Math.ceil((s.tick + 1) / 30) * 30 - 1; window.__mt.setSpeed(1); return true; });
+  await page.waitForTimeout(1500);
+  const toasts = await page.locator('.toast').allTextContents();
+  await page.click('[data-panel=menu]');
+  await page.click('[data-action=achievements]');
+  check(speed0 && await page.locator('.ach li.won[data-ach=first_winter]').count() === 1 && toasts.some((x) => x.includes('Le premier hiver')), 'un succès obtenu est annoncé et coché (le premier hiver)');
+  await page.screenshot({ path: `${outDir}/check-achievements.png` });
+  await page.click('.panel .close');
+  await mt(() => { delete window.__mt.state().flags.firstWinter; });
 
   // build a hut through the interface
   const wood = await st('s.res.wood');

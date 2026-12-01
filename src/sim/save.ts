@@ -17,6 +17,14 @@ export const SAVE_KEY = 'medieval-time/save';
 /** Three save slots; the first keeps the key of the single save of the first versions. */
 export const SLOTS = [1, 2, 3] as const;
 export const slotKey = (n: number) => (n === 1 ? SAVE_KEY : `${SAVE_KEY}-${n}`);
+/** The player's achievements (id -> the date it was won), whatever the slot. */
+export const ACHIEVEMENTS_KEY = `${SAVE_KEY}/achievements`;
+export function loadAchievements(storage: Storage): Record<string, string> {
+  try { const o = JSON.parse(storage.getItem(ACHIEVEMENTS_KEY) ?? '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch { return {}; }
+}
+export function saveAchievements(storage: Storage, won: Record<string, string>): void {
+  try { storage.setItem(ACHIEVEMENTS_KEY, JSON.stringify(won)); } catch { /* only a pleasure: never worth a failure */ }
+}
 /** The slot played last (for « Continuer »). */
 export const LAST_KEY = `${SAVE_KEY}/last`;
 

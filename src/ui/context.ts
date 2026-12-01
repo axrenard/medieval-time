@@ -27,6 +27,8 @@ export interface UiContext {
   withRng<T>(fn: (rng: Rng) => T): T;
   /** shows the kingdom map instead of the town, or the town again (from the rank of town) */
   toggleKingdom(): void;
+  /** the achievements won (id -> date), whatever the game */
+  achievements(): Record<string, string>;
   kingdomShown(): boolean;
   panel: PanelApi;
   toast(message: string): void;
