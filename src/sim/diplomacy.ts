@@ -17,7 +17,13 @@ export type ActionResult = { ok: boolean; reason?: string };
 
 export const FREEDOM_PRICE = 60;
 /** Where each kind of neighbour's feelings settle when left alone. */
-const TEMPER_LEANING: Record<Temper, number> = { friendly: 30, pious: 10, fair: 10, greedy: -10, warlike: -30 };
+const TEMPER_LEANING: Record<Temper, number> = { friendly: 30, pious: 10, fair: 10, greedy: -10, warlike: -50 };
+
+/**
+ * A warlike neighbour (Axel, 01/12: more aggressive): it turns hostile faster (6 a season), down to -50, and once hostile
+ * it comes to raid on its own, 4 times in 10 each season, never within two seasons of the last raid on us.
+ */
+export const WARLIKE = { leaning: TEMPER_LEANING.warlike, drift: 6, raid: 0.4, gap: 2 * DAYS_PER_SEASON };
 /** Goods go by lots of 10, tools by 5. */
 export const lotOf = (res: Exclude<Resource, 'gold'>) => (res === 'tools' ? 5 : 10);
 /** Price of a lot (10, or 5 tools) before friendship and temper: a tool is dear, about 10 écus. */
@@ -264,6 +270,13 @@ export function dailyDiplomacy(s: GameState): void {
   if (s.lord.relation <= -60 && (last === undefined || day - last >= 64) && !queued('lord_punitive')) trigger(s, 'lord_punitive');
 }
 
+/** A neighbour's raid on us waiting, or one too recent: no other comes yet. */
+function raidUnderWay(s: GameState): boolean {
+  const last = s.events.history.neighbor_raid;
+  return s.events.pending?.id === 'neighbor_raid' || s.events.scheduled.some((e) => e.id === 'neighbor_raid')
+    || (last !== undefined && dayOf(s.tick) - last < WARLIKE.gap);
+}
+
 /** Each new season: neighbours change a little, relations cool, a vassal pays a tenth of everything. */
 export function seasonalDiplomacy(s: GameState, rng: Rng): void {
   for (const n of s.neighbors) {
@@ -275,8 +288,11 @@ export function seasonalDiplomacy(s: GameState, rng: Rng): void {
     // each neighbour drifts toward its nature: the friendly ones warm up, the warlike ones turn hostile
     const target = TEMPER_LEANING[n.temper];
     // an alliance holds: an ally's friendship does not wane by itself (the way to a union)
-    if (!(n.allied && n.relation > target)) n.relation += Math.sign(target - n.relation) * Math.min(4, Math.abs(target - n.relation));
+    const step = n.temper === 'warlike' ? WARLIKE.drift : 4;
+    if (!(n.allied && n.relation > target)) n.relation += Math.sign(target - n.relation) * Math.min(step, Math.abs(target - n.relation));
     if (n.allied && n.relation <= -20) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // an ally turned hostile is an ally no more
+    if (n.temper === 'warlike' && !n.allied && n.relation <= -20 && s.rank !== 'hamlet' && s.vassalOf !== n.id && !raidUnderWay(s) && rng.chance(WARLIKE.raid))
+      s.events.scheduled.push({ day: dayOf(s.tick) + rng.int(1, DAYS_PER_SEASON), id: 'neighbor_raid', subject: null, neighbor: n.id });
   }
   if (s.vassalOf === null) return;
   const lord = neighbor(s, s.vassalOf);

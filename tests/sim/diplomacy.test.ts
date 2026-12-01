@@ -19,7 +19,7 @@ describe('founding diplomacy', () => {
   });
 });
 
-import { addRelation, ally, askHelp, breakAlliance, buyFreedom, gift, marry, ourStrength, price, raid, relationLabel, seasonalDiplomacy, trade, waitDays } from '../../src/sim/diplomacy';
+import { addRelation, ally, askHelp, breakAlliance, buyFreedom, gift, marry, ourStrength, price, raid, relationLabel, seasonalDiplomacy, trade, waitDays, WARLIKE } from '../../src/sim/diplomacy';
 import { DAYS_PER_YEAR, TICKS_PER_DAY } from '../../src/sim/calendar';
 import { fixedRng } from '../helpers';
 
@@ -164,5 +164,48 @@ describe('neighbours have a nature', () => {
     for (let season = 0; season < 8; season++) seasonalDiplomacy(s, fixedRng([0.5]));
     expect(s.neighbors[0].relation).toBeGreaterThanOrEqual(20);
     expect(s.neighbors[1].relation).toBeLessThanOrEqual(-20);
+  });
+});
+
+describe('the warlike neighbours', () => {
+  const warlike = () => {
+    const s = newGame(1);
+    s.rank = 'village';
+    for (const m of s.neighbors) m.temper = 'fair';
+    const n = s.neighbors[1];
+    n.temper = 'warlike';
+    return { s, n };
+  };
+  const raids = (s: ReturnType<typeof newGame>, id: number) => s.events.scheduled.filter((e) => e.id === 'neighbor_raid' && e.neighbor === id).length;
+  it('turn hostile within two years, and grow bitterer', () => {
+    const { s, n } = warlike();
+    n.relation = 20;
+    for (let season = 0; season < 7; season++) seasonalDiplomacy(s, fixedRng([0.99]));
+    expect(n.relation).toBeLessThanOrEqual(-20);
+    for (let season = 0; season < 8; season++) seasonalDiplomacy(s, fixedRng([0.99]));
+    expect(n.relation).toBe(WARLIKE.leaning);
+  });
+  it('come to raid on their own once hostile, never twice at once', () => {
+    const { s, n } = warlike();
+    n.relation = -40;
+    seasonalDiplomacy(s, fixedRng([0.01]));
+    expect(raids(s, n.id)).toBe(1);
+    seasonalDiplomacy(s, fixedRng([0.01]));
+    expect(raids(s, n.id)).toBe(1);
+  });
+  it('leave a hamlet alone (it deals with the king only), and do not raid while friendly or joined to us', () => {
+    const { s, n } = warlike();
+    n.relation = -40;
+    s.rank = 'hamlet';
+    seasonalDiplomacy(s, fixedRng([0.01]));
+    expect(raids(s, n.id)).toBe(0);
+    s.rank = 'village';
+    n.absorbed = 'conquest';
+    seasonalDiplomacy(s, fixedRng([0.01]));
+    expect(raids(s, n.id)).toBe(0);
+    delete n.absorbed;
+    n.relation = 10;
+    seasonalDiplomacy(s, fixedRng([0.01]));
+    expect(raids(s, n.id)).toBe(0);
   });
 });
