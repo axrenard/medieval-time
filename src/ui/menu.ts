@@ -7,10 +7,11 @@ export function mountMenu(ctx: UiContext) {
     h('p', { class: 'note' }, t('ui.menu.about')),
     ...(ctx.storageAvailable ? [] : [h('p', { class: 'note' }, t('ui.noStorage'))]),
     h('div', { class: 'actions' },
-      h('button', { class: 'btn', 'data-action': 'save', disabled: !ctx.storageAvailable, onclick: () => ctx.toast(ctx.saveNow() ? t('ui.saved') : t('ui.saveFailed')) }, t('ui.save')),
+      h('button', { class: 'btn', 'data-action': 'save', disabled: !ctx.storageAvailable, onclick: () => ctx.toast(ctx.saveNow() ? t('ui.saved') : t('ui.saveFailed')) }, ctx.slot ? t('ui.saveSlot', { n: ctx.slot }) : t('ui.save')),
+      // with nothing kept in the browser, going home loses the game: say so first
       h('button', {
-        class: 'btn ghost', 'data-action': 'new',
-        onclick: async () => { if (await ctx.confirm(t('ui.newGameConfirm'), t('ui.newGame'), true)) { ctx.panel.close(); ctx.newGame(); } },
-      }, t('ui.newGame'))));
+        class: 'btn ghost', 'data-action': 'home',
+        onclick: async () => { if (ctx.storageAvailable || (await ctx.confirm(t('ui.newGameConfirm'), t('ui.home'), true))) { ctx.panel.close(); ctx.toHome(); } },
+      }, t('ui.home'))));
   return { open: () => ctx.panel.open('menu', t('ui.menu'), body) };
 }

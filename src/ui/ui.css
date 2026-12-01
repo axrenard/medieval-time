@@ -273,3 +273,14 @@ dl.stats dd.total { font-size: 16px; }
 .trade .cheap { background: #bcd3a8; }
 .trade .have { color: var(--ink-soft); font: 12px var(--sans); margin-left: 6px; }
 .caravan .warn { color: #8a2a1f; }
+
+/* the home page */
+.modal.home .frame { max-width: 520px; }
+.modal.home h2 { font: 600 30px var(--serif); text-align: center; margin: 0 0 4px; }
+.modal.home .text { text-align: center; color: var(--ink-soft); }
+.modal.home h3 { font: 600 17px var(--serif); margin: 14px 0 6px; }
+.modal.home [data-continue] { width: 100%; justify-content: center; }
+.home .slot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid rgba(58, 42, 26, 0.2); }
+.home .slot .what { display: flex; flex-direction: column; }
+.home .slot .what span { color: var(--ink-soft); font-size: 14px; }
+.home .slot .actions { margin: 0; }

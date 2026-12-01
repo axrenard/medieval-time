@@ -10,7 +10,10 @@ export interface UiContext {
   startPlacement(type: BuildingType): void;
   cancelPlacement(): void;
   saveNow(): boolean;
-  newGame(): void;
+  /** the save slot being played (null: the browser keeps nothing) */
+  slot: number | null;
+  /** saves, then back to the home page (new game, another slot) */
+  toHome(): void;
   /** Forces the view to resync after the player changed buildings or jobs. */
   onStateChanged(): void;
   storageAvailable: boolean;

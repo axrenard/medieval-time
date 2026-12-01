@@ -7,12 +7,18 @@ import { placeMark } from './marks';
 import { LORD_NAMES, VILLAGE_NOTABLES } from '../content/names';
 import { ensureKingdom } from './kingdom';
 import { createRng } from './rng';
+import { TICKS_PER_DAY } from './calendar';
 import { addRoyalRoad, placeRelay } from './road';
 import { foundDiplomacy, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
 export const SAVE_KEY = 'medieval-time/save';
+/** Three save slots; the first keeps the key of the single save of the first versions. */
+export const SLOTS = [1, 2, 3] as const;
+export const slotKey = (n: number) => (n === 1 ? SAVE_KEY : `${SAVE_KEY}-${n}`);
+/** The slot played last (for « Continuer »). */
+export const LAST_KEY = `${SAVE_KEY}/last`;
 
 export class SaveError extends Error {
   constructor(readonly reason: 'corrupt' | 'outdated') { super(reason); }
@@ -94,34 +100,43 @@ export interface SaveStore {
   clear(): void;
 }
 
-export function createStore(storage: Storage | null): SaveStore {
+export function createStore(storage: Storage | null, key = SAVE_KEY): SaveStore {
   return {
     available: storage !== null,
     load() {
       if (!storage) return null;
       let raw: string | null;
-      try { raw = storage.getItem(SAVE_KEY); } catch { return null; }
+      try { raw = storage.getItem(key); } catch { return null; }
       if (raw === null) return null;
       try { return deserialize(raw); } catch (e) { return e instanceof SaveError ? e.reason : 'corrupt'; }
     },
     save(s) {
       if (!storage) return false;
       try {
-        const prev = storage.getItem(SAVE_KEY);
+        const prev = storage.getItem(key);
         if (prev !== null) {
           // Never overwrite an unreadable save without keeping a copy.
-          try { deserialize(prev); } catch { storage.setItem(SAVE_KEY + '/backup', prev); }
+          try { deserialize(prev); } catch { storage.setItem(key + '/backup', prev); }
         }
-        storage.setItem(SAVE_KEY, serialize(s));
+        storage.setItem(key, serialize(s));
         return true;
       } catch {
         return false;
       }
     },
     clear() {
-      try { storage?.removeItem(SAVE_KEY); } catch { /* nothing to do */ }
+      try { storage?.removeItem(key); } catch { /* nothing to do */ }
     },
   };
+}
+
+/** What a slot holds, for the home page: its place and date, nothing, or a save that cannot be read. */
+export type SlotSummary = { name: string; rank: GameState['rank']; day: number } | 'unreadable' | null;
+export function peekSlot(storage: Storage, n: number): SlotSummary {
+  const g = createStore(storage, slotKey(n)).load();
+  if (g === null) return null;
+  if (typeof g === 'string') return 'unreadable';
+  return { name: g.hamletName, rank: g.rank, day: Math.floor(g.tick / TICKS_PER_DAY) };
 }
 
 /** The storage only if we can really write to it (it can be readable but full or blocked). */

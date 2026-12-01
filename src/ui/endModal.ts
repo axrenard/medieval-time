@@ -18,7 +18,7 @@ export function mountEndModal(root: HTMLElement, ctx: UiContext) {
           h('p', { class: 'text' }, last ? t(last.key, last.params) : ''),
           h('div', { class: 'choices' },
             h('button', { class: 'btn', 'data-action': 'reload', onclick: () => { if (!ctx.reloadLastSave()) ctx.toast(t('ui.end.noSave')); } }, t('ui.end.reload')),
-            h('button', { class: 'btn ghost', 'data-action': 'new', onclick: () => ctx.newGame() }, t('ui.newGame')))));
+            h('button', { class: 'btn ghost', 'data-action': 'home', onclick: () => ctx.toHome() }, t('ui.home')))));
       root.append(modal);
     },
   };

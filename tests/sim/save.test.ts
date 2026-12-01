@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createAutosaver, createStore, deserialize, probeStorage, SAVE_KEY, SaveError, serialize } from '../../src/sim/save';
+import { createAutosaver, createStore, deserialize, peekSlot, probeStorage, SAVE_KEY, SaveError, serialize, slotKey, SLOTS } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
 
 function fakeStorage(init: Record<string, string> = {}, failWrites = false): Storage {
@@ -118,5 +118,29 @@ describe('save v3', () => {
   it('still refuses a step-1 save', () => {
     const v1 = JSON.stringify({ ...JSON.parse(serialize(newGame(1))), version: 1 });
     expect(createStore(fakeStorage({ [SAVE_KEY]: v1 })).load()).toBe('outdated');
+  });
+});
+
+describe('three save slots', () => {
+  it('the first slot keeps the old single save; each slot has its own key and backup', () => {
+    expect(slotKey(1)).toBe(SAVE_KEY);
+    expect(new Set(SLOTS.map(slotKey)).size).toBe(3);
+    const storage = fakeStorage();
+    const a = newGame(3), b = newGame(4);
+    b.hamletName = 'Deuxième';
+    createStore(storage, slotKey(1)).save(a);
+    createStore(storage, slotKey(2)).save(b);
+    expect((createStore(storage, slotKey(1)).load() as typeof a).hamletName).toBe(a.hamletName);
+    expect((createStore(storage, slotKey(2)).load() as typeof b).hamletName).toBe('Deuxième');
+    expect(createStore(storage, slotKey(3)).load()).toBeNull();
+  });
+  it('a slot is summed up for the home page: its place and date, empty, or unreadable', () => {
+    const storage = fakeStorage({ [slotKey(3)]: '{oops' });
+    const g = newGame(3);
+    g.rank = 'village';
+    createStore(storage, slotKey(1)).save(g);
+    expect(peekSlot(storage, 1)).toEqual({ name: g.hamletName, rank: 'village', day: 0 });
+    expect(peekSlot(storage, 2)).toBeNull();
+    expect(peekSlot(storage, 3)).toBe('unreadable');
   });
 });

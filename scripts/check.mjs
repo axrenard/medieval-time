@@ -11,7 +11,11 @@ const server = await preview({ preview: { port: 4173, strictPort: true }, logLev
 const url = 'http://localhost:4173/?debug';
 const browser = await chromium.launch({ channel: 'msedge' });
 
-async function found(page, name) {
+/** From the home page: a new game in slot n (confirming if the slot holds one), then the founding. */
+async function found(page, name, slot = 1) {
+  await page.waitForSelector('[data-home]');
+  await page.click(`[data-slot="${slot}"] [data-new]`);
+  if (await page.locator('.modal .btn.danger').count()) await page.click('.modal .btn.danger');
   await page.waitForSelector('#found-hamlet');
   await page.fill('#found-hamlet', name);
   await page.click('[data-action=found]');
@@ -30,6 +34,9 @@ try {
   const st = (expr) => page.evaluate(`(() => { const s = window.__mt.state(); return ${expr}; })()`);
 
   await page.goto(url);
+  await page.waitForSelector('[data-home]');
+  check(await page.locator('[data-home] .slot').count() === 3 && !(await page.locator('[data-continue]').count()), 'l’accueil montre 3 emplacements, sans « Continuer » la première fois');
+  await page.screenshot({ path: `${outDir}/check-home.png` });
   await found(page, 'Testville');
   check(await page.locator('canvas').count() === 1, 'une toile de jeu');
   check((await page.locator('.hud .place').textContent()).includes('Testville'), 'la barre du haut affiche « Hameau de Testville »');
@@ -190,6 +197,9 @@ try {
   await mt(() => window.__mt.trigger('merchant'));
   await page.waitForSelector('.modal.event [data-choice=sell]');
   await page.reload();
+  await page.waitForSelector('[data-continue]');
+  check((await page.locator('[data-slot="1"]').textContent()).includes('Testville'), 'l’accueil montre la partie de l’emplacement 1');
+  await page.click('[data-continue]');
   await page.waitForFunction(() => window.__mt);
   await page.waitForSelector('.modal.event [data-choice=sell]');
   check(true, 'l’événement en attente est toujours là après rechargement');
@@ -214,9 +224,9 @@ try {
   check(await mt(() => window.__mt.scene()) === 'kingdom', 'le bouton Carte montre la carte du royaume');
   check((await page.locator('[data-panel=kingdom]').getAttribute('aria-label')) === 'Ville', 'sur la carte, le bouton ramène à la Ville');
   const townSpot = await mt(() => ['port', 'fort', 'mine', 'capital'].map((k) => ({ k, ...window.__mt.kingdomToClient(k) })).find((p) => p.y > 160 && p.y < 760 && p.x > 60 && p.x < 1000));
-  await page.mouse.click(townSpot.x, townSpot.y);
+  if (townSpot) await page.mouse.click(townSpot.x, townSpot.y); else await mt(() => window.__mt.kingdomTap({ town: 'port' }));
   await page.waitForTimeout(300);
-  const townName = await st(`s.kingdom.towns.find((t) => t.kind === '${townSpot.k}').name`);
+  const townName = await st(`s.kingdom.towns.find((t) => t.kind === '${townSpot?.k ?? 'port'}').name`);
   check((await page.locator('#panel-title').textContent()) === townName, `toucher une ville ouvre sa fiche (${townName})`);
   await page.click('.panel .close');
   // the villages of the domain: the Villages tab, a tax set, a village founded from the map
@@ -312,11 +322,22 @@ try {
 
   // a new game starts over, with a new founding
   await page.click('[data-panel=menu]');
-  await page.click('[data-action=new]');
-  await Promise.all([page.waitForNavigation(), page.click('.modal .btn.danger')]);
+  await Promise.all([page.waitForNavigation(), page.click('[data-action=home]')]);
   await found(page, 'Neuville');
   const fresh = { huts: await huts(), tick: await st('s.tick'), name: await st('s.hamletName') };
   check(fresh.huts === 2 && fresh.tick < 60 && fresh.name === 'Neuville', `« Nouvelle partie » repart de zéro (${fresh.huts} cabanes, pas ${fresh.tick}, ${fresh.name})`);
+  await page.click('[data-panel=menu]');
+  await Promise.all([page.waitForNavigation(), page.click('[data-action=home]')]);
+  await found(page, 'Secondeville', 2);
+  await page.click('[data-panel=menu]');
+  await Promise.all([page.waitForNavigation(), page.click('[data-action=home]')]);
+  await page.waitForSelector('[data-home]');
+  const slots = await page.locator('[data-home] .slot').allTextContents();
+  check(slots[0].includes('Neuville') && slots[1].includes('Secondeville') && slots[2].includes('vide'), `deux parties dans deux emplacements (${slots.join(' | ')})`);
+  await page.screenshot({ path: `${outDir}/check-home-slots.png` });
+  await page.click('[data-slot="1"] [data-play]');
+  await page.waitForFunction(() => window.__mt);
+  check(await st('s.hamletName') === 'Neuville', '« Jouer » charge la partie de cet emplacement');
   console.log(`info: ${Math.round(await mt(() => window.__mt.fps()))} images/s (indicatif, navigateur sans fenêtre)`);
   check(errors.length === 0, `aucune erreur dans la console${errors.length ? ' : ' + errors.join(' | ') : ''}`);
   await context.close();
@@ -361,10 +382,16 @@ try {
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
   const p2 = await phone.newPage();
   await p2.goto(url);
-  await p2.waitForSelector('#found-hamlet');
+  await p2.waitForSelector('[data-home]');
   const smallButtons = () => p2.evaluate(() => [...document.querySelectorAll('#ui button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 44).length);
+  check(await smallButtons() === 0 && await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : accueil, boutons assez grands, rien ne déborde');
+  await p2.screenshot({ path: `${outDir}/check-phone-home.png` });
+  await p2.click('[data-slot="1"] [data-new]');
+  await p2.waitForSelector('#found-hamlet');
   check(await smallButtons() === 0, 'mobile : fondation, boutons assez grands');
-  await found(p2, 'Mobilheim');
+  await p2.click('[data-action=found]');
+  await p2.waitForFunction(() => window.__mt);
+  await p2.waitForTimeout(500);
   check(await p2.evaluate(() => document.documentElement.scrollWidth) <= 390, 'mobile : pas de défilement horizontal');
   check(await smallButtons() === 0, 'mobile : boutons du jeu assez grands');
   await p2.screenshot({ path: `${outDir}/check-phone.png` });

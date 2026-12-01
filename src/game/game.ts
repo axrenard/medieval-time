@@ -19,7 +19,8 @@ import { EVENTS } from '../content/events';
 import { endChronicle } from '../sim/chronicle';
 import { dismiss, resolve, trigger } from '../sim/events';
 import { createRng } from '../sim/rng';
-import { createAutosaver, createStore, probeStorage } from '../sim/save';
+import { createAutosaver, createStore, LAST_KEY, peekSlot, probeStorage, slotKey, SLOTS } from '../sim/save';
+import { askHome } from '../ui/home';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
 import type { BuildingType, GameState, TownKind, Weather } from '../sim/types';
@@ -28,6 +29,10 @@ import { askFounding } from '../ui/foundModal';
 import { advance, type Speed } from './clock';
 
 const UI_EVERY_MS = 150;
+/** A reload asked by the game itself (« Recharger ») skips the home page: the slot to go back into. */
+const RESUME_KEY = 'medieval-time/resume';
+const sessionGet = (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } };
+const sessionSet = (k: string, v: string | null) => { try { if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { /* private mode */ } };
 
 /** What the kingdom map writes (the town's name, the towns', the villages of the domain). */
 const mapNames = (s: GameState): MapNames => ({
@@ -63,14 +68,26 @@ function debugGame(params: URLSearchParams): GameState {
 export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Promise<void> {
   const params = new URLSearchParams(location.search);
   // Debug games (?seed=) never touch the real save.
-  const store = createStore(params.has('seed') ? null : probeStorage(() => window.localStorage));
-  const loaded = params.has('seed') ? null : store.load();
+  const storage = params.has('seed') ? null : probeStorage(() => window.localStorage);
+  // The home page chooses the slot: a game to play on, or a new one (a reload the game asked for goes straight back in).
+  let slot = 1, fresh = false;
+  if (storage) {
+    const again = Number(sessionGet(RESUME_KEY));
+    sessionSet(RESUME_KEY, null);
+    if (SLOTS.includes(again as 1)) slot = again;
+    else ({ slot, fresh } = await askHome(uiRoot, SLOTS.map((n) => peekSlot(storage, n)), Number(storage.getItem(LAST_KEY)) || null));
+    try { storage.setItem(LAST_KEY, String(slot)); } catch { /* only a convenience */ }
+  }
+  const store = createStore(storage, slotKey(slot));
+  const loaded = storage && !fresh ? store.load() : null;
   const unusable = loaded === 'corrupt' || loaded === 'outdated';
   const seed = Math.floor(Math.random() * 2 ** 31);
   const state: GameState = params.has('seed') ? debugGame(params)
     : loaded && !unusable ? loaded
     : newGame(seed, await askFounding(uiRoot)); // no hamlet yet: name it first
   const backupKept = unusable && store.save(state); // saving keeps a backup copy of the unusable save
+  // a new game takes its slot at once (the home page shows it, the old game there is gone)
+  if (fresh) store.save(state);
 
   const app = new Application();
   await app.init({ resizeTo: window, background: C.background, antialias: true, autoDensity: true, resolution: Math.min(devicePixelRatio, 2) });
@@ -106,9 +123,11 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     setSpeed: (s) => { if (s === 0 && speed > 0) lastRun = speed; speed = s; ui.update(state); },
     getSpeed: () => speed,
     saveNow: () => !state.ended && store.save(state),
-    newGame: () => {
-      leaving = true; // the reload fires visibilitychange: the old hamlet must not be saved again
-      store.clear();
+    slot: storage ? slot : null,
+    toHome: () => {
+      // the game is saved first (not an ended one: its last living save stays), then the home page comes back
+      if (!state.ended) store.save(state);
+      leaving = true; // the reload fires visibilitychange: no second save
       location.replace(location.pathname + location.search);
     },
     onStateChanged: () => { view.sync(state); ui.update(state); },
@@ -138,6 +157,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       const saved = store.load();
       if (!saved || typeof saved === 'string') return false;
       leaving = true;
+      sessionSet(RESUME_KEY, String(slot));
       location.reload();
       return true;
     },
