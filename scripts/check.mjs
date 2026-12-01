@@ -336,6 +336,21 @@ try {
   await page.locator('.dvillage').first().locator('[data-tax=high]').click();
   check(await st(`s.kingdom.villages.find((v) => v.id === ${vid}).tax`) === 'high', 'le bouton « lourd » fixe l’impôt du village');
   await page.screenshot({ path: `${outDir}/check-villages.png` });
+  // the faubourg, then a second one, dearer, once the first is full
+  await page.click('.panel .tab[data-tab="village:land"]');
+  await page.waitForTimeout(300);
+  await page.click('[data-faubourg]:is(button)');
+  check(await st('s.faubourg?.n ?? (s.faubourg ? 1 : 0)') === 1, 'Domaine : le bouton fonde le faubourg');
+  await mt(() => { window.__mt.state().faubourg.houses = 6; });
+  await page.click('.panel .tab[data-tab="village:villages"]');
+  await page.click('.panel .tab[data-tab="village:land"]');
+  await page.waitForTimeout(300);
+  const second = page.locator('button[data-faubourg]');
+  check(await second.count() === 1 && (await second.textContent()).includes('second faubourg (600'), 'le faubourg rempli, un second se fonde (600 écus)');
+  await second.click();
+  check(await st('s.faubourg.n') === 2, 'le bouton fonde le second faubourg');
+  await mt(() => { window.__mt.state().res.gold = 1000; });
+  await page.click('.panel .tab[data-tab="village:villages"]');
   // the army: two soldiers
   await mt(() => { const s = window.__mt.state(); s.villagers.filter((v) => v.role === null && v.birthDay < -16 * 32).slice(0, 2).forEach((v) => { v.job = 'soldier'; }); });
   await page.click('.panel .tab[data-tab="village:army"]');
