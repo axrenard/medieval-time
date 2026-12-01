@@ -15,7 +15,8 @@ export type KingdomTarget = TownKind | number | 'home';
 export interface KingdomView {
   container: Container;
   camera: Camera;
-  setShown(on: boolean): void;
+  /** `bars`: the room the top bar and the bottom bar take on the screen, so that the first view frames between them */
+  setShown(on: boolean, bars?: { top: number; bottom: number }): void;
   shown(): boolean;
   update(s: GameState, frame: Frame): void;
   pick(world: KPoint): KingdomHit;
@@ -23,6 +24,21 @@ export interface KingdomView {
 }
 
 const TOWN_HIT = 60, SITE_HIT = 40;
+
+/**
+ * The first view: the home and the towns, with their pictures and names, in the room left between the bars
+ * (as near as the zoom allows: from 0.3, the names are still read, to 0.9). Too tall for the room (a phone): its top
+ * just under the top bar, never a town hidden beneath it; the rest by moving the map. The world point to centre on, and the zoom.
+ */
+export function framing(pts: KPoint[], room: { w: number; h: number; top: number; bottom: number }): KPoint & { zoom: number } {
+  const l = Math.min(...pts.map((p) => p.x)) - 110, r = Math.max(...pts.map((p) => p.x)) + 110;
+  const t = Math.min(...pts.map((p) => p.y)) - 130, b = Math.max(...pts.map((p) => p.y)) + 80;
+  const tall = room.h - room.top - room.bottom;
+  const zoom = Math.min(0.9, Math.max(0.3, Math.min(room.w / (r - l), tall / (b - t))));
+  // the middle of the room between the bars, not of the screen
+  const y = (b - t) * zoom <= tall ? (t + b) / 2 - (room.top - room.bottom) / 2 / zoom : t - (room.top - room.h / 2) / zoom;
+  return { zoom, x: (l + r) / 2, y };
+}
 
 /** The point a fraction t (0..1) of the way along a line. */
 function pointAlong(line: KPoint[], t: number): KPoint {
@@ -52,8 +68,6 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   app.stage.addChild(container);
   const camera = new Camera(app.canvas, container, s.map.size, { l: 0, t: 0, r: g.w, b: g.h }, [0.2, 2]);
   camera.active = false;
-  // as much of the map as the screen holds, but never so small that the names cannot be read
-  const fit = () => Math.min(0.9, Math.max(0.3, 1.15 * Math.min(app.canvas.clientWidth / g.w, app.canvas.clientHeight / g.h)));
 
   let still: Container | null = null, key = '', frames = 0, time = 0;
   const moving = new Container();
@@ -151,10 +165,15 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   let first = true;
   return {
     container, camera,
-    setShown(on) {
+    setShown(on, bars = { top: 0, bottom: 0 }) {
       container.visible = on;
       camera.active = on;
-      if (on && first) { first = false; camera.setZoom(fit()); camera.centerOn(g.home.x, g.home.y); }
+      if (on && first) {
+        first = false;
+        const f = framing([g.home, ...Object.values(g.towns)], { w: app.canvas.clientWidth, h: app.canvas.clientHeight, ...bars });
+        camera.setZoom(f.zoom);
+        camera.centerOn(f.x, f.y);
+      }
     },
     shown: () => container.visible,
     update(st, frame) {

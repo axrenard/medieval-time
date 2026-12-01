@@ -245,7 +245,7 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   const put = (t: Text, x: number, y: number, rot = 0) => { t.position.set(x, y); t.rotation = rot; c.addChild(t); };
   put(label(names.home, 40, { bold: true }), g.home.x, g.home.y + 46);
   for (const k of Object.keys(g.towns) as TownKind[]) put(label(names.towns[k], k === 'capital' ? 38 : 32, { bold: k === 'capital' }), g.towns[k].x, g.towns[k].y + (k === 'capital' ? 58 : 44));
-  g.sites.forEach((p, i) => { const n = names.sites[i]; if (n) put(label(n, 28, { italic: true }), p.x, p.y + 36); });
+  g.sites.forEach((p, i) => { const n = names.sites[i]; if (n) put(label(n, 34, { italic: true }), p.x, p.y + 38); });
   // the realm beyond the frontier, along it, on its far side
   const f = g.frontier, mid = f[f.length >> 1], a = Math.atan2(f.at(-1)!.y - f[0].y, f.at(-1)!.x - f[0].x);
   const out = { x: mid.x - g.home.x, y: mid.y - g.home.y }, ol = Math.hypot(out.x, out.y);

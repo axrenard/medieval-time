@@ -113,7 +113,10 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
         kingdom = k;
       }
     }
-    kingdom?.setShown(on);
+    // the first view of the map frames the towns between the top bar and the bottom bar
+    const r = app.canvas.getBoundingClientRect();
+    const hud = uiRoot.querySelector('.hud')?.getBoundingClientRect(), bar = uiRoot.querySelector('nav.bar')?.getBoundingClientRect();
+    kingdom?.setShown(on, { top: hud ? Math.max(0, hud.bottom - r.top) : 0, bottom: bar ? Math.max(0, r.bottom - bar.top) : 0 });
     view.setShown(!on);
     ui.update(state);
   };
