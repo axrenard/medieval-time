@@ -20,7 +20,7 @@ export const fr: Record<string, string> = {
 
   // Buildings
   'building.council.name': 'Mairie',
-  'building.council.desc': 'Le chef y vit, y tient conseil et y garde les réserves.',
+  'building.council.desc': 'Le chef y tient conseil et y garde les réserves.',
   'building.square.name': 'Place du village',
   'building.square.desc': 'Le feu du conseil y brûle. On s’y retrouve, on y fait la fête : la place change avec la vie du hameau.',
   'building.workshop.name': 'Atelier',

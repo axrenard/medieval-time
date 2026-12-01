@@ -150,7 +150,8 @@ const VILLAGE: EventDef[] = [
     ],
   },
   {
-    id: 'harvest_feast', when: [{ season: [2] }, { res: 'food', gte: 50 }], weight: 4, cooldown: 96,
+    // never drawn at random: it comes once a year, in autumn, when the granaries hold 8 days of food (sim/festivals)
+    id: 'harvest_feast', when: [], weight: 0, forced: true,
     choices: [
       { id: 'feast', effects: [{ res: 'food', add: -30 }, { mood: 12 }, { buff: 'feast', days: 8 }], chronicle: true },
       { id: 'keep', effects: [{ mood: -2 }] },

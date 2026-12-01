@@ -161,7 +161,7 @@ export const frEvents: Record<string, string> = {
   'event.wolves.choice.lead': 'Mener la battue vous-même',
   'event.wolves.result.lead': 'Vous rapportez deux peaux. Personne n’a été mordu.',
   'event.harvest_feast.title': 'La fête des moissons',
-  'event.harvest_feast.text': 'Les greniers sont pleins. Le hameau voudrait une fête : on danserait, on boirait, on oublierait l’hiver qui vient.',
+  'event.harvest_feast.text': 'Les greniers tiennent huit jours de vivres, de quoi voir venir l’hiver. Le village voudrait fêter les moissons : on danserait, on boirait, on oublierait le froid qui vient.',
   'event.harvest_feast.choice.feast': 'Faire la fête',
   'event.harvest_feast.choice.keep': 'Tout garder pour l’hiver',
   'event.harvest_feast.result.feast': 'On danse jusqu’à l’aube. Les têtes sont lourdes, les cœurs légers.',

@@ -1,11 +1,23 @@
 import type { Cond, EventDef } from '../content/eventTypes';
 import { EVENTS } from '../content/events';
 import { FESTIVALS } from '../content/festivals';
-import { dayOf } from './calendar';
+import { dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
+import { dailyBalance } from './economy';
 import type { ActionResult } from './diplomacy';
-import { choiceAllowed, DEFAULT_COOLDOWN, holds, neighborsFor, resolve } from './events';
+import { choiceAllowed, DEFAULT_COOLDOWN, holds, neighborsFor, resolve, trigger } from './events';
 import type { Rng } from './rng';
 import type { GameState } from './types';
+
+/** The harvest feast: a mark for the player. Once a year, in autumn, as soon as the granaries hold 8 days of what the village eats (a season's worth: enough to face the winter). */
+export const HARVEST_FEAST = { days: 8 };
+
+export function dailyHarvestFeast(s: GameState): void {
+  const day = dayOf(s.tick), last = s.events.history.harvest_feast;
+  if (seasonOf(day) !== 2 || (last !== undefined && Math.floor(last / DAYS_PER_YEAR) === Math.floor(day / DAYS_PER_YEAR))) return;
+  if (s.events.pending?.id === 'harvest_feast' || s.events.scheduled.some((e) => e.id === 'harvest_feast')) return;
+  const eaten = dailyBalance(s).used.food;
+  if (eaten > 0 && s.res.food >= HARVEST_FEAST.days * eaten) trigger(s, 'harvest_feast');
+}
 
 /** Days before it can be organised again (0: now). */
 export function festivalWait(s: GameState, def: EventDef): number {
