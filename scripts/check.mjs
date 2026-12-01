@@ -57,6 +57,12 @@ try {
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('medieval-time/save') ?? 'null'));
   check(stored?.hamletName === 'Testville' && Math.abs(stored.tick - (await st('s.tick'))) <= 3, 'le bouton Sauvegarder enregistre la partie dans le navigateur');
   await page.click('[data-panel=menu]');
+  // the guide, from the menu
+  await page.click('[data-panel=menu]');
+  await page.click('[data-action=guide]');
+  check((await page.locator('#panel-title').textContent()) === 'Guide du jeu' && await page.locator('.guide details').count() === 11, 'le menu ouvre le guide du jeu et ses 11 chapitres');
+  await page.screenshot({ path: `${outDir}/check-guide.png` });
+  await page.click('.panel .close');
 
   // build a hut through the interface
   const wood = await st('s.res.wood');

@@ -295,3 +295,8 @@ dl.stats dd.total { font-size: 16px; }
   .home .scene { right: -40%; }
   .modal.home .frame { margin-top: 0; }
 }
+
+/* the guide: chapters folded under their titles */
+.guide details { border-top: 1px solid rgba(58, 42, 26, 0.2); padding: 6px 0; }
+.guide summary { font: 600 16px var(--serif); cursor: pointer; padding: 6px 0; min-height: 32px; }
+.guide details p { margin: 4px 0 10px; }
