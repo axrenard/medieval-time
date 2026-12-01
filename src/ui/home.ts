@@ -4,6 +4,8 @@ import { DAYS_PER_YEAR, seasonOf } from '../sim/calendar';
 import type { SlotSummary } from '../sim/save';
 import { h } from './dom';
 import { confirmDialog } from './panel';
+import { logo } from './logo';
+import { homeScene } from './homeScene';
 
 export type HomeChoice = { slot: number; fresh: boolean };
 
@@ -29,9 +31,12 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
           h('button', { class: g ? 'btn ghost' : 'btn', 'data-new': '', onclick: () => fresh(n) }, t('home.new'))));
     };
     const lastGame = last ? slots[last - 1] : null;
+    const scene = h('div', { class: 'scene' });
+    scene.innerHTML = homeScene();
     const modal = h('div', { class: 'modal event home', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'home-title', 'data-home': '' },
+      scene,
       h('div', { class: 'frame' },
-        h('h2', { id: 'home-title' }, t('game.title')),
+        h('h2', { id: 'home-title' }, logo()),
         h('p', { class: 'text' }, t('home.tagline')),
         ...(last && lastGame && lastGame !== 'unreadable'
           ? [h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-continue': '', onclick: () => done({ slot: last, fresh: false }) }, t('home.continue', { what: describe(lastGame) })))]

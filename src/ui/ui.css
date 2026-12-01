@@ -275,8 +275,13 @@ dl.stats dd.total { font-size: 16px; }
 .caravan .warn { color: #8a2a1f; }
 
 /* the home page */
-.modal.home .frame { max-width: 520px; }
-.modal.home h2 { font: 600 30px var(--serif); text-align: center; margin: 0 0 4px; }
+/* a dawn sky behind the town of the backdrop; the card a little transparent over it */
+.modal.home { background: linear-gradient(180deg, #8fb8de 0%, #c9dbe6 38%, #f3dcae 72%, #e8c58e 100%); place-items: start center; overflow-x: hidden; overflow-y: auto; }
+.home .scene { position: fixed; inset: 0; pointer-events: none; }
+.home .scene svg { width: 100%; height: 100%; display: block; }
+.modal.home .frame { position: relative; max-width: 520px; margin-top: 3vh; background: rgba(241, 228, 195, 0.93); box-shadow: 0 8px 30px rgba(40, 25, 10, 0.35); }
+.modal.home h2 { margin: 0; }
+.home .logo svg { display: block; width: 100%; max-width: 340px; margin: 0 auto; }
 .modal.home .text { text-align: center; color: var(--ink-soft); }
 .modal.home h3 { font: 600 17px var(--serif); margin: 14px 0 6px; }
 .modal.home [data-continue] { width: 100%; justify-content: center; }
@@ -284,3 +289,9 @@ dl.stats dd.total { font-size: 16px; }
 .home .slot .what { display: flex; flex-direction: column; }
 .home .slot .what span { color: var(--ink-soft); font-size: 14px; }
 .home .slot .actions { margin: 0; }
+/* wide screens: the card on the left, the town on the right */
+@media (min-width: 1000px) {
+  .modal.home { place-items: center start; padding-left: 6vw; }
+  .home .scene { right: -40%; }
+  .modal.home .frame { margin-top: 0; }
+}
