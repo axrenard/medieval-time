@@ -16,9 +16,10 @@ export const FAUBOURG = { price: 350, houses: 6, everyDays: DAYS_PER_SEASON, fam
 
 /**
  * A w×h rectangle touching the road, its tiles open (grass, fertile, or wood to clear), free, and nobody's land yet;
- * the nearest to where the road meets the village. side 1: on the village's side of the road, -1: across it.
+ * the nearest to where the road meets the village. side 1: on the village's side of the road, -1: across it;
+ * looked for between `from` and `to` steps along the road from there.
  */
-function besideRoad(s: GameState, w: number, h: number, side: 1 | -1): { x: number; y: number } | null {
+function besideRoad(s: GameState, w: number, h: number, side: 1 | -1, from = 0, to = FAUBOURG.reach): { x: number; y: number } | null {
   const m = s.map, road = m.road ?? [], occ = occupancy(s), c = m.size / 2;
   if (!road.length) return null;
   const open = (x: number, y: number) => {
@@ -28,7 +29,7 @@ function besideRoad(s: GameState, w: number, h: number, side: 1 | -1): { x: numb
   };
   const fits = (x: number, y: number) => { for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) if (!open(tx, ty)) return false; return true; };
   const kn = road.indexOf(roadNearest(m));
-  for (let d = 0; d <= FAUBOURG.reach; d++) for (const k of d ? [kn + d, kn - d] : [kn]) {
+  for (let d = from; d <= to; d++) for (const k of d ? [kn + d, kn - d] : [kn]) {
     const p = road[k];
     if (!p) continue;
     const far = Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c);
@@ -38,6 +39,20 @@ function besideRoad(s: GameState, w: number, h: number, side: 1 | -1): { x: numb
       if (near === (side === 1) && fits(x, y)) return { x, y };
     }
   }
+  return null;
+}
+
+/**
+ * Where a w×h patch goes by the road: on the village's side, near it; that side full (our land reaching the road),
+ * across the road; still nothing, farther along it, across first (Axel, 01/12). Turned a quarter if `turn`.
+ */
+function spotByRoad(s: GameState, w: number, h: number, turn = false): { x: number; y: number; w: number; h: number } | null {
+  const far = s.map.road?.length ?? 0, near = FAUBOURG.reach;
+  for (const [side, from, to] of [[1, 0, near], [-1, 0, near], [-1, near + 1, far], [1, near + 1, far]] as const)
+    for (const [pw, ph] of turn && w !== h ? [[w, h], [h, w]] : [[w, h]]) {
+      const at = besideRoad(s, pw, ph, side, from, to);
+      if (at) return { ...at, w: pw, h: ph };
+    }
   return null;
 }
 
@@ -51,11 +66,8 @@ export function foundFaubourg(s: GameState): ActionResult {
   if (!atLeast(s.rank, 'bourg')) return { ok: false, reason: 'rank' };
   if (s.faubourg) return { ok: false, reason: 'already' };
   if (s.res.gold < FAUBOURG.price) return { ok: false, reason: 'gold' };
-  const { w, h } = FAUBOURG.land;
-  const along = besideRoad(s, w, h, 1), across = along ? null : besideRoad(s, h, w, 1);
-  const at = along ?? across;
-  if (!at) return { ok: false, reason: 'noLand' };
-  const plot = { x: at.x, y: at.y, w: along ? w : h, h: along ? h : w };
+  const plot = spotByRoad(s, FAUBOURG.land.w, FAUBOURG.land.h, true);
+  if (!plot) return { ok: false, reason: 'noLand' };
   s.res.gold -= FAUBOURG.price;
   for (let ty = plot.y; ty < plot.y + plot.h; ty++) for (let tx = plot.x; tx < plot.x + plot.w; tx++) s.map.owner[idx(s.map, tx, ty)] = OWNER_HAMLET;
   clear(s, plot.x, plot.y, plot.w, plot.h);
@@ -69,7 +81,8 @@ export function foundFaubourg(s: GameState): ActionResult {
 export function dailyFaubourg(s: GameState, rng: Rng): void {
   const f = s.faubourg, day = dayOf(s.tick);
   if (!f || f.houses >= FAUBOURG.houses || day < f.since + f.houses * FAUBOURG.everyDays) return;
-  const at = besideRoad(s, 2, 2, -1) ?? besideRoad(s, 2, 2, 1);
+  // across the road first, by the village; then wherever the road has room
+  const at = besideRoad(s, 2, 2, -1) ?? spotByRoad(s, 2, 2);
   if (!at) return;
   clear(s, at.x, at.y, 2, 2);
   const house = { id: s.nextId++, type: 'house' as const, x: at.x, y: at.y, built: true, progress: BUILDINGS.house.workDays };

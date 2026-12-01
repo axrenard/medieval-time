@@ -74,3 +74,35 @@ describe('the faubourg', () => {
     expect(pop - first).toBe(FAUBOURG.houses * FAUBOURG.family);
   });
 });
+
+describe('the faubourg, when the road is crowded', () => {
+  // which side of the road a tile lies on: the village's (nearer the middle of the map than the road beside it) or across
+  const sideOf = (s: GameState, x: number, y: number) => {
+    const c = s.map.size / 2, road = s.map.road!;
+    let k = 0, best = Infinity;
+    road.forEach((p, i) => { const d = Math.hypot(p.x - x, p.y - y); if (d < best) { best = d; k = i; } });
+    return { k, village: Math.hypot(x + 0.5 - c, y + 0.5 - c) < Math.hypot(road[k].x + 0.5 - c, road[k].y + 0.5 - c) };
+  };
+  const take = (s: GameState, test: (x: number, y: number) => boolean) => {
+    for (let y = 0; y < s.map.size; y++) for (let x = 0; x < s.map.size; x++) if (s.map.owner[idx(s.map, x, y)] === OWNER_COMMON && test(x, y)) s.map.owner[idx(s.map, x, y)] = OWNER_HAMLET;
+  };
+  const junction = (s: GameState) => { const road = s.map.road!, c = s.map.size / 2; return road.reduce((b, p, i) => (Math.hypot(p.x + 0.5 - c, p.y + 0.5 - c) < Math.hypot(road[b].x + 0.5 - c, road[b].y + 0.5 - c) ? i : b), 0); };
+  it('our land reaching the road all along: the plot is given across it', () => {
+    const s = bourg();
+    take(s, (x, y) => sideOf(s, x, y).village);
+    expect(foundFaubourg(s).ok).toBe(true);
+    const p = s.faubourg!.plot;
+    expect(sideOf(s, p.x + p.w / 2, p.y + p.h / 2).village).toBe(false);
+  });
+  it('the stretch near the village full on both sides: farther along the road', () => {
+    const s = bourg(), kn = junction(s);
+    take(s, (x, y) => { const o = sideOf(s, x, y); return o.village || Math.abs(o.k - kn) <= FAUBOURG.reach; });
+    expect(foundFaubourg(s).ok).toBe(true);
+    const p = s.faubourg!.plot;
+    expect(Math.abs(sideOf(s, p.x + p.w / 2, p.y + p.h / 2).k - kn)).toBeGreaterThan(FAUBOURG.reach);
+    // and its houses grow there too
+    const rng = createRng(1);
+    for (let d = 0; d < FAUBOURG.everyDays * 2; d++) { toDay(s, s.faubourg!.since + d); dailyFaubourg(s, rng); }
+    expect(s.faubourg!.houses).toBeGreaterThan(0);
+  });
+});
