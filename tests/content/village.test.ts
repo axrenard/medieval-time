@@ -43,3 +43,31 @@ describe('village life', () => {
     expect(ourStrength(s)).toBe(before + 3);
   });
 });
+
+describe('the chapel bell', () => {
+  const village = () => {
+    const s = newGame(1);
+    s.rank = 'village';
+    s.tick = 40 * TICKS_PER_DAY;
+    s.buildings.push({ id: 900, type: 'chapel', x: 0, y: 0, built: true, progress: 0 });
+    return s;
+  };
+  const bell = VILLAGE_LIFE.find((e) => e.id === 'chapel_bell')!;
+  it('rings only once the village has the iron to cast it (a mine at work)', () => {
+    const s = village();
+    s.res.iron = 7;
+    expect(eligible(s, bell)).toBe(false);
+    s.res.iron = 8;
+    expect(eligible(s, bell)).toBe(true);
+  });
+  it('put off, it may come back two seasons later (it is not lost)', () => {
+    const s = village();
+    s.res.iron = 8;
+    s.events.history.chapel_bell = 40; // « later », today
+    expect(eligible(s, bell)).toBe(false);
+    s.tick = (40 + 16) * TICKS_PER_DAY;
+    expect(eligible(s, bell)).toBe(true);
+    s.flags.bell = true; // cast: never again
+    expect(eligible(s, bell)).toBe(false);
+  });
+});

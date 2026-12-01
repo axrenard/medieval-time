@@ -80,7 +80,8 @@ export const VILLAGE_LIFE: EventDef[] = [
     ],
   },
   {
-    id: 'chapel_bell', when: [V, { built: 'chapel' }, { flag: 'bell', is: false }], weight: 2, once: true,
+    // only once the iron is there (a mine at work); put off, it may come back two seasons later
+    id: 'chapel_bell', when: [V, { built: 'chapel' }, { flag: 'bell', is: false }, { res: 'iron', gte: 8 }], weight: 2, cooldown: 16,
     choices: [
       { id: 'cast', requires: [{ res: 'iron', gte: 8 }, { res: 'gold', gte: 20 }], effects: [{ res: 'iron', add: -8 }, { res: 'gold', add: -20 }, { mood: 8 }, { flag: 'bell', set: true }], chronicle: true },
       { id: 'later', effects: [] },

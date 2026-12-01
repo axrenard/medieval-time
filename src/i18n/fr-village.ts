@@ -86,7 +86,7 @@ export const frVillage: Record<string, string> = {
   'event.chapel_bell.choice.cast': 'Fondre la cloche (8 fer, 20 écus)',
   'event.chapel_bell.choice.later': 'Plus tard',
   'event.chapel_bell.result.cast': 'La cloche sonne pour la première fois. Tout le monde sort pour l’entendre. Elle sonnera désormais les heures (+2 de bonheur).',
-  'event.chapel_bell.result.later': 'La chapelle reste muette.',
+  'event.chapel_bell.result.later': 'La chapelle reste muette, pour cette fois.',
   'chronicle.chapel_bell.cast': 'La chapelle de {hamlet} reçoit sa cloche.',
 
   'event.aldric_clearing.title': 'Les terres d’Aldric',
