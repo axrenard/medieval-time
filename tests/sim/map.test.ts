@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateMap, idx, isWalkableTerrain, neighborOwner, OWNER_HAMLET, T, type GameMap } from '../../src/sim/map';
+import { connectRiver, generateMap, idx, isWalkableTerrain, neighborOwner, OWNER_HAMLET, T, type GameMap } from '../../src/sim/map';
 
 const SEEDS = Array.from({ length: 25 }, (_, i) => i + 1); // new games use random seeds
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -99,4 +99,38 @@ describe('generateMap', () => {
       });
     });
   }
+});
+
+/** The wet tiles of the river, line by line (rows for a river running north-south, else columns): their first and last. */
+function riverBands(m: GameMap): [number, number][] {
+  const wet = (x: number, y: number) => m.terrain[idx(m, x, y)] === T.water || m.terrain[idx(m, x, y)] === T.ford;
+  for (const vertical of [true, false]) {
+    const bands = Array.from({ length: m.size }, (_, s) => {
+      const ps = Array.from({ length: m.size }, (_, p) => p).filter((p) => (vertical ? wet(p, s) : wet(s, p)));
+      return [ps[0] ?? -1, ps[ps.length - 1] ?? -1] as [number, number];
+    });
+    if (bands.every(([lo]) => lo >= 0)) return bands;
+  }
+  throw new Error('no river from edge to edge');
+}
+
+describe('the river', () => {
+  it('runs unbroken from one edge of the map to the other', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const b = riverBands(generateMap(seed));
+      for (let s = 1; s < b.length; s++) {
+        const [plo, phi] = b[s - 1], [lo, hi] = b[s];
+        expect(lo <= phi && hi >= plo, `seed ${seed}, line ${s}: ${plo}-${phi} then ${lo}-${hi}`).toBe(true);
+      }
+    }
+  });
+  it('is made whole where it jumps sideways, but not under a building', () => {
+    // a little map: the river runs down x = 1-2, then jumps to x = 5-6 at row 4; a building stands at (4, 4)
+    const m: GameMap = { size: 8, terrain: new Array(64).fill(T.grass), owner: new Array(64).fill(OWNER_HAMLET), neighborDirs: [] };
+    for (let y = 0; y < 8; y++) for (const x of y < 4 ? [1, 2] : [5, 6]) m.terrain[idx(m, x, y)] = T.water;
+    connectRiver(m, (x, y) => !(x === 4 && y === 4));
+    expect([2, 3].map((x) => m.terrain[idx(m, x, 4)])).toEqual([T.water, T.water]);
+    expect(m.terrain[idx(m, 4, 4)]).toBe(T.grass);
+    expect(m.terrain[idx(m, 3, 3)]).toBe(T.grass);
+  });
 });

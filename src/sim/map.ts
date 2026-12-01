@@ -115,6 +115,7 @@ export function generateMap(seed: number, neighborCount = 3, size = MAP_SIZE): G
   }
 
   const map: GameMap = { size, terrain, owner, neighborDirs };
+  connectRiver(map);
   ensureHamletResources(map, rng);
   addRoyalRoad(map, seed);
 
@@ -123,6 +124,34 @@ export function generateMap(seed: number, neighborCount = 3, size = MAP_SIZE): G
   // and the front row of the village square, which reaches one tile further
   for (let x = c - 2; x < c + 2; x++) terrain[idx(map, x, c + 4)] = T.grass;
   return map;
+}
+
+/**
+ * The river made whole: where its band jumps sideways from one line to the next (kept near the hamlet, it is pulled
+ * back by several tiles at once), the tiles between are flooded, so that it runs unbroken from edge to edge.
+ * Not where free() says no (a building stands there, in a saved game).
+ */
+export function connectRiver(m: GameMap, free: (x: number, y: number) => boolean = () => true): void {
+  const wet = (x: number, y: number) => m.terrain[idx(m, x, y)] === T.water || m.terrain[idx(m, x, y)] === T.ford;
+  // the river runs along the axis where every line holds water: rows for a river running north-south, else columns
+  for (const vertical of [true, false]) {
+    const at = (s: number, p: number): [number, number] => (vertical ? [p, s] : [s, p]);
+    const bands = Array.from({ length: m.size }, (_, s) => {
+      let lo = -1, hi = -1;
+      for (let p = 0; p < m.size; p++) if (wet(...at(s, p))) { if (lo < 0) lo = p; hi = p; }
+      return [lo, hi];
+    });
+    if (bands.some(([lo]) => lo < 0)) continue;
+    for (let s = 1; s < m.size; s++) {
+      const [plo, phi] = bands[s - 1], [lo, hi] = bands[s];
+      const [from, to] = lo > phi ? [phi, lo - 1] : hi < plo ? [hi + 1, plo] : [0, -1];
+      for (let p = from; p <= to; p++) {
+        const [x, y] = at(s, p);
+        if (!wet(x, y) && free(x, y)) m.terrain[idx(m, x, y)] = T.water;
+      }
+    }
+    return;
+  }
 }
 
 function stamp(m: GameMap, cx: number, cy: number, r: number, t: Terrain) {

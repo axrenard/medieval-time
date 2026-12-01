@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createAutosaver, createStore, deserialize, peekSlot, probeStorage, SAVE_KEY, SaveError, serialize, slotKey, SLOTS } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
+import { idx, T } from '../../src/sim/map';
+import { occupancy } from '../../src/sim/grid';
 
 function fakeStorage(init: Record<string, string> = {}, failWrites = false): Storage {
   const data = new Map(Object.entries(init));
@@ -40,6 +42,23 @@ describe('save', () => {
   });
   it('returns false when the storage is full', () => {
     expect(createStore(fakeStorage({}, true)).save(newGame(1))).toBe(false);
+  });
+});
+
+describe('a game saved with a broken river', () => {
+  it('finds it whole again once loaded, except under its buildings', () => {
+    const s = newGame(1), m = s.map, occ = occupancy(s);
+    const wet = (x: number, y: number) => m.terrain[idx(m, x, y)] === T.water || m.terrain[idx(m, x, y)] === T.ford;
+    const vertical = Array.from({ length: m.size }, (_, y) => y).every((y) => Array.from({ length: m.size }, (_, x) => x).some((x) => wet(x, y)));
+    const at = (line: number, p: number) => (vertical ? idx(m, p, line) : idx(m, line, p));
+    // break it at line 10 (far from the village): its band moves four tiles aside
+    const band = Array.from({ length: m.size }, (_, p) => p).filter((p) => (vertical ? wet(p, 10) : wet(10, p)));
+    for (const p of band) m.terrain[at(10, p)] = T.grass;
+    for (const p of band) m.terrain[at(10, p + 4)] = T.water;
+    const back = deserialize(serialize(s));
+    const hi = band[band.length - 1];
+    expect(occ[at(10, hi + 1)]).toBe(-1);
+    expect(back.map.terrain[at(10, hi + 1)]).toBe(T.water);
   });
 });
 

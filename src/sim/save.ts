@@ -9,6 +9,8 @@ import { ensureKingdom } from './kingdom';
 import { createRng } from './rng';
 import { TICKS_PER_DAY } from './calendar';
 import { addRoyalRoad, placeRelay } from './road';
+import { connectRiver, idx, T } from './map';
+import { occupancy } from './grid';
 import { foundDiplomacy, freshStats, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
@@ -89,6 +91,12 @@ function migrate(s: GameState): GameState {
   // the royal road and its old relay came later
   if (s.map && (!s.map.road || s.map.roadWidth === 2)) addRoyalRoad(s.map, s.seed);
   if (s.map && s.buildings) placeRelay(s);
+  // a river broken where it jumped sideways (maps made before 01/12): made whole, but not under a building; a ford under the road
+  if (s.map && s.buildings) {
+    const occ = occupancy(s);
+    connectRiver(s.map, (x, y) => occ[idx(s.map, x, y)] === -1);
+    for (const p of s.map.road ?? []) if (s.map.terrain[idx(s.map, p.x, p.y)] === T.water) s.map.terrain[idx(s.map, p.x, p.y)] = T.ford;
+  }
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));
   if (s.version === 2) {
