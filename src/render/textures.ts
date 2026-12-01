@@ -3,7 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
 import { T, type Terrain } from '../sim/map';
 import { createRng } from '../sim/rng';
-import { atLeast, RANKS, type BuildingType, type Job, type Point, type Rank } from '../sim/types';
+import { atLeast, RANKS, type BuildingType, type Job, type Point, type Rank, type Role } from '../sim/types';
 import { C } from './palette';
 import artPoints from './art/points.json';
 
@@ -578,13 +578,98 @@ function burgher(r: Renderer, sex: 'f' | 'm', coat: number, hood: number): Tex {
   }
   return bake(r, g, 3);
 }
-/** The priest: a long black cassock, a white collar, a tonsure, a gilt cross. */
-function priest(r: Renderer): Tex {
+/** The story's people, each in their own clothes (whatever their trade): the hamlet's four, the village's and town's notables. */
+const NOTABLE_LOOKS: Record<Exclude<Role, 'chief'>, (g: Graphics) => void> = {
+  // Ermengarde, the elder: a dark dress, a grey shawl over her white hair, a stick
+  elder: (g) => {
+    haft(g, 5.4, 0.6, 4.6, -9.4, 1.3);
+    figure(g, 'f', 0x5a4a6a, 0xd8d4cc, { coif: false });
+    // the shawl: over the head (the face bare, a line of white hair) and round the shoulders
+    g.poly([-3.7, -18.6, -3.2, -21.4, 0, -22.9, 3.2, -21.4, 3.7, -18.6, 3.9, -15.6, 2.8, -16.4, 2.9, -19.6, 0, -20.8, -2.9, -19.6, -2.8, -16.4, -3.9, -15.6]).fill(0x7a7680).stroke({ width: 0.4, color: 0x4a4650 });
+    g.poly([-2.8, -19.7, 0, -20.8, 2.8, -19.7, 2.6, -19.1, 0, -20, -2.6, -19.1]).fill(0xe8e4dc);
+    g.poly([-4.2, -15.8, 4.2, -15.8, 5.4, -11.6, 3, -10.8, 0, -12.6, -3, -10.8, -5.4, -11.6]).fill(0x7a7680).stroke({ width: 0.4, color: 0x4a4650 });
+    g.circle(5.3, -9.6, 0.9).fill(0x5a3b22);
+  },
+  // Aldric, the young ambitious: a doublet of two colours, a cap with a feather, a dagger at the belt
+  ambitious: (g) => {
+    figure(g, 'm', 0xa8443a, HAIR[2]);
+    g.poly([0, -15, 3.5, -15, 4.4, -5.6, 0, -5.6]).fill(0x3f6f3a);
+    g.poly([3.2, -15, 4.9, -14.2, 5.2, -8.6, 3.5, -8.6]).fill(0x3f6f3a);
+    g.rect(-3.9, -9.6, 7.8, 1.2).fill(BELT);
+    g.rect(-2.8, -9, 1, 3.6).fill(STEEL).rect(-3.3, -9.3, 2, 0.7).fill(0xc9a227);
+    g.poly([-3.6, -19.6, -3.2, -22, 0, -23, 3.4, -22, 3.8, -19.6]).fill(0x2f3a5a);
+    g.moveTo(2, -22.4).quadraticCurveTo(6, -26.5, 8, -24).stroke({ width: 1.2, color: 0xf4efe2 });
+  },
+  // Mahaut, the carpenter: a red kerchief, a leather apron, a plank on her shoulder
+  carpenter: (g) => {
+    figure(g, 'f', 0x9a6a3a, HAIR[0], { coif: false });
+    g.poly([-3.6, -19.4, -3.2, -21.8, 0, -23, 3.2, -21.8, 3.6, -19.4]).fill(0xa8443a);
+    apron(g, 0x6b4a2b);
+    g.poly([-7.5, -17.8, 9.5, -14.4, 9.3, -12.8, -7.7, -16.2]).fill(0xc29a62).stroke({ width: 0.5, color: 0x7a5230 });
+  },
+  // Anselme, the friar: a brown habit, its hood down, a white cord, the tonsure
+  friar: (g) => {
+    figure(g, 'm', 0x6b5038, 0x5a3b22, { robe: true });
+    g.poly([-4.2, -15.6, 4.2, -15.6, 3, -13, -3, -13]).fill(0x5a4230);
+    g.ellipse(0, -21, 2.4, 1.1).fill(C.skin);
+    g.rect(-3.9, -9.8, 7.8, 0.9).fill(0xefe6d4);
+    g.moveTo(-1.4, -9).lineTo(-1.8, -3.6).stroke({ width: 0.8, color: 0xefe6d4 });
+  },
+  // Guérin, the miller: all floury, a white cap, a full sack on his shoulder
+  miller: (g) => {
+    figure(g, 'm', 0xe3dcc8, HAIR[0]);
+    apron(g, 0xf8f4ea);
+    cap(0xf8f4ea)(g);
+    g.ellipse(4.6, -15, 3.8, 2.8).fill(0xe9dfc6).stroke({ width: 0.6, color: 0xb8a37a });
+    g.moveTo(3.4, -17.4).lineTo(5.6, -17.2).stroke({ width: 0.6, color: 0xb8a37a });
+  },
+  // Ysabeau, the smith: a dark dress, a leather apron, a red kerchief, the great hammer
+  smith: (g) => {
+    figure(g, 'f', 0x3a3a3e, HAIR[1], { coif: false });
+    g.poly([-3.6, -19.4, -3.2, -21.8, 0, -23, 3.2, -21.8, 3.6, -19.4]).fill(0x8a2f2a);
+    apron(g, 0x6b4a2b);
+    haft(g, 4.4, -7.6, 2.2, -19.4, 1.4);
+    g.rect(-0.6, -22.4, 5.4, 3.2).fill(STEEL_DARK).stroke({ width: 0.5, color: 0x3a3e44 });
+  },
+  // Bérenger, the priest: the black cassock, a white surplice, a green stole, the tonsure, a gilt cross
+  priest: (g) => {
+    figure(g, 'm', 0x1f1c1e, 0x8a8a86, { robe: true });
+    g.poly([-3.6, -15, 3.6, -15, 5, -5.2, -5, -5.2]).fill(0xf6f3ec).stroke({ width: 0.4, color: 0xc8c0ae });
+    g.poly([-1.9, -15, -0.7, -15, -1.1, -4.4, -2.3, -4.4]).fill(0x3f6f3a).poly([0.7, -15, 1.9, -15, 2.3, -4.4, 1.1, -4.4]).fill(0x3f6f3a);
+    g.ellipse(0, -21.9, 1.9, 0.8).fill(C.skin);
+    g.moveTo(0, -13.4).lineTo(0, -9.6).moveTo(-1.3, -12.2).lineTo(1.3, -12.2).stroke({ width: 0.9, color: 0xd4b04a });
+  },
+  // Lambert, the merchant: a long green robe trimmed with fur, a red hat, a fat purse
+  merchant: (g) => {
+    figure(g, 'm', 0x2f5a4a, HAIR[1], { robe: true });
+    g.rect(-5.2, -2.4, 10.4, 1.8).fill(0xd8c8a8);
+    g.poly([-3.6, -15.4, 3.6, -15.4, 2.4, -13, -2.4, -13]).fill(0xd8c8a8);
+    g.rect(-3.9, -9.8, 7.8, 1.1).fill(0x5a3b22);
+    g.ellipse(-2.6, -7.8, 1.6, 1.9).fill(0x8e2f3a).stroke({ width: 0.4, color: 0x4a1a20 });
+    g.ellipse(0, -21.2, 4.6, 1.6).fill(0x6b1f2a);
+    g.roundRect(-2.8, -24.6, 5.6, 3.8, 1.2).fill(0x8e2f3a);
+  },
+  // Bertrand, the captain, as a knight: a red cloak, a mail coat, an azure surcoat with a gold chevron, a helm and its plume, a sword
+  captain: (g) => {
+    g.poly([-4, -15.4, 4, -15.4, 6, -1, -6, -1]).fill(0x8e2f2f).stroke({ width: 0.4, color: 0x5a1a1a });
+    figure(g, 'm', 0x8a9098, HAIR[1]);
+    g.rect(-2.7, -6.5, 2.2, 6).fill(0x8a9098).rect(0.5, -6.5, 2.2, 6).fill(0x8a9098);
+    g.poly([-3, -15, 3, -15, 3.6, -4.6, -3.6, -4.6]).fill(0x2f4f8e).stroke({ width: 0.4, color: 0x1c2f55 });
+    g.moveTo(-3.2, -6.4).lineTo(0, -10.6).lineTo(3.2, -6.4).stroke({ width: 1.1, color: 0xd8a72a });
+    g.rect(-3.9, -9.4, 7.8, 0.9).fill(0x5a3b22);
+    // the sword at his left hip
+    g.moveTo(-3.6, -8.4).lineTo(-5.4, -1).stroke({ width: 1.2, color: 0x3a2a1a });
+    g.moveTo(-4.8, -9.6).lineTo(-2.4, -9).stroke({ width: 0.9, color: 0xc9a227 });
+    // the helm: steel over the head, a dark slit, a red plume
+    g.poly([-3.6, -16.8, -3.6, -20.4, -2, -22.8, 0, -23.4, 2, -22.8, 3.6, -20.4, 3.6, -16.8]).fill(0xc4cad1).stroke({ width: 0.5, color: STEEL_DARK });
+    g.rect(-2.6, -19.4, 5.2, 0.8).fill(0x2f2f33);
+    g.moveTo(0, -23.2).quadraticCurveTo(-1, -27.5, -5, -26.4).stroke({ width: 1.8, color: 0xb83a30 });
+  },
+};
+
+function notable(r: Renderer, role: Exclude<Role, 'chief'>): Tex {
   const g = new Graphics();
-  figure(g, 'm', 0x1f1c1e, 0x8a8a86, { robe: true });
-  g.rect(-2.4, -15.6, 4.8, 1.4).fill(0xf4f1ea);
-  g.ellipse(0, -21.9, 1.9, 0.8).fill(C.skin);
-  g.moveTo(0, -12.6).lineTo(0, -7.4).moveTo(-1.6, -11).lineTo(1.6, -11).stroke({ width: 1, color: 0xd4b04a });
+  NOTABLE_LOOKS[role](g);
   return bake(r, g, 3);
 }
 
@@ -787,7 +872,7 @@ export function createTextures(r: Renderer): Textures {
   const buildings = { 0: spring, 1: forSeason(1, spring), 2: forSeason(2, spring), 3: forSeason(3, spring) } as Textures['buildings'];
   const villagers: Record<string, Tex> = {};
   for (const sex of ['f', 'm'] as const) for (const [job, color] of Object.entries(JOB_COLORS) as [Job | 'idle', number][]) villagers[`${sex}:${job}`] = villager(r, sex, job, color);
-  villagers['m:priest'] = priest(r);
+  for (const role of Object.keys(NOTABLE_LOOKS) as Exclude<Role, 'chief'>[]) villagers[`role:${role}`] = notable(r, role);
   // the burghers, in two liveries
   for (const sex of ['f', 'm'] as const) { villagers[sex + ':burgher0'] = burgher(r, sex, 0x8e2f3a, 0x3a1f24); villagers[sex + ':burgher1'] = burgher(r, sex, 0x2f4f8e, 0x6b1f1f); }
   const sizes = new Set(TYPES.map((t) => BUILDINGS[t].size.join('x')));

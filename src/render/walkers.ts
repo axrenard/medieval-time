@@ -126,6 +126,7 @@ export class Walkers {
     const council = state.buildings.find((b) => b.type === 'council')!;
     const square = state.buildings.find((b) => b.type === 'square') ?? council;
     const chapel = state.buildings.find((b) => b.type === 'chapel' && b.built);
+    const port = state.buildings.find((b) => b.type === 'port' && b.built && !b.ruined);
     const site = state.buildings.find((b) => !b.built && !b.ruined);
     const day = dayOf(state.tick);
     this.paths.clear();
@@ -152,8 +153,8 @@ export class Walkers {
       const home = v.home === null ? undefined : byId.get(v.home);
       const child = ageYears(v.birthDay, day) < ADULT_AGE;
       const target = v.job === 'builder' ? site : v.work === null ? undefined : byId.get(v.work);
-      // the burghers wear their own clothes (whatever their trade); the others, their trade's colour
-      const texKey = v.role === 'priest' ? 'm:priest'
+      // the story's people and the burghers wear their own clothes (whatever their trade); the others, their trade's colour
+      const texKey = v.role && this.tex.villagers[`role:${v.role}`] ? `role:${v.role}`
         : !child && home && ['burgher', 'notable'].includes(layerOfHome(state, home.type)) ? `${v.sex}:burgher${v.id % 2}` : `${v.sex}:${v.job ?? 'idle'}`;
       let w = this.items.get(v.id);
       if (!w) {
@@ -168,7 +169,8 @@ export class Walkers {
       w.child = child;
       w.homeless = !home;
       w.s.scale.set((w.s.scale.x < 0 ? -1 : 1) * (child ? 0.72 : 1), child ? 0.72 : 1);
-      w.anchor = child && home ? centerOf(home) : v.role === 'priest' && chapel ? centerOf(chapel) : centerOf(square);
+      // the priest by his chapel, the merchant by the port once it is built
+      w.anchor = child && home ? centerOf(home) : v.role === 'priest' && chapel ? centerOf(chapel) : v.role === 'merchant' && port ? centerOf(port) : centerOf(square);
       w.radius = child ? 1.6 : 3;
       // the worker walks to the tile of its own spot (in front of the building), never through the building;
       // if that tile is taken (water, another building), to the nearest side and stays there

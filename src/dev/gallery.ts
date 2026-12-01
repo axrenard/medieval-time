@@ -43,7 +43,7 @@ items.forEach(([type, look], k) => {
   app.stage.addChild(cell, label);
 });
 if (people) {
-  const keys = Object.keys(tex.villagers), per = 10, cw = 64 * scale, ch = 78 * scale;
+  const keys = Object.keys(tex.villagers).filter((k) => k.startsWith(q.get('people') ?? '')), per = 10, cw = 64 * scale, ch = 78 * scale;
   app.renderer.resize(per * cw, (Math.ceil(keys.length / per) + 1) * ch + 40 * scale);
   keys.forEach((k, i) => {
     const s = sprite(tex.villagers[k]);
