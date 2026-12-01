@@ -1,5 +1,5 @@
 // Dev tool: every building texture drawn alone on its footprint, as drawn and mirrored (gallery.html).
-// Query: ?types=hut,house (default: all), ?season=0..3, ?scale=2, ?cols=6.
+// Query: ?types=hut,house (default: all), ?season=0..3, ?scale=2, ?cols=6; ?people: the villagers instead, by a hut.
 import { Application, Container, Graphics, Text } from 'pixi.js';
 import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
@@ -24,7 +24,8 @@ await app.init({ width: cols * cellW, height: rowsOf(types.length * 2) * cellH, 
 document.body.append(app.canvas);
 const tex = createTextures(app.renderer);
 // each building, then its other looks (a home's second look, the chapel's bell, the church's glass, the pasture in winter)
-const items = types.flatMap((t) => [[t, ''], ...(showVariants ? Object.keys(tex.variants).filter((k) => k.startsWith(t + ':')).map((k) => [t, k.split(':')[1]]) : [])] as [BuildingType, string][]);
+const people = q.has('people');
+const items = people ? [] : types.flatMap((t) => [[t, ''], ...(showVariants ? Object.keys(tex.variants).filter((k) => k.startsWith(t + ':')).map((k) => [t, k.split(':')[1]]) : [])] as [BuildingType, string][]);
 app.renderer.resize(cols * cellW, rowsOf(items.length) * cellH);
 items.forEach(([type, look], k) => {
   const [w, h] = BUILDINGS[type].size;
@@ -41,4 +42,25 @@ items.forEach(([type, look], k) => {
   label.position.set((k % cols) * cellW + 6, Math.floor(k / cols) * cellH + 4);
   app.stage.addChild(cell, label);
 });
+if (people) {
+  const keys = Object.keys(tex.villagers), per = 10, cw = 64 * scale, ch = 78 * scale;
+  app.renderer.resize(per * cw, (Math.ceil(keys.length / per) + 1) * ch + 40 * scale);
+  keys.forEach((k, i) => {
+    const s = sprite(tex.villagers[k]);
+    s.scale.set(scale);
+    s.position.set((i % per) * cw + cw / 2, Math.floor(i / per) * ch + ch * 0.85);
+    const label = new Text({ text: k, style: { fontSize: 11, fill: 0x1c2a12, fontFamily: 'sans-serif' } });
+    label.position.set((i % per) * cw + 4, Math.floor(i / per) * ch + 2);
+    app.stage.addChild(s, label);
+  });
+  // for scale: a hut, a farmer and a child beside it
+  const y = (Math.ceil(keys.length / per) + 1) * ch;
+  const hut = sprite(tex.buildings[season].hut);
+  hut.scale.set(scale);
+  hut.position.set(cw * 2, y - 32 * scale);
+  const man = sprite(tex.villagers['m:farmer']), kid = sprite(tex.villagers['f:idle']);
+  man.scale.set(scale); kid.scale.set(scale * 0.72);
+  man.position.set(cw * 3.4, y); kid.position.set(cw * 3.9, y);
+  app.stage.addChild(hut, man, kid);
+}
 (window as unknown as { galleryReady: boolean }).galleryReady = true;

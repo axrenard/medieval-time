@@ -458,42 +458,133 @@ export const JOB_COLORS: Record<Job | 'idle', number> = {
   furrier: 0x8a5a33, papermaker: 0xe9e2cf, soldier: 0x3a4a6a,
 };
 
-function villager(r: Renderer, sex: 'f' | 'm', color: number): Tex {
-  const g = new Graphics();
-  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
-  if (sex === 'f') g.poly([-4.2, 0, 4.2, 0, 2.6, -10, -2.6, -10]).fill(color);
-  else {
-    g.rect(-2.8, -4, 2, 4).fill(0x4a3a2a).rect(0.8, -4, 2, 4).fill(0x4a3a2a);
-    g.roundRect(-3.4, -11, 6.8, 8, 2).fill(color);
+// A villager stands about 24 px tall, its feet at the origin, facing the viewer and a little to the right
+// (mirrored when it walks left). Its trade shows by the colour of its tunic, what it wears on its head
+// and what it carries; a woman wears a long dress, an apron and a coif.
+const HOSE = 0x4a3a2a, SHOE = 0x2f241a, BELT = 0x5a3b22, STEEL = 0xaab0b8, STEEL_DARK = 0x5f656c, HAFT = 0x7a5230, LINEN = 0xefe6d4;
+const HAIR = [0x5a3b22, 0x2f2620, 0x8a5a2b, 0xb8904a];
+const shade = (g: Graphics, pts: number[]) => g.poly(pts).fill({ color: 0x000000, alpha: 0.16 });
+
+/** The body: legs or skirt, tunic or dress, arms and hands, the head and its hair (or coif). */
+function figure(g: Graphics, sex: 'f' | 'm', cloth: number, hair: number, o: { robe?: boolean; coif?: boolean } = {}): void {
+  g.ellipse(0, 0, 5.6, 2.2).fill({ color: 0x000000, alpha: 0.22 });
+  if (sex === 'f' || o.robe) {
+    // a long dress (or a robe) down to the shoes
+    g.ellipse(-1.6, -0.4, 1.5, 0.8).fill(SHOE).ellipse(1.7, -0.4, 1.5, 0.8).fill(SHOE);
+    g.poly([-3.4, -15, 3.4, -15, 5.2, -0.6, -5.2, -0.6]).fill(cloth);
+    shade(g, [0.6, -15, 3.4, -15, 5.2, -0.6, 1.2, -0.6]);
+  } else {
+    g.rect(-2.7, -6.5, 2.2, 6.2).fill(HOSE).rect(0.5, -6.5, 2.2, 6.2).fill(HOSE);
+    g.ellipse(-1.7, -0.4, 1.6, 0.9).fill(SHOE).ellipse(1.7, -0.4, 1.6, 0.9).fill(SHOE);
+    g.poly([-3.5, -15, 3.5, -15, 4.4, -5.6, -4.4, -5.6]).fill(cloth);
+    shade(g, [0.6, -15, 3.5, -15, 4.4, -5.6, 1, -5.6]);
+    g.rect(-3.9, -9.6, 7.8, 1.2).fill(BELT);
   }
-  g.circle(0, -13.5, 2.8).fill(C.skin);
-  if (sex === 'f') g.poly([-3.2, -13, 0, -17.5, 3.2, -13, 2.6, -11, -2.6, -11]).fill(0xefe6d4);
-  else g.poly([-2.9, -14, 0, -17, 2.9, -14]).fill(0x5a3b22);
-  return bake(r, g, 3);
+  // the arms: sleeves of the same cloth, a little darker, and the hands
+  for (const s of [-1, 1]) {
+    g.poly([s * 3.2, -15, s * 4.9, -14.2, s * 5.2, -8.6, s * 3.5, -8.6]).fill(cloth);
+    shade(g, [s * 3.2, -15, s * 4.9, -14.2, s * 5.2, -8.6, s * 3.5, -8.6]);
+    g.circle(s * 4.35, -8, 1.15).fill(C.skin);
+  }
+  // the head: a face, two eyes, the hair or a white coif
+  g.rect(-1, -16.4, 2, 1.8).fill(C.skin);
+  g.circle(0, -18.8, 3.3).fill(C.skin);
+  g.circle(-1.15, -18.9, 0.42).fill(0x2f241a).circle(1.15, -18.9, 0.42).fill(0x2f241a);
+  if (o.coif ?? sex === 'f') g.poly([-3.7, -18.6, -3.2, -21.4, 0, -22.7, 3.2, -21.4, 3.7, -18.6, 3.9, -15.6, 2.8, -16.4, 2.9, -19.6, 0, -20.8, -2.9, -19.6, -2.8, -16.4, -3.9, -15.6]).fill(LINEN);
+  else g.poly([-3.4, -18.2, -3.1, -20.9, 0, -22.4, 3.1, -20.9, 3.4, -18.2, 2.6, -19.8, -2.6, -19.8]).fill(hair);
 }
 
-/** The priest: a long black cassock, a white collar, a tonsure. */
-/** A burgher: a long coat of rich cloth, a gilt belt, a chaperon hood with its tail. */
+/** What a trade wears on its head and carries (drawn over the body; `back`: behind it, before the body). */
+type Kit = { apron?: number; hat?: (g: Graphics) => void; tool?: (g: Graphics) => void; back?: (g: Graphics) => void };
+const haft = (g: Graphics, x0: number, y0: number, x1: number, y1: number, w = 1.1) => g.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: w, color: HAFT });
+const cap = (color: number) => (g: Graphics) => g.poly([-3.5, -19.4, -3.2, -21.8, 0, -23.2, 3.2, -21.8, 3.5, -19.4]).fill(color);
+const hood = (color: number) => (g: Graphics) => {
+  g.poly([-3.9, -16.2, -3.7, -21, 0, -23.4, 3.7, -21, 3.9, -16.2, 2.9, -16.2, 2.9, -19.8, 0, -21, -2.9, -19.8, -2.9, -16.2]).fill(color);
+  g.poly([-3.9, -16.2, 3.9, -16.2, 4.6, -14.4, -4.6, -14.4]).fill(color);
+};
+const helmet = (g: Graphics) => {
+  g.ellipse(0, -20.4, 5.2, 1.5).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK });
+  g.ellipse(0, -21.4, 3.3, 2.5).fill(0xc4cad1).stroke({ width: 0.5, color: STEEL_DARK });
+};
+const apron = (g: Graphics, color: number) => g.poly([-2, -11.6, 2, -11.6, 2.7, -3, -2.7, -3]).fill(color).stroke({ width: 0.4, color: 0x000000, alpha: 0.2 });
+const spear = (g: Graphics) => { haft(g, 4.4, 1, 4.4, -28, 1); g.poly([3.3, -28, 4.4, -32.5, 5.5, -28]).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK }); };
+const pick = (g: Graphics) => { haft(g, 4.8, -4, 3.2, -20.5); g.poly([-0.6, -19.2, 3.2, -21.8, 7.2, -19.4, 6.8, -18.6, 3.2, -20.4, -0.2, -18.4]).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK }); };
+const hammer = (g: Graphics) => { haft(g, 4.3, -7.4, 6.6, -13.6, 1.2); g.rect(4.9, -15.8, 3.6, 2.2).fill(STEEL_DARK); };
+// the soldier's shield, on the left arm: the king's blue and a gold cross
+const shield = (g: Graphics) => {
+  g.poly([-7.2, -15, -2.6, -15, -2.6, -9.4, -4.9, -5.8, -7.2, -9.4]).fill(0x2f4f8e).stroke({ width: 0.6, color: 0x1c2f55 });
+  g.moveTo(-4.9, -14).lineTo(-4.9, -7.4).moveTo(-6.6, -11.6).lineTo(-3.2, -11.6).stroke({ width: 0.9, color: 0xd8a72a });
+};
+
+const KITS: Record<Job | 'idle', Kit> = {
+  idle: {},
+  builder: { hat: cap(0xb8a37a), tool: (g) => { haft(g, 4.4, -7.4, 2.2, -19.5, 1.3); g.roundRect(-0.2, -22, 4.8, 3, 1).fill(0x9a6a3a).stroke({ width: 0.5, color: 0x5a3b22 }); } },
+  farmer: {
+    hat: (g) => { g.ellipse(0, -20.6, 6, 1.8).fill(0xd9b860).stroke({ width: 0.5, color: 0x9a7a30 }); g.ellipse(0, -21.8, 2.9, 1.9).fill(0xe3c878); g.rect(-2.9, -21.2, 5.8, 0.7).fill(0x8a3a30); },
+    tool: (g) => { haft(g, 4.6, -1.5, 2.6, -24); g.poly([2.6, -24, -1.2, -22.6, -1, -21.6, 2.8, -22.4]).fill(STEEL).stroke({ width: 0.4, color: STEEL_DARK }); },
+  },
+  hunter: {
+    hat: hood(0x4a5a2a),
+    back: (g) => { g.moveTo(-1.6, -24).quadraticCurveTo(-9.5, -14, -1.6, -3.5).stroke({ width: 1.3, color: 0x6b4320 }); g.moveTo(-1.6, -24).lineTo(-1.6, -3.5).stroke({ width: 0.4, color: 0xe8e0c8 }); },
+  },
+  woodcutter: {
+    hat: (g) => g.poly([-3.5, -19.4, 3.5, -19.4, 2.6, -22.6, -0.6, -23.6, -4.4, -22.4]).fill(0xa8443a),
+    tool: (g) => { haft(g, 4.7, -4, 3, -21.6, 1.2); g.poly([3, -21.6, 7.6, -23.4, 7.8, -18.8, 3.2, -19.2]).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK }); },
+  },
+  quarrier: { hat: cap(0xcfc6b0), tool: pick },
+  artisan: { apron: 0x8a6a4a, tool: hammer },
+  guard: { hat: helmet, tool: spear },
+  shepherd: { hat: hood(0x8a6a4a), tool: (g) => { haft(g, 4.6, 0.5, 4.6, -24); g.moveTo(4.6, -24).quadraticCurveTo(4.8, -28, 7.6, -26.4).lineTo(7.6, -24.6).stroke({ width: 1.1, color: HAFT }); } },
+  weaver: { tool: (g) => { g.roundRect(3, -13.2, 4.2, 6.4, 1).fill(0xe6dcc0).stroke({ width: 0.5, color: 0x9a8a6a }); g.rect(3, -11.2, 4.2, 0.8).fill(0x7a4f8a).rect(3, -9, 4.2, 0.8).fill(0x7a4f8a); } },
+  brewer: { apron: LINEN, tool: (g) => { g.rect(3.2, -10.8, 2.8, 3.4).fill(0x9aa0a6).stroke({ width: 0.5, color: STEEL_DARK }); g.ellipse(4.6, -10.9, 1.5, 0.7).fill(0xf8f0d8); } },
+  miner: { hat: cap(0x3a3330), tool: pick },
+  smith: { apron: 0x6b4a2b, tool: hammer },
+  miller: { hat: cap(0xf4efe2), tool: (g) => g.ellipse(4.6, -14.2, 3.2, 2.3).fill(0xe9dfc6).stroke({ width: 0.6, color: 0xb8a37a }) },
+  baker: {
+    apron: 0xf8f4ea,
+    hat: (g) => { g.roundRect(-2.9, -25.6, 5.8, 5.4, 2.2).fill(0xf8f4ea).stroke({ width: 0.5, color: 0xc8c0ae }); g.rect(-3.2, -21.2, 6.4, 1.3).fill(0xe8e0cc); },
+    tool: (g) => g.ellipse(5, -8.4, 2.8, 1.5).fill(0xc98a3a).stroke({ width: 0.5, color: 0x8a5a22 }),
+  },
+  mason: { hat: cap(0x6b5a48), apron: 0xd8cfb8, tool: (g) => g.moveTo(3.8, -8.6).lineTo(7.4, -8.6).lineTo(7.4, -13.4).stroke({ width: 1, color: STEEL_DARK }) },
+  furrier: {
+    hat: (g) => g.ellipse(0, -21, 3.8, 2.4).fill(0x7a5530).stroke({ width: 0.5, color: 0x4a3018 }),
+    tool: (g) => { g.poly([-4.8, -15.6, -1, -16.4, -0.6, -12.4, -3, -10.6, -5.6, -12]).fill(0x9a6a3a).stroke({ width: 0.5, color: 0x5a3b22 }); g.moveTo(-4.2, -14).lineTo(-1.6, -14.4).stroke({ width: 0.5, color: 0x5a3b22 }); },
+  },
+  papermaker: { hat: cap(0x5a6f8a), tool: (g) => g.rect(3.4, -12.6, 4, 4.8).fill(0xf8f6ee).stroke({ width: 0.5, color: 0x9a9a94 }) },
+  soldier: { hat: helmet, tool: (g) => { spear(g); shield(g); } },
+};
+
+function villager(r: Renderer, sex: 'f' | 'm', job: Job | 'idle', color: number): Tex {
+  const g = new Graphics();
+  const kit = KITS[job];
+  kit.back?.(g);
+  // a woman keeps her coif, unless a helmet or a baker's cap takes its place
+  const coif = sex === 'f' && !['guard', 'soldier', 'baker'].includes(job);
+  figure(g, sex, color, HAIR[(job.length + (sex === 'f' ? 1 : 0)) % HAIR.length], { coif });
+  if (kit.apron || sex === 'f') apron(g, kit.apron ?? 0xd9cfba);
+  kit.hat?.(g);
+  kit.tool?.(g);
+  return bake(r, g, 3);
+}
+/** A burgher: a long coat of rich cloth, a gilt belt, a chaperon hood with its tail (a woman: a white veil). */
 function burgher(r: Renderer, sex: 'f' | 'm', coat: number, hood: number): Tex {
   const g = new Graphics();
-  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
-  g.poly(sex === 'f' ? [-4.6, 0, 4.6, 0, 2.8, -10.5, -2.8, -10.5] : [-3.8, 0, 3.8, 0, 3.2, -11, -3.2, -11]).fill(coat);
-  g.poly([-3.2, -2.2, 3.2, -2.2, 3.3, -1, -3.3, -1]).fill({ color: 0x000000, alpha: 0.18 });
-  g.rect(-3, -6.6, 6, 1.1).fill(0xc9a227);
-  g.circle(0, -13.5, 2.8).fill(C.skin);
-  if (sex === 'f') g.poly([-3.4, -12.6, -2.6, -16.8, 2.6, -16.8, 3.4, -12.6, 2.2, -12, -2.2, -12]).fill(0xf4efe2);
-  else { g.poly([-3.4, -13, -2.4, -17.4, 2.8, -17.4, 3.6, -13.4, 1.8, -12.2, -2, -12.2]).fill(hood); g.poly([2.6, -16.6, 6.5, -14, 6, -12.8, 2.6, -15]).fill(hood); }
+  figure(g, sex, coat, HAIR[1], { robe: true, coif: false });
+  g.rect(-3.9, -9.6, 7.8, 1.2).fill(0xc9a227);
+  if (sex === 'f') g.poly([-4.2, -18.4, -3.4, -22.6, 0, -23.8, 3.4, -22.6, 4.2, -18.4, 4.8, -13.8, 3.2, -15.6, -3.2, -15.6, -4.8, -13.8]).fill(0xf8f4ea).stroke({ width: 0.4, color: 0xc8c0ae });
+  else {
+    g.poly([-3.8, -18.4, -3.2, -22.4, 0, -24, 3.6, -22.6, 4, -18.6, 2.6, -20, -2.6, -20]).fill(hood);
+    g.poly([3.2, -23, 7.8, -20.2, 7.2, -18.8, 3.4, -21.2]).fill(hood);
+  }
   return bake(r, g, 3);
 }
-
+/** The priest: a long black cassock, a white collar, a tonsure, a gilt cross. */
 function priest(r: Renderer): Tex {
   const g = new Graphics();
-  g.ellipse(0, 0, 4.5, 2).fill({ color: 0x000000, alpha: 0.2 });
-  g.poly([-4, 0, 4, 0, 3, -11, -3, -11]).fill(0x1f1c1e);
-  g.rect(-2.4, -11.4, 4.8, 1.4).fill(0xf4f1ea);
-  g.circle(0, -13.5, 2.8).fill(C.skin);
-  g.poly([-2.9, -14.2, -2.2, -15.8, 2.2, -15.8, 2.9, -14.2]).fill(0x8a8a86);
-  g.moveTo(0, -9).lineTo(0, -5).moveTo(-1.4, -7.8).lineTo(1.4, -7.8).stroke({ width: 0.9, color: 0xd4b04a });
+  figure(g, 'm', 0x1f1c1e, 0x8a8a86, { robe: true });
+  g.rect(-2.4, -15.6, 4.8, 1.4).fill(0xf4f1ea);
+  g.ellipse(0, -21.9, 1.9, 0.8).fill(C.skin);
+  g.moveTo(0, -12.6).lineTo(0, -7.4).moveTo(-1.6, -11).lineTo(1.6, -11).stroke({ width: 1, color: 0xd4b04a });
   return bake(r, g, 3);
 }
 
@@ -695,7 +786,7 @@ export function createTextures(r: Renderer): Textures {
   const spring = forSeason(0);
   const buildings = { 0: spring, 1: forSeason(1, spring), 2: forSeason(2, spring), 3: forSeason(3, spring) } as Textures['buildings'];
   const villagers: Record<string, Tex> = {};
-  for (const sex of ['f', 'm'] as const) for (const [job, color] of Object.entries(JOB_COLORS)) villagers[`${sex}:${job}`] = villager(r, sex, color);
+  for (const sex of ['f', 'm'] as const) for (const [job, color] of Object.entries(JOB_COLORS) as [Job | 'idle', number][]) villagers[`${sex}:${job}`] = villager(r, sex, job, color);
   villagers['m:priest'] = priest(r);
   // the burghers, in two liveries
   for (const sex of ['f', 'm'] as const) { villagers[sex + ':burgher0'] = burgher(r, sex, 0x8e2f3a, 0x3a1f24); villagers[sex + ':burgher1'] = burgher(r, sex, 0x2f4f8e, 0x6b1f1f); }

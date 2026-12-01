@@ -167,7 +167,7 @@ export class Walkers {
       if (w.texKey !== texKey) { w.s.texture = this.tex.villagers[texKey].texture; w.texKey = texKey; }
       w.child = child;
       w.homeless = !home;
-      w.s.scale.set(child ? 0.72 : 1);
+      w.s.scale.set((w.s.scale.x < 0 ? -1 : 1) * (child ? 0.72 : 1), child ? 0.72 : 1);
       w.anchor = child && home ? centerOf(home) : v.role === 'priest' && chapel ? centerOf(chapel) : centerOf(square);
       w.radius = child ? 1.6 : 3;
       // the worker walks to the tile of its own spot (in front of the building), never through the building;
@@ -262,6 +262,10 @@ export class Walkers {
       }
       if (!feast) w.last = pos;
       const sp = tileToScreen(pos.x, pos.y);
+      // on the move: facing the way it goes, a little step
+      const dx = sp.x - w.s.x, moving = Math.hypot(dx, sp.y - w.s.y) > 0.02;
+      if (Math.abs(dx) > 0.02) w.s.scale.x = Math.sign(dx) * Math.abs(w.s.scale.x);
+      if (moving && !feast) w.s.pivot.y += Math.abs(Math.sin(performance.now() / 95 + w.id)) * 1.1;
       w.s.position.set(sp.x, sp.y);
       setDepth(w.s, pos.x, pos.y);
     }
@@ -282,7 +286,7 @@ export class Walkers {
     let best: number | null = null, bestD = radius;
     for (const w of this.items.values()) {
       if (!w.s.visible) continue;
-      const d = Math.hypot(w.s.x - world.x, w.s.y - 8 - world.y);
+      const d = Math.hypot(w.s.x - world.x, w.s.y - 11 * Math.abs(w.s.scale.y) - world.y);
       if (d < bestD) { bestD = d; best = w.id; }
     }
     return best;
