@@ -7,13 +7,14 @@ import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { ADULT_AGE, assignWorkers } from '../sim/jobs';
 import { chief, isFamily } from '../sim/people';
-import { rebuild } from '../sim/ruins';
+import { rebuild, rebuildCost } from '../sim/ruins';
 import { relayReached } from '../sim/road';
 import { atLeast, type GameState, type Villager } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
 import { moodWord } from './hud';
 import { buildingInfo } from './buildingInfo';
+import { costNodes } from './icons';
 
 /** A role's name: the chief of a bourg is its lord. */
 const roleName = (v: Villager, s: GameState) => t(v.role === 'chief' && atLeast(s.rank, 'bourg') ? 'role.chief.lord' : `role.${v.role}`);
@@ -94,10 +95,10 @@ export function mountVillagers(ctx: UiContext) {
           // the old relay: raised again once the village's land reaches it
           const reached = relayReached(ctx.getState());
           card.append(h('p', { class: 'note' }, t(reached ? 'relay.reached' : 'relay.far')), h('div', { class: 'actions' },
-            h('button', { class: 'btn', 'data-action': 'rebuild', 'aria-disabled': String(!reached), onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t(reached ? 'place.reason.cost' : 'relay.far')); } }, t('relay.rebuild'))));
+            h('button', { class: 'btn', 'data-action': 'rebuild', 'aria-disabled': String(!reached), onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t(reached ? 'place.reason.cost' : 'relay.far')); } }, t('relay.rebuild'), ' ', costNodes(rebuildCost(ctx.getState(), b)))));
         } else if (b.ruined) {
           card.append(h('div', { class: 'actions' },
-            h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
+            h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild'), ' ', costNodes(rebuildCost(ctx.getState(), b))),
             // the palisade's gate is never cleared away: it is raised again
             b.type === 'gate' ? '' : h('button', {
               class: 'btn danger',
