@@ -43,6 +43,11 @@ try {
   check(!(await page.locator('.home-guide').count()), 'le guide se referme sur l’accueil');
   await page.click('[data-ach-open]');
   check(await page.locator('.home-ach .ach li').count() === 42 && await page.locator('.home-ach .ach li.won').count() === 0, 'l’accueil montre les succès : 42, aucun obtenu au départ');
+  const firstTab = await page.locator('.home-ach [role=tabpanel]:not([hidden]) li').count();
+  await page.click('.home-ach [data-ach-tab=challenge]');
+  check(await page.locator('.home-ach .tab').count() === 6 && firstTab === 5 && await page.locator('.home-ach [role=tabpanel]:not([hidden])').count() === 1
+    && await page.locator('.home-ach [data-cat=challenge]:not([hidden]) li').count() === 16, 'les succès se rangent en 6 onglets (Rangs : 5 ; Défis : 16)');
+  await page.screenshot({ path: `${outDir}/check-home-ach.png` });
   await page.keyboard.press('Escape');
   check(!(await page.locator('.home-ach').count()) && await page.locator('[data-home]').count() === 1, 'Échap referme les succès sur l’accueil (l’accueil reste)');
   await page.click('[data-guide]');

@@ -2,7 +2,12 @@
 export const frAchievements: Record<string, string> = {
   'ach.title': 'Succès',
   'ach.intro': '{n} succès sur {of}. Ils restent acquis d’une partie à l’autre, dans ce navigateur.',
-  'ach.challenges': 'Défis',
+  'ach.cat.ranks': 'Rangs',
+  'ach.cat.people': 'Peuple',
+  'ach.cat.build': 'Bâtir',
+  'ach.cat.trade': 'Commerce',
+  'ach.cat.power': 'Domaine et guerre',
+  'ach.cat.challenge': 'Défis',
   'ach.challenges.help': 'Hors du chemin habituel. Ceux qui demandent « sans jamais… » se jouent depuis la fondation d’une nouvelle partie.',
   'ach.won': 'Succès : {title} !',
   'ach.when': 'obtenu le {date}',

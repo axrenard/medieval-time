@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, newlyEarned } from '../../src/sim/achievements';
+import { ACH_CATS, ACHIEVEMENTS, newlyEarned } from '../../src/sim/achievements';
 import { ensureKingdom } from '../../src/sim/kingdom';
 import { ACHIEVEMENTS_KEY, deserialize, loadAchievements, saveAchievements, serialize } from '../../src/sim/save';
 import { marketTrade } from '../../src/sim/market';
@@ -15,6 +15,11 @@ describe('achievements', () => {
   it('a fresh hamlet has earned nothing; each one has a single id', () => {
     expect(newlyEarned(newGame(3), {})).toEqual([]);
     expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
+  });
+  it('each one sits in a known category, none empty; the challenges are 16', () => {
+    for (const a of ACHIEVEMENTS) expect(ACH_CATS).toContain(a.cat);
+    for (const c of ACH_CATS) expect(ACHIEVEMENTS.some((a) => a.cat === c)).toBe(true);
+    expect(ACHIEVEMENTS.filter((a) => a.cat === 'challenge')).toHaveLength(16);
   });
   it('a town earns the ranks on its way, once', () => {
     const s = newGame(3);
