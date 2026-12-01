@@ -309,3 +309,5 @@ dl.stats dd.total { font-size: 16px; }
 .ach li:not(.won) { opacity: 0.6; }
 .ach .when { color: var(--ink-soft); font-size: 12px; }
 .ach .medal .ico { width: 16px; height: 16px; }
+.home .guide-link { justify-content: center; margin-top: 10px; }
+.modal.home-guide .frame { max-width: 560px; }

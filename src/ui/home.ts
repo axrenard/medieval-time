@@ -6,6 +6,7 @@ import { h } from './dom';
 import { confirmDialog } from './panel';
 import { logo } from './logo';
 import { homeScene } from './homeScene';
+import { guideBody } from './guide';
 
 export type HomeChoice = { slot: number; fresh: boolean };
 
@@ -30,6 +31,15 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
           ...(g && g !== 'unreadable' ? [h('button', { class: 'btn', 'data-play': '', onclick: () => done({ slot: n, fresh: false }) }, t('home.play'))] : []),
           h('button', { class: g ? 'btn ghost' : 'btn', 'data-new': '', onclick: () => fresh(n) }, t('home.new'))));
     };
+    // the guide, over the home page, before playing
+    const openGuide = () => {
+      const over = h('div', { class: 'modal event home-guide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'home-guide-title' },
+        h('div', { class: 'frame' },
+          h('h2', { id: 'home-guide-title' }, t('guide.title')),
+          guideBody(),
+          h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-close-guide': '', onclick: () => over.remove() }, t('ui.close')))));
+      root.append(over);
+    };
     const lastGame = last ? slots[last - 1] : null;
     const scene = h('div', { class: 'scene' });
     scene.innerHTML = homeScene();
@@ -42,7 +52,8 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
           ? [h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-continue': '', onclick: () => done({ slot: last, fresh: false }) }, t('home.continue', { what: describe(lastGame) })))]
           : []),
         h('h3', {}, t('home.slots')),
-        ...slots.map(slotCard)));
+        ...slots.map(slotCard),
+        h('div', { class: 'actions guide-link' }, h('button', { class: 'btn ghost', 'data-guide': '', onclick: openGuide }, t('guide.open')))));
     root.append(modal);
   });
 }

@@ -37,6 +37,10 @@ try {
   await page.waitForSelector('[data-home]');
   check(await page.locator('[data-home] .slot').count() === 3 && !(await page.locator('[data-continue]').count()), 'l’accueil montre 3 emplacements, sans « Continuer » la première fois');
   await page.screenshot({ path: `${outDir}/check-home.png` });
+  await page.click('[data-guide]');
+  check(await page.locator('.home-guide .guide details').count() === 11, 'l’accueil ouvre le guide du jeu');
+  await page.click('[data-close-guide]');
+  check(!(await page.locator('.home-guide').count()), 'le guide se referme sur l’accueil');
   await found(page, 'Testville');
   check(await page.locator('canvas').count() === 1, 'une toile de jeu');
   check((await page.locator('.hud .place').textContent()).includes('Testville'), 'la barre du haut affiche « Hameau de Testville »');
