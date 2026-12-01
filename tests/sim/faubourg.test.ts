@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canPlace } from '../../src/sim/build';
 import { TICKS_PER_DAY } from '../../src/sim/calendar';
-import { dailyFaubourg, FAUBOURG, foundFaubourg } from '../../src/sim/faubourg';
+import { dailyFaubourg, FAUBOURG, faubourgPrice, foundFaubourg } from '../../src/sim/faubourg';
 import { idx, OWNER_COMMON, OWNER_HAMLET } from '../../src/sim/map';
 import { createRng } from '../../src/sim/rng';
 import { isRoad } from '../../src/sim/road';
@@ -31,7 +31,7 @@ describe('the faubourg', () => {
     expect(foundFaubourg(s)).toEqual({ ok: false, reason: 'gold' });
     s.res.gold = 2000;
     expect(foundFaubourg(s).ok).toBe(true);
-    expect(s.res.gold).toBe(2000 - FAUBOURG.price);
+    expect(s.res.gold).toBe(2000 - FAUBOURG.prices[0]);
     expect(foundFaubourg(s)).toEqual({ ok: false, reason: 'already' });
   });
   it('gives a plot of land by the road, room for a burgher house or two', () => {
@@ -104,5 +104,36 @@ describe('the faubourg, when the road is crowded', () => {
     const rng = createRng(1);
     for (let d = 0; d < FAUBOURG.everyDays * 2; d++) { toDay(s, s.faubourg!.since + d); dailyFaubourg(s, rng); }
     expect(s.faubourg!.houses).toBeGreaterThan(0);
+  });
+});
+
+describe('a second faubourg', () => {
+  const grow = (s: GameState, rng = createRng(4)) => {
+    const from = s.faubourg!.since;
+    for (let d = from; d < from + FAUBOURG.everyDays * (FAUBOURG.houses + 1); d++) { toDay(s, d); dailyFaubourg(s, rng); }
+  };
+  it('once the first is full, dearer; its own plot and six more houses; no third', () => {
+    const s = bourg();
+    toDay(s, 40);
+    foundFaubourg(s);
+    expect(foundFaubourg(s)).toEqual({ ok: false, reason: 'already' });
+    grow(s);
+    expect(s.faubourg!.houses).toBe(FAUBOURG.houses);
+    const first = s.faubourg!.plot, landBefore = owned(s), popBefore = s.villagers.length;
+    expect(faubourgPrice(s)).toBe(FAUBOURG.prices[1]);
+    expect(FAUBOURG.prices[1]).toBeGreaterThan(FAUBOURG.prices[0]);
+    s.res.gold = FAUBOURG.prices[1] - 1;
+    expect(foundFaubourg(s)).toEqual({ ok: false, reason: 'gold' });
+    s.res.gold = 2000;
+    expect(foundFaubourg(s).ok).toBe(true);
+    expect(s.res.gold).toBe(2000 - FAUBOURG.prices[1]);
+    expect(s.faubourg!.n).toBe(2);
+    expect(s.faubourg!.plot).not.toEqual(first);
+    expect(owned(s) - landBefore).toBe(FAUBOURG.land.w * FAUBOURG.land.h);
+    grow(s);
+    expect(s.faubourg!.houses).toBe(FAUBOURG.houses);
+    expect(s.faubourg!.houseIds).toHaveLength(FAUBOURG.houses * 2);
+    expect(s.villagers.length - popBefore).toBe(FAUBOURG.houses * FAUBOURG.family);
+    expect(foundFaubourg(s)).toEqual({ ok: false, reason: 'already' });
   });
 });

@@ -12,7 +12,8 @@ import { isTrail } from './trail';
 import { makeVillager } from './state';
 import { atLeast, type GameState } from './types';
 
-export const FAUBOURG = { price: 350, houses: 6, everyDays: DAYS_PER_SEASON, family: 3, land: { w: 5, h: 4 }, reach: 40 };
+// a second one, dearer, once the first has its six houses (Axel, 01/12)
+export const FAUBOURG = { prices: [350, 600], houses: 6, everyDays: DAYS_PER_SEASON, family: 3, land: { w: 5, h: 4 }, reach: 40 };
 
 /**
  * A w×h rectangle touching the road, its tiles open (grass, fertile, or wood to clear), free, and nobody's land yet;
@@ -62,18 +63,25 @@ const clear = (s: GameState, x: number, y: number, w: number, h: number) => {
   s.terrainRev = (s.terrainRev ?? 0) + 1;
 };
 
+/** How many faubourgs were founded. */
+export const faubourgs = (s: GameState) => (s.faubourg ? s.faubourg.n ?? 1 : 0);
+/** The price of the next one (undefined: none more). */
+export const faubourgPrice = (s: GameState): number | undefined => FAUBOURG.prices[faubourgs(s)];
+
 export function foundFaubourg(s: GameState): ActionResult {
   if (!atLeast(s.rank, 'bourg')) return { ok: false, reason: 'rank' };
-  if (s.faubourg) return { ok: false, reason: 'already' };
-  if (s.res.gold < FAUBOURG.price) return { ok: false, reason: 'gold' };
+  const price = faubourgPrice(s), f = s.faubourg;
+  if (price === undefined || (f && f.houses < FAUBOURG.houses)) return { ok: false, reason: 'already' };
+  if (s.res.gold < price) return { ok: false, reason: 'gold' };
   const plot = spotByRoad(s, FAUBOURG.land.w, FAUBOURG.land.h, true);
   if (!plot) return { ok: false, reason: 'noLand' };
-  s.res.gold -= FAUBOURG.price;
+  s.res.gold -= price;
   for (let ty = plot.y; ty < plot.y + plot.h; ty++) for (let tx = plot.x; tx < plot.x + plot.w; tx++) s.map.owner[idx(s.map, tx, ty)] = OWNER_HAMLET;
   clear(s, plot.x, plot.y, plot.w, plot.h);
   s.territoryRev++;
-  s.faubourg = { since: dayOf(s.tick), houses: 0, houseIds: [], plot };
-  s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.faubourg', params: { hamlet: s.hamletName } });
+  const n = faubourgs(s) + 1;
+  s.faubourg = { since: dayOf(s.tick), houses: 0, houseIds: f?.houseIds ?? [], plot, n };
+  s.chronicle.push({ day: dayOf(s.tick), key: n > 1 ? 'chronicle.faubourg.2' : 'chronicle.faubourg', params: { hamlet: s.hamletName } });
   return { ok: true };
 }
 
@@ -91,7 +99,7 @@ export function dailyFaubourg(s: GameState, rng: Rng): void {
   f.houses++;
   for (let i = 0; i < FAUBOURG.family; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
   s.alerts.push({ key: 'alert.faubourg', params: { n: FAUBOURG.family }, day });
-  if (f.houses === FAUBOURG.houses) s.chronicle.push({ day, key: 'chronicle.faubourg.full', params: { hamlet: s.hamletName, n: FAUBOURG.houses } });
+  if (f.houses === FAUBOURG.houses) s.chronicle.push({ day, key: f.n ? 'chronicle.faubourg.full.2' : 'chronicle.faubourg.full', params: { hamlet: s.hamletName, n: f.houseIds.length } });
 }
 
 export const faubourgNext = (s: GameState) => (s.faubourg ? Math.max(0, s.faubourg.since + s.faubourg.houses * FAUBOURG.everyDays - dayOf(s.tick)) : 0);

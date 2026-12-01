@@ -181,8 +181,8 @@ export interface GameState {
   flags: Record<string, boolean>;
   /** the crier sent round the towns: how many times, and the day he can go again */
   crier?: { calls: number; next: number };
-  /** the faubourg along the royal road: since when, its houses, the plot of land it gave */
-  faubourg?: { since: number; houses: number; houseIds: number[]; plot: { x: number; y: number; w: number; h: number } };
+  /** the faubourg along the royal road: since when, its houses, the plot of land it gave; n: the second one (none = the first) */
+  faubourg?: { since: number; houses: number; houseIds: number[]; plot: { x: number; y: number; w: number; h: number }; n?: number };
   buffs: { id: string; until: number }[];
   events: {
     pending: PendingEvent | null;
