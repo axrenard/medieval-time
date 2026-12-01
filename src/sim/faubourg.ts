@@ -8,6 +8,7 @@ import { occupancy } from './grid';
 import { idx, inBounds, OWNER_COMMON, OWNER_HAMLET, T } from './map';
 import type { Rng } from './rng';
 import { isRoad, roadNearest } from './road';
+import { isTrail } from './trail';
 import { makeVillager } from './state';
 import { atLeast, type GameState } from './types';
 
@@ -21,7 +22,7 @@ function besideRoad(s: GameState, w: number, h: number, side: 1 | -1): { x: numb
   const m = s.map, road = m.road ?? [], occ = occupancy(s), c = m.size / 2;
   if (!road.length) return null;
   const open = (x: number, y: number) => {
-    if (!inBounds(m, x, y) || isRoad(m, x, y) || occ[idx(m, x, y)] !== -1 || m.owner[idx(m, x, y)] !== OWNER_COMMON) return false;
+    if (!inBounds(m, x, y) || isRoad(m, x, y) || isTrail(m, x, y) || occ[idx(m, x, y)] !== -1 || m.owner[idx(m, x, y)] !== OWNER_COMMON) return false;
     const t = m.terrain[idx(m, x, y)];
     return t === T.grass || t === T.fertile || t === T.forest;
   };

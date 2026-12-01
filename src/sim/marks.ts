@@ -1,6 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { canPlace, rectOf } from './build';
 import { occupancy } from './grid';
+import { finishPalisade } from './territory';
 import type { Building, GameState } from './types';
 
 const SEARCH_RADIUS = 10;
@@ -10,8 +11,8 @@ const SEARCH_RADIUS = 10;
  * as possible (within 10 tiles), in front of it. Only one of each.
  */
 export function placeMark(s: GameState, type: 'pillory' | 'gallows' | 'palisade'): Building | null {
-  // the palisade, raised in haste, encloses the whole land (no building)
-  if (type === 'palisade') { if (!s.flags.palisade) { s.flags.palisade = true; s.territoryRev++; } return null; }
+  // the palisade, raised in haste, encloses the whole land (its site, if any, is finished; its gate stands on the trail)
+  if (type === 'palisade') { finishPalisade(s); return null; }
   const existing = s.buildings.find((b) => b.type === type);
   if (existing) return existing;
   const council = s.buildings.find((b) => b.type === 'council');

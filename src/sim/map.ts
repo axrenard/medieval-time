@@ -21,6 +21,8 @@ export interface GameMap {
   road?: { x: number; y: number }[];
   /** 2 in the saves of 30/11 where the road was a smooth line two tiles wide: laid again tile by tile on loading */
   roadWidth?: number;
+  /** the trail from the royal road to the village square, its tiles in order from the road (see trail.ts) */
+  trail?: { x: number; y: number }[];
 }
 
 export const idx = (m: { size: number }, x: number, y: number) => y * m.size + x;

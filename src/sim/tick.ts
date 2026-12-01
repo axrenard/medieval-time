@@ -6,6 +6,7 @@ import { endChronicle, seasonalChronicle } from './chronicle';
 import { checkRank } from './rank';
 import { dailyMarket } from './market';
 import { dailySettlers } from './settlers';
+import { syncGate } from './trail';
 import { dailyHarvestFeast } from './festivals';
 import { dailyFaubourg } from './faubourg';
 import { seasonalDomain } from './domain';
@@ -78,6 +79,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
     dailyDiplomacy(s);
     dailyMarket(s);
     dailySettlers(s);
+    syncGate(s);
     dailyHarvestFeast(s);
     dailyFaubourg(s, rng);
     dailyCaravans(s, rng);

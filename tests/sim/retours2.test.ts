@@ -14,7 +14,7 @@ import { occupancy } from '../../src/sim/grid';
 import { assignWorkers, setJobTarget } from '../../src/sim/jobs';
 import { happinessTarget, killVillager } from '../../src/sim/population';
 import { pillage } from '../../src/sim/ruins';
-import { borderLength, buildPalisade, palisadeCost } from '../../src/sim/territory';
+import { borderLength, buildPalisade, palisadeCost, palisadeWork } from '../../src/sim/territory';
 import { createRng } from '../../src/sim/rng';
 import { deserialize, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
@@ -143,17 +143,19 @@ describe('palisade', () => {
     const before = ourStrength(s), cost = palisadeCost(s);
     expect(cost.wood).toBe(Math.ceil(borderLength(s) / 2));
     expect(buildPalisade(s)).toEqual({ ok: true });
+    progressConstruction(s, palisadeWork(s)); // its site, raised by the builders (trail.test.ts)
     expect(s.flags.palisade).toBe(true);
     expect(s.res.wood).toBe(999 - cost.wood);
     expect(ourStrength(s)).toBe(before + 4);
     expect(buildPalisade(s)).toEqual({ ok: false, reason: 'already' });
-    expect(s.buildings.some((b) => b.type === 'palisade')).toBe(false); // no building: a fence around the land
+    expect(s.buildings.some((b) => b.type === 'palisade')).toBe(false); // a fence around the land, and its gate
   });
   it('protects nobody once torn down by raiders', () => {
     const s = newGame(1);
     stock(s);
     const before = ourStrength(s);
     buildPalisade(s);
+    progressConstruction(s, palisadeWork(s));
     pillage(s, createRng(1), 1);
     expect(s.flags.palisade).toBe(false);
     expect(ourStrength(s)).toBe(before);

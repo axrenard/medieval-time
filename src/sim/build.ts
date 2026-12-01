@@ -1,6 +1,7 @@
 import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST } from '../content/balance';
 import { homeFinished } from './legacy';
 import { isRoad } from './road';
+import { isTrail } from './trail';
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
@@ -9,7 +10,7 @@ import { atLeast, type Building, type BuildingType, type GameState, type Point, 
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'needsRoad' | 'needsWater' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
@@ -26,6 +27,7 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
   for (let ty = y; ty < y + h; ty++)
     for (let tx = x; tx < x + w; tx++) {
       if (isRoad(map, tx, ty)) return { ok: false, reason: 'road' };
+      if (isTrail(map, tx, ty)) return { ok: false, reason: 'trail' };
       const t = map.terrain[idx(map, tx, ty)];
       if (t !== T.grass && t !== T.fertile) return { ok: false, reason: 'terrain' };
       if (t !== T.fertile) allFertile = false;
@@ -77,21 +79,26 @@ export function placeBuilding(state: GameState, type: BuildingType, x: number, y
   return b;
 }
 
+/** The work-days a site needs. */
+export const workOf = (b: Building) => b.work ?? BUILDINGS[b.type].workDays;
+
 /** Builders' work goes to the oldest unfinished site first. */
 export function progressConstruction(state: GameState, workDays: number): void {
   let left = workDays;
   for (const b of [...state.buildings]) {
     if (b.built || b.ruined) continue; // a ruin waits until someone pays to rebuild it
     if (left <= 0) break;
-    const need = BUILDINGS[b.type].workDays - b.progress;
+    const need = workOf(b) - b.progress;
     const used = Math.min(need, left);
     b.progress += used;
     left -= used;
-    if (b.progress >= BUILDINGS[b.type].workDays - 1e-9) {
+    if (b.progress >= workOf(b) - 1e-9) {
       b.built = true;
-      b.progress = BUILDINGS[b.type].workDays;
+      b.progress = workOf(b);
       if (b.type === 'fertilize') { fertilise(state, b); continue; }
-      state.alerts.push({ key: 'alert.built', params: { building: b.type }, day: dayOf(state.tick) });
+      // the gate done, the palisade stands all around
+      if (b.type === 'gate' && !state.flags.palisade) { state.flags.palisade = true; state.territoryRev++; }
+      state.alerts.push({ key: 'alert.built', params: { building: b.type === 'gate' ? 'palisade' : b.type }, day: dayOf(state.tick) });
       if (BUILDINGS[b.type].housing) homeFinished(state);
       const key = `chronicle.built.${b.type}`;
       if ((b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well') && !state.chronicle.some((e) => e.key === key))
@@ -111,7 +118,7 @@ function fertilise(state: GameState, b: Building): void {
 
 export function demolish(state: GameState, id: number): boolean {
   const i = state.buildings.findIndex((b) => b.id === id);
-  if (i < 0 || state.buildings[i].type === 'council' || BUILDINGS[state.buildings[i].type].mark) return false;
+  if (i < 0 || state.buildings[i].type === 'council' || state.buildings[i].type === 'gate' || BUILDINGS[state.buildings[i].type].mark) return false;
   if (state.buildings[i].graves) return false; // the dead are not moved
   const [b] = state.buildings.splice(i, 1);
   // An unfinished site gives everything back (its cost was only set aside); a finished building, half; a ruin, nothing.

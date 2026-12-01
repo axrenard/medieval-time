@@ -3,6 +3,7 @@ import { idx, inBounds, neighborOwner, OWNER_COMMON, OWNER_HAMLET } from './map'
 import { dayOf } from './calendar';
 import { trigger } from './events';
 import { createRng } from './rng';
+import { gateOf, gateSpot } from './trail';
 import { addRelation } from './strength';
 import { atLeast, type GameState } from './types';
 
@@ -122,8 +123,9 @@ export function borderLength(s: GameState): number {
   return n;
 }
 
-/** A palisade all around the village's land: half a log per edge of border, and a few tools. */
-export const PALISADE = { woodPerEdge: 0.5, tools: 2 };
+/** A palisade all around the village's land: half a log per edge of border, and a few tools; a builder plants four edges a day. */
+export const PALISADE = { woodPerEdge: 0.5, tools: 2, edgesPerDay: 4 };
+export const palisadeWork = (s: GameState) => Math.ceil(borderLength(s) / PALISADE.edgesPerDay);
 export const palisadeCost = (s: GameState) => ({ wood: Math.ceil(borderLength(s) * PALISADE.woodPerEdge), tools: PALISADE.tools });
 
 /** A stone wall all around the bourg's land: half a block of ashlar per edge, and tools. */
@@ -139,16 +141,29 @@ export function buildWall(s: GameState): LandResult {
   s.res.tools -= c.tools;
   s.flags.wall = true;
   s.territoryRev++;
+  finishPalisade(s); // the wall has its gate on the trail
   return { ok: true };
 }
 
+/** The palisade is paid, and its site opens at the gate: the builders plant the stakes all around (build.ts). */
 export function buildPalisade(s: GameState): LandResult {
-  if (s.flags.palisade) return { ok: false, reason: 'already' };
+  if (s.flags.palisade || gateOf(s)) return { ok: false, reason: 'already' };
   const c = palisadeCost(s);
   if (s.res.wood < c.wood || s.res.tools < c.tools) return { ok: false, reason: 'cost' };
   s.res.wood -= c.wood;
   s.res.tools -= c.tools;
-  s.flags.palisade = true;
-  s.territoryRev++; // the border is redrawn with its stakes
+  const p = gateSpot(s);
+  // no trail to put a gate on: raised at once, as before
+  if (!p) { s.flags.palisade = true; s.territoryRev++; return { ok: true }; }
+  s.buildings.push({ id: s.nextId++, type: 'gate', x: p.x, y: p.y, built: false, progress: 0, work: palisadeWork(s) });
   return { ok: true };
+}
+
+/** Raised in haste (the story), or under a stone wall: the palisade stands now, its gate with it. */
+export function finishPalisade(s: GameState): void {
+  let g = gateOf(s);
+  const p = gateSpot(s);
+  if (!g && p) { g = { id: s.nextId++, type: 'gate', x: p.x, y: p.y, built: true, progress: 0, work: palisadeWork(s) }; s.buildings.push(g); }
+  if (g) { g.built = true; g.ruined = false; g.progress = g.work ?? 0; }
+  if (!s.flags.palisade) { s.flags.palisade = true; s.territoryRev++; }
 }

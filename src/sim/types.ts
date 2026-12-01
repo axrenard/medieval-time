@@ -24,6 +24,8 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   | 'fertilize' | 'tower'
   // the workshop (tools), the palisade (once), the village square in front of the town hall (never built by the player)
   | 'workshop' | 'palisade' | 'square'
+  // the gate of the palisade (or of the stone wall), where the trail from the royal road comes into the land: its site
+  | 'gate'
   // the village: pasture, weaver, brewery, mine, forge, mill, and the house (a hut enlarged)
   | 'pasture' | 'weaver' | 'brewery' | 'mine' | 'forge' | 'mill' | 'house'
   // the bourg: bakery, stonecutter, guild hall, stone church, stone wall (all around the land, like the palisade)
@@ -128,7 +130,9 @@ export interface Neighbor {
   cooldowns: Record<string, number>;
 }
 
-export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number; ruined?: boolean; rebuilt?: boolean }
+export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number; ruined?: boolean; rebuilt?: boolean;
+  /** the work-days this site needs, when not its kind's own (the palisade: by the length of the border) */
+  work?: number }
 
 export interface Villager {
   id: number; name: string; sex: 'f' | 'm'; birthDay: number; traits: Trait[];

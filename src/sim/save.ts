@@ -10,6 +10,8 @@ import { createRng } from './rng';
 import { TICKS_PER_DAY } from './calendar';
 import { addRoyalRoad, placeRelay } from './road';
 import { connectRiver, idx, T } from './map';
+import { finishPalisade } from './territory';
+import { gateOf, layTrail } from './trail';
 import { occupancy } from './grid';
 import { housingCapacity } from './housing';
 import { foundDiplomacy, freshStats, makeVillager, SQUARE_AT } from './state';
@@ -106,6 +108,8 @@ function migrate(s: GameState): GameState {
     connectRiver(s.map, (x, y) => occ[idx(s.map, x, y)] === -1);
     for (const p of s.map.road ?? []) if (s.map.terrain[idx(s.map, p.x, p.y)] === T.water) s.map.terrain[idx(s.map, p.x, p.y)] = T.ford;
   }
+  // the trail to the square came on 01/12, and the palisade's gate with it
+  if (s.map && s.buildings) { layTrail(s); if (s.flags?.palisade && !gateOf(s)) finishPalisade(s); }
   // traits that were dropped (hardworking, lazy)
   for (const v of s.villagers) if (Array.isArray(v.traits)) v.traits = v.traits.filter((t) => TRAITS.includes(t));
   if (s.version === 2) {
