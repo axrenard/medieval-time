@@ -168,6 +168,7 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
   if (n.absorbed) return ABSORBED;
   if (!ready(s, n, 'raid')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'raid');
+  s.stats.raids++;
   if (n.allied) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // one does not raid an ally
   const won = battle(s, rng, n.strength);
   let killed = false;
@@ -208,6 +209,7 @@ export function conquer(s: GameState, id: number, rng: Rng): ActionResult & { wo
   if (n.absorbed) return ABSORBED;
   if (n.allied) return { ok: false, reason: 'ally' };
   if (!ready(s, n, 'conquer')) return { ok: false, reason: 'cooldown' };
+  s.stats.raids++;
   wait(s, n, 'conquer');
   const won = battle(s, rng, n.strength * ABSORB.conquestFactor);
   if (won) {

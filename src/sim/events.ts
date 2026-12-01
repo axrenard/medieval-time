@@ -123,7 +123,9 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   return p;
 }
 
+const REVOLTS = ['revolt', 'village_revolt', 'burghers_riot'];
 const open = (s: GameState, id: string, subject: number | null, neighbor: number | null = null, village?: number) => {
+  if (REVOLTS.includes(id)) s.stats.revolts++;
   s.events.pending = { id, subject, choice: null, outcome: null, neighbor, ...(village !== undefined ? { village } : {}) };
 };
 
@@ -177,7 +179,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
   let outcome: 'then' | 'else' | null = null;
   const d = day(s);
   for (const e of effects) {
-    if ('res' in e) s.res[e.res] = Math.max(0, s.res[e.res] + e.add);
+    if ('res' in e) { s.res[e.res] = Math.max(0, s.res[e.res] + e.add); if (e.res === 'spice' && e.add > 0) s.stats.spiceBought += e.add; }
     else if ('mood' in e) s.villagers.forEach((v) => clampMood(v, e.mood));
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
@@ -220,8 +222,8 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       outcome = ok ? 'then' : 'else';
       outcome = apply(s, rng, ok ? e.then : e.otherwise ?? [], ev) ?? outcome;
     }
-    else if ('crown' in e) { const v = target(s, rng, e.crown, ev); if (v) crown(s, v); }
-    else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) crown(s, v); }
+    else if ('crown' in e) { const v = target(s, rng, e.crown, ev); if (v) { crown(s, v); s.stats.successions++; } }
+    else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) { crown(s, v); s.stats.successions++; } }
     else if ('regencyFor' in e) { if (openRegency(s, e.regencyFor)) outcome = 'else'; } // 'else': the child rules alone
     else if ('educate' in e) {
       const v = findAnywhere(s, ev.subject);

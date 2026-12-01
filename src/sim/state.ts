@@ -4,7 +4,7 @@ import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
 import { generateMap, type GameMap } from './map';
 import { placeRelay } from './road';
 import { createRng, type Rng } from './rng';
-import { SAVE_VERSION, type Building, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
+import { SAVE_VERSION, type Building, type GameStats, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
 
 const NOTABLE_NAMES = Object.values(ALL_NOTABLES).map((n) => n.name);
 
@@ -54,6 +54,8 @@ export function foundDiplomacy(seed: number, map: GameMap): { lord: Lord; neighb
   return { lord, neighbors };
 }
 
+export const freshStats = (): GameStats => ({ clean: true, minMood: 100, hungryDays: 0, coldDeaths: 0, raids: 0, revolts: 0, spiceBought: 0, caravans: 0, successions: 0 });
+
 export interface FoundingOptions { hamletName?: string; chiefName?: string; chiefSex?: 'f' | 'm' }
 
 export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
@@ -68,7 +70,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     hamletName: opts.hamletName ?? rng.pick(HAMLET_NAMES), rank: 'hamlet', flags: {}, buffs: [],
     events: { pending: null, history: {}, scheduled: [], lastRandomDay: 0 },
     chronicle: [], tutorial: { step: 0, skipped: false }, lowMoodDays: 0, ended: false, lateChief: null, away: [], winterDeaths: { total: 0, cold: 0 },
-    ...foundDiplomacy(seed, map), vassalOf: null, territoryRev: 0,
+    ...foundDiplomacy(seed, map), vassalOf: null, territoryRev: 0, stats: freshStats(),
   };
   state.chronicle.push({ day: 0, key: 'chronicle.founding', params: { hamlet: state.hamletName } });
   const add = (type: Building['type'], x: number, y: number) => {

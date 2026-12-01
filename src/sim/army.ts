@@ -2,6 +2,8 @@
 // arsenal), the men the villages give for a season, and the king's wars they are called to.
 import { DAYS_PER_SEASON } from './calendar';
 import { villagesOf } from './domain';
+import { trigger } from './events';
+import { byRole } from './people';
 import type { GameState } from './types';
 
 export const ARMY = {
@@ -28,3 +30,9 @@ export function armyStrength(s: GameState): number {
 export const warAsked = (s: GameState) => Math.max(ARMY.war.minSoldiers, Math.ceil(soldiers(s).length / 2));
 /** The soldiers away at the king's war. */
 export const atWar = (s: GameState) => s.away.filter((v) => v.war);
+
+/** Each day: the arsenal built, its captain comes (once). */
+export function dailyArmy(s: GameState): void {
+  const queued = s.events.pending?.id === 'captain_settles' || s.events.scheduled.some((e) => e.id === 'captain_settles');
+  if (hasArsenal(s) && !byRole(s, 'captain') && s.events.history.captain_settles === undefined && !queued) trigger(s, 'captain_settles');
+}

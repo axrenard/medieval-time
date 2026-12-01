@@ -9,7 +9,7 @@ import { ensureKingdom } from './kingdom';
 import { createRng } from './rng';
 import { TICKS_PER_DAY } from './calendar';
 import { addRoyalRoad, placeRelay } from './road';
-import { foundDiplomacy, makeVillager, SQUARE_AT } from './state';
+import { foundDiplomacy, freshStats, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
@@ -98,6 +98,8 @@ function migrate(s: GameState): GameState {
   }
   // a town saved before the kingdom beyond the map
   ensureKingdom(s);
+  // a game saved before the achievements' record: its past is unknown, the « never… » ones cannot be won in it
+  s.stats ??= { ...freshStats(), clean: false };
   return s;
 }
 

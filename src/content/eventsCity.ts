@@ -177,7 +177,7 @@ export const CITY_LIFE: EventDef[] = [
   },
   // the captain comes with the arsenal
   {
-    id: 'captain_settles', when: [CITY, { built: 'arsenal' }], weight: 8, once: true,
+    id: 'captain_settles', when: [CITY, { built: 'arsenal' }], weight: 0, forced: true,
     choices: [
       { id: 'welcome', effects: [{ settle: 'captain' }, { mood: 2 }], chronicle: true },
       { id: 'oath', effects: [{ settle: 'captain' }, { relation: 'lord', add: -5 }, { mood: 4 }], chronicle: true },

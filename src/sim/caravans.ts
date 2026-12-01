@@ -94,7 +94,8 @@ export function dailyCaravans(s: GameState, rng: Rng): void {
     if (d < c.back) continue;
     const k = c.robbed ? 0.5 : 1;
     s.res.gold += Math.floor(c.gold * k);
-    for (const [r, n] of entries(c.buy)) s.res[r] += Math.floor(n * lotOf(r) * k);
+    for (const [r, n] of entries(c.buy)) { const got = Math.floor(n * lotOf(r) * k); s.res[r] += got; if (r === 'spice') s.stats.spiceBought += got; }
+    s.stats.caravans++;
     for (const v of s.away.filter((x) => x.caravan === c.id)) {
       s.away.splice(s.away.indexOf(v), 1);
       delete v.caravan;

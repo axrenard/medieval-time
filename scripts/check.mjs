@@ -66,7 +66,7 @@ try {
   // the achievements: none at first; the first winter passed, one is won and announced
   await page.click('[data-panel=menu]');
   await page.click('[data-action=achievements]');
-  check(await page.locator('.ach li').count() === 24 && await page.locator('.ach li.won').count() === 0, 'le menu ouvre les succès : 24, aucun obtenu au départ');
+  check(await page.locator('.ach li').count() === 42 && await page.locator('.ach li.won').count() === 0, 'le menu ouvre les succès : 42 (dont 16 défis), aucun obtenu au départ');
   await page.click('.panel .close');
   const speed0 = await mt(() => { const s = window.__mt.state(); s.flags.firstWinter = true; s.tick = Math.ceil((s.tick + 1) / 30) * 30 - 1; window.__mt.setSpeed(1); return true; });
   await page.waitForTimeout(1500);

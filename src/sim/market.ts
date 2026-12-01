@@ -38,6 +38,7 @@ export function marketTrade(s: GameState, res: Goods, side: 'buy' | 'sell'): Act
     if (s.res.gold < p) return { ok: false, reason: 'gold' };
     s.res.gold -= p;
     s.res[res] += lot;
+    if (res === 'spice') s.stats.spiceBought += lot;
     m.prices[res] = Math.min(MARKET.ceil, f + step(s));
   } else {
     if (s.res[res] < lot) return { ok: false, reason: 'stock' };

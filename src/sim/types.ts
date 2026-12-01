@@ -215,9 +215,16 @@ export interface GameState {
   bourgDay?: number;
   /** the kingdom beyond the map, from the rank of town */
   kingdom?: Kingdom;
+  stats: GameStats;
 }
 
 export type TaxRate = 'none' | 'low' | 'normal' | 'high';
+
+/** What a game keeps for the achievements that look back over it (clean: counted since the founding, not an older save). */
+export interface GameStats {
+  clean: boolean; minMood: number; hungryDays: number; coldDeaths: number;
+  raids: number; revolts: number; spiceBought: number; caravans: number; successions: number;
+}
 
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
