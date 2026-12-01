@@ -6,7 +6,7 @@ import { welcomeBoost } from '../../src/sim/events';
 import { generateMap, idx, OWNER_HAMLET, T } from '../../src/sim/map';
 import { dailyMarket, MARKET, marketPrice, marketTrade } from '../../src/sim/market';
 import { ROAD, isRoad, relayReached, seasonalRoad } from '../../src/sim/road';
-import { rebuild } from '../../src/sim/ruins';
+import { rebuild, rebuildCost } from '../../src/sim/ruins';
 import { deserialize, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
 import type { GameState } from '../../src/sim/types';
@@ -69,7 +69,10 @@ describe('the old relay by the road', () => {
     expect(rebuild(s, r.id)).toBe(false);
     own(s, r.x, r.y, 2, 2);
     expect(relayReached(s)).toBe(true);
+    // its price, shown on its card: half of what it cost
+    expect(rebuildCost(s, r)).toEqual({ wood: 30, stone: 20, tools: 2 });
     expect(rebuild(s, r.id)).toBe(true);
+    expect([s.res.wood, s.res.stone, s.res.tools]).toEqual([470, 480, 48]);
   });
   it('restored, the inn earns écus each season and draws more travellers to settle', () => {
     const s = newGame(1);

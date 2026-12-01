@@ -4,7 +4,7 @@ import { idx, OWNER_HAMLET } from './map';
 import type { Rng } from './rng';
 import { palisadeCost } from './territory';
 import { gateOf } from './trail';
-import { RESOURCES, type GameState, type Resource } from './types';
+import { RESOURCES, type Building, type GameState, type Resource } from './types';
 
 const LOOT_SHARE = 0.3;
 
@@ -42,14 +42,19 @@ export function burnHomes(s: GameState, rng: Rng, n: number): void {
   s.alerts.push({ key: 'alert.fire', day: dayOf(s.tick) });
 }
 
+/** What raising a ruin again costs: half of what it cost (the palisade's price follows the border). */
+export function rebuildCost(s: GameState, b: Building): Partial<Record<Resource, number>> {
+  const full: Partial<Record<Resource, number>> = b.type === 'gate' ? palisadeCost(s) : BUILDINGS[b.type].cost;
+  return Object.fromEntries(Object.entries(full).map(([r, n]) => [r, Math.floor((n as number) / 2)]).filter(([, n]) => (n as number) > 0));
+}
+
 /** Paying half the cost turns a ruin back into a building site. */
 export function rebuild(s: GameState, id: number): boolean {
   const b = s.buildings.find((x) => x.id === id);
   if (!b?.ruined) return false;
   const [w, h] = BUILDINGS[b.type].size;
   for (let ty = b.y; ty < b.y + h; ty++) for (let tx = b.x; tx < b.x + w; tx++) if (s.map.owner[idx(s.map, tx, ty)] !== OWNER_HAMLET) return false;
-  // the palisade's price follows the border
-  const half = Object.entries(b.type === 'gate' ? palisadeCost(s) : BUILDINGS[b.type].cost).map(([r, n]) => [r as Resource, Math.floor((n as number) / 2)] as const);
+  const half = Object.entries(rebuildCost(s, b)) as [Resource, number][];
   if (half.some(([r, n]) => s.res[r] < n)) return false;
   for (const [r, n] of half) s.res[r] -= n;
   b.ruined = false;

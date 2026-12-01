@@ -291,6 +291,20 @@ try {
     await page.keyboard.press('Escape');
   }
 
+  // ---- the old relay: its card shows what raising it again costs ----
+  const relay = await st('s.buildings.find((b) => b.type === "relay" && b.ruined)');
+  if (relay) {
+    await mt(([x, y]) => window.__mt.centerOn(x, y), [relay.x + 1, relay.y + 1]);
+    await page.waitForTimeout(300);
+    const rp = await mt(([x, y]) => window.__mt.tileToClient(x, y), [relay.x + 1, relay.y + 1]);
+    await page.mouse.click(rp.x, rp.y);
+    await page.waitForTimeout(300);
+    const btn = (await page.locator('.panel [data-action=rebuild]').textContent().catch(() => '')) ?? '';
+    check(/30/.test(btn) && /20/.test(btn) && /2/.test(btn), `la fiche du vieux relais montre ce que coûte le relever (« ${btn.trim()} »)`);
+    await page.screenshot({ path: `${outDir}/check-relais.png` });
+    await page.keyboard.press('Escape');
+  }
+
   // ---- the town: the kingdom map, its towns ----
   const was = await mt(() => { const s = window.__mt.state(); const r = s.rank; s.rank = 'bourg'; window.__mt.setSpeed(0); return r; });
   await page.waitForTimeout(400);
