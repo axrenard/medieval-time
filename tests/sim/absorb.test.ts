@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../../src/content/events';
-import { TICKS_PER_DAY } from '../../src/sim/calendar';
+import { DAYS_PER_SEASON, TICKS_PER_DAY } from '../../src/sim/calendar';
 import { ABSORB, conquer, COOLDOWN, proposeUnion, seasonalDiplomacy, trade } from '../../src/sim/diplomacy';
 import { eligible, neighborsFor } from '../../src/sim/events';
 import { checkRank } from '../../src/sim/rank';
@@ -59,6 +59,11 @@ describe('absorbing a neighbour', () => {
     expect(m.absorbed).toBeUndefined();
     expect(lost.villagers.length).toBeLessThan(pop);
     expect(conquer(lost, m.id, fixedRng([0.99, 0]))).toEqual({ ok: false, reason: 'cooldown' });
+    // a season later, the war can start again (Axel, 01/12)
+    lost.tick += (DAYS_PER_SEASON - 1) * TICKS_PER_DAY;
+    expect(conquer(lost, m.id, fixedRng([0.99, 0]))).toEqual({ ok: false, reason: 'cooldown' });
+    lost.tick += TICKS_PER_DAY;
+    expect(conquer(lost, m.id, fixedRng([0.99, 0])).ok).toBe(true);
   });
   it('a conquered village pays a tribute each season; an absorbed one no longer trades, raids or quarrels', () => {
     const s = village();

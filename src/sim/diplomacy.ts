@@ -1,4 +1,4 @@
-import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
+import { ageYears, dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { trigger } from './events';
 import { storageCapacity } from './economy';
 import { workforce } from './jobs';
@@ -23,7 +23,7 @@ export const lotOf = (res: Exclude<Resource, 'gold'>) => (res === 'tools' ? 5 : 
 /** Price of a lot (10, or 5 tools) before friendship and temper: a tool is dear, about 10 écus. */
 export const BASE_PRICE: Record<Exclude<Resource, 'gold'>, number> = { wood: 10, stone: 15, food: 10, tools: 50, wool: 15, cloth: 45, beer: 25, iron: 30, bread: 20, ashlar: 40, hide: 20, fur: 70, paper: 90, spice: 100 };
 /** Days between two dealings of the same kind with the same village (an alliance holds a year before it can be broken). */
-export const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 32, raid: 16, conquer: 32, breakAlly: DAYS_PER_YEAR };
+export const COOLDOWN = { trade: 2, gift: 16, help: 32, marry: 64, claim: 32, raid: 16, conquer: DAYS_PER_SEASON, breakAlly: DAYS_PER_YEAR };
 /** What breaking an alliance costs in friendship. */
 export const BREAK_ALLY_RELATION = -20;
 /** Absorbing a neighbour: by union (an ally who loves us), or by conquest (a harder fight than a raid). */
