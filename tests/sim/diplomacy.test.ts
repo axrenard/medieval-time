@@ -19,8 +19,8 @@ describe('founding diplomacy', () => {
   });
 });
 
-import { addRelation, ally, askHelp, buyFreedom, gift, marry, ourStrength, price, raid, relationLabel, seasonalDiplomacy, trade } from '../../src/sim/diplomacy';
-import { TICKS_PER_DAY } from '../../src/sim/calendar';
+import { addRelation, ally, askHelp, breakAlliance, buyFreedom, gift, marry, ourStrength, price, raid, relationLabel, seasonalDiplomacy, trade, waitDays } from '../../src/sim/diplomacy';
+import { DAYS_PER_YEAR, TICKS_PER_DAY } from '../../src/sim/calendar';
 import { fixedRng } from '../helpers';
 
 describe('relations', () => {
@@ -88,6 +88,22 @@ describe('actions', () => {
     expect(ally(s, 0).ok).toBe(true);
     expect(s.neighbors[0].allied).toBe(true);
     expect(s.chronicle.some((e) => e.key === 'chronicle.ally')).toBe(true);
+  });
+  it('an alliance can be broken, but not before a year has passed; the ally takes it ill', () => {
+    const s = newGame(1);
+    s.rank = 'village';
+    const n = s.neighbors[0];
+    expect(breakAlliance(s, 0)).toEqual({ ok: false, reason: 'notAlly' });
+    n.relation = 50;
+    ally(s, 0);
+    expect(waitDays(s, n, 'breakAlly')).toBe(DAYS_PER_YEAR);
+    expect(breakAlliance(s, 0)).toEqual({ ok: false, reason: 'cooldown' });
+    expect(n.allied).toBe(true);
+    s.tick += DAYS_PER_YEAR * TICKS_PER_DAY;
+    expect(breakAlliance(s, 0).ok).toBe(true);
+    expect(n.allied).toBe(false);
+    expect(n.relation).toBe(30);
+    expect(s.chronicle.some((e) => e.key === 'chronicle.ally.broken')).toBe(true);
   });
   it('marries one of ours away and welcomes one of theirs', () => {
     const s = newGame(1);

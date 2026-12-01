@@ -2,7 +2,7 @@ import { t } from '../i18n/t';
 import { dayOf, seasonOf } from '../sim/calendar';
 import { workforce } from '../sim/jobs';
 import {
-  ABSORB, ally, askHelp, buyFreedom, claimLand, conquer, COOLDOWN, proposeUnion, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
+  ABSORB, ally, askHelp, breakAlliance, buyFreedom, claimLand, conquer, COOLDOWN, proposeUnion, FREEDOM_PRICE, gift, intendant, lotOf, marry, ourStrength, price, raid, relationLabel, stewardPrice, stewardWait, taxAmount, trade, waitDays,
   type ActionResult, type Dealing,
 } from '../sim/diplomacy';
 import { buyFreeFair, buySerfs, FREE_FAIR, SERFS, serfsWait } from '../sim/settlers';
@@ -63,7 +63,10 @@ export function mountDiplomacy(ctx: UiContext) {
       h('div', { class: 'actions' },
         deal(t('dip.gift'), 'gift', () => gift(s, n.id), 'dip.ok.gift'),
         deal(t('dip.help'), 'help', () => ctx.withRng((rng) => askHelp(s, n.id, rng)), 'dip.ok.help'),
-        btn(t('dip.ally'), () => act(() => ally(s, n.id), 'dip.ok.ally')),
+        // once allied, the button breaks the alliance (not before a year)
+        n.allied
+          ? deal(t('dip.ally.break'), 'breakAlly', () => breakAlliance(s, n.id), 'dip.ok.allyBroken', 'btn danger', () => ctx.confirm(t('dip.ally.break.confirm', { neighbor: n.name }), t('dip.ally.break'), true))
+          : btn(t('dip.ally'), () => act(() => ally(s, n.id), 'dip.ok.ally')),
         deal(t('dip.marry'), 'marry', () => ctx.withRng((rng) => marry(s, n.id, rng)), 'dip.ok.marry'),
         deal(t('dip.claim'), 'claim', () => claimLand(s, n.id), 'dip.ok.claim', 'btn ghost', () => ctx.confirm(t('dip.claim.confirm', { neighbor: n.name }), t('dip.claim'), true)),
         btn(t('dip.union'), async () => { if (await ctx.confirm(t('dip.union.confirm', { neighbor: n.name }), t('dip.union'))) act(() => proposeUnion(s, n.id), 'dip.ok.union'); }),

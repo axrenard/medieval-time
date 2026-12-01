@@ -206,6 +206,14 @@ try {
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Offrir un présent' }).click({ force: true });
   check(await st('s.res.gold') === g0 - 10, 'un second présent aussitôt est refusé (délai)');
   check(/dans 1[0-6] j/.test(await page.locator('.dip .card.neighbor').first().textContent()), 'le délai avant le prochain présent est affiché sur le bouton');
+  // an alliance: its button becomes « Rompre l’alliance », usable a year later
+  const ally0 = await mt(() => { const s = window.__mt.state(); const r = s.neighbors[0].relation; s.neighbors[0].relation = 50; return r; });
+  await page.click('[data-panel=diplomacy]'); await page.click('[data-panel=diplomacy]');
+  await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Proposer une alliance' }).click();
+  const breakBtn = page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Rompre l’alliance' });
+  check(await st('s.neighbors[0].allied') && !(await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Proposer une alliance' }).count())
+    && /dans 32 j/.test(await breakBtn.textContent()) && await breakBtn.getAttribute('aria-disabled') === 'true', 'une fois alliés, le bouton devient « Rompre l’alliance », dans 32 j');
+  await mt((r) => { const s = window.__mt.state(); s.neighbors[0].allied = false; s.neighbors[0].relation = r; delete s.neighbors[0].cooldowns.breakAlly; }, ally0);
   await page.evaluate(() => { window.__mt.state().res.food = 100; }); // room in the stores (a full store refuses purchases)
   const f0 = await st('s.res.food'), g1 = await st('s.res.gold');
   await page.locator('.dip .card.neighbor').first().locator('button', { hasText: 'Acheter 10' }).click();
