@@ -30,6 +30,15 @@ const isWet = (t: number) => t === T.water || t === T.ford;
 const EDGES: [number, number][] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 
 /** Ground tiles in 16x16 chunks (hidden when off screen) plus the hamlet border. */
+/** A log of the palisade standing at (x, y): lit on its left, in shade on its right, sharpened to a pale point. */
+function log(g: Graphics, x: number, y: number, h: number, w: number): void {
+  g.rect(x - w / 2, y - h, w, h).fill(C.wood);
+  g.rect(x + w / 6, y - h, w / 3, h).fill({ color: C.woodDark, alpha: 0.6 });
+  g.rect(x - w / 2, y - h, w / 4, h).fill({ color: C.woodLight, alpha: 0.75 });
+  g.poly([x - w / 2, y - h, x, y - h - w, x + w / 2, y - h]).fill(0xc29a62).stroke({ width: 0.6, color: C.woodDark });
+  g.moveTo(x - w / 2, y).lineTo(x - w / 2, y - h).moveTo(x + w / 2, y - h).lineTo(x + w / 2, y).stroke({ width: 0.6, color: C.woodDark });
+}
+
 export class TerrainLayer {
   // Own render group: walkers re-sorting the object layer must not rebuild the ground batches.
   readonly container = new Container({ isRenderGroup: true });
@@ -139,13 +148,15 @@ export class TerrainLayer {
           piece.poly([x, y - 14, x + dx, y + dy - 14, x + dx, y + dy - 18, x, y - 18]).fill(0xd9d3c4).stroke({ width: 0.6, color: 0x5a554b });
         }
       } else {
-        // a stretch of palisade: pointed stakes and a rail
-        piece.moveTo(a.x, a.y - 7).lineTo(b.x, b.y - 7).stroke({ width: 1.2, color: C.woodDark, alpha: 0.9 });
-        for (const k of [0.17, 0.5, 0.83]) {
-          const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
-          piece.rect(x - 1.3, y - 12, 2.6, 12).fill(C.wood);
-          piece.poly([x - 1.3, y - 12, x, y - 15, x + 1.3, y - 12]).fill(C.woodLight);
+        // a stretch of palisade: its shadow on the ground, seven logs side by side (the back ones first), sharpened,
+        // of slightly uneven heights, and two battens binding them
+        piece.moveTo(a.x, a.y + 1).lineTo(b.x, b.y + 1).stroke({ width: 4, color: 0x000000, alpha: 0.16 });
+        const [p, q] = a.y <= b.y ? [a, b] : [b, a];
+        for (let k = 0; k < 7; k++) {
+          const u = (k + 0.5) / 7, x = p.x + (q.x - p.x) * u, y = p.y + (q.y - p.y) * u;
+          log(piece, x, y, 17 + ((Math.round(x * 3 + y * 7) % 4 + 4) % 4), 5.4);
         }
+        for (const hh of [5, 13]) piece.moveTo(a.x, a.y - hh).lineTo(b.x, b.y - hh).stroke({ width: 1.7, color: 0x4f3218 });
       }
       piece.zIndex = depth;
       this.fenceLayer.addChild(piece);
@@ -172,13 +183,16 @@ export class TerrainLayer {
       tower(r);
       return;
     }
-    // the leaves, open: from each post towards the inside of the land
-    for (const p of [l, r]) g.poly([p.x, p.y, p.x + inX, p.y + inY, p.x + inX, p.y + inY - 16, p.x, p.y - 16]).fill(C.wood).stroke({ width: 0.7, color: C.woodDark });
+    // the leaves, open: from each post towards the inside of the land, planks and a brace
     for (const p of [l, r]) {
-      g.rect(p.x - 2.2, p.y - 27, 4.4, 27).fill(C.woodDark);
-      g.poly([p.x - 2.2, p.y - 27, p.x, p.y - 32, p.x + 2.2, p.y - 27]).fill(C.woodLight);
+      g.poly([p.x, p.y, p.x + inX, p.y + inY, p.x + inX, p.y + inY - 20, p.x, p.y - 20]).fill(C.wood).stroke({ width: 0.7, color: C.woodDark });
+      for (const k of [0.33, 0.66]) g.moveTo(p.x + inX * k, p.y + inY * k).lineTo(p.x + inX * k, p.y + inY * k - 20).stroke({ width: 0.6, color: C.woodDark, alpha: 0.7 });
+      g.moveTo(p.x, p.y - 3).lineTo(p.x + inX, p.y + inY - 17).stroke({ width: 1.4, color: 0x4f3218 });
     }
-    g.moveTo(l.x, l.y - 25).lineTo(r.x, r.y - 25).stroke({ width: 3.2, color: C.woodDark });
+    // two great posts and the beam across
+    for (const p of [l, r]) log(g, p.x, p.y, 30, 7.5);
+    g.moveTo(l.x, l.y - 27).lineTo(r.x, r.y - 27).stroke({ width: 4.5, color: 0x4f3218 });
+    g.moveTo(l.x, l.y - 29).lineTo(r.x, r.y - 29).stroke({ width: 1.2, color: C.woodLight });
   }
 
   /** The territory changed (land gained or lost): new border, new tints. */
