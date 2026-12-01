@@ -1,7 +1,7 @@
-import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, LUXURY, NEEDS, NEWCOMERS, OLD_AGE, SICKNESS } from '../content/balance';
+import { BIRTH, COLD_DEATH, DEPARTURE, HAPPY, HUNGER_DEATH, LUXURY, NEEDS, NEWCOMERS, OLD_AGE, SICKNESS, SPRING_NEWCOMERS } from '../content/balance';
 import { housingCapacity } from './housing';
 import { BUILDINGS } from '../content/buildings';
-import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
+import { ageYears, dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE } from './jobs';
 import type { Rng } from './rng';
 import { addGrave } from './marks';
@@ -106,6 +106,13 @@ export function newcomersCap(s: GameState): number {
   return Math.min(free, NEWCOMERS.max, Math.floor((mood - NEWCOMERS.minHappiness) / NEWCOMERS.perPoints) + 1);
 }
 
+/** How many would come this spring (0 in other seasons, or to a gloomy or hungry hamlet), before counting the beds. */
+export function springNewcomers(s: GameState): number {
+  const day = dayOf(s.tick), mood = averageHappiness(s);
+  if (seasonOf(day) !== 0 || day < DAYS_PER_YEAR || mood < NEWCOMERS.minHappiness || s.today.hungry || s.res.food <= 0) return 0;
+  return Math.min(NEWCOMERS.max, SPRING_NEWCOMERS.base + Math.floor((mood - NEWCOMERS.minHappiness) / NEWCOMERS.perPoints));
+}
+
 export function seasonalPopulation(s: GameState, rng: Rng): void {
   const day = dayOf(s.tick);
   const occupants = (id: number) => s.villagers.filter((v) => v.home === id).length;
@@ -127,7 +134,16 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
       s.alerts.push({ key: 'alert.birth', params: { name: baby.name }, day });
     }
   }
-  const cap = newcomersCap(s);
+  // after each winter, a hamlet doing well is sure to draw newcomers (if it has roofs for them); the other seasons, by chance
+  const want = springNewcomers(s);
+  const free = housingCapacity(s) - s.villagers.length;
+  if (want > 0) {
+    const n = Math.min(want, Math.max(0, free));
+    for (let i = 0; i < n; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
+    if (n) s.alerts.push({ key: 'alert.springNewcomers', params: { n }, day });
+    if (n < want) s.alerts.push({ key: 'alert.springNoRoom', params: { n: want - n }, day });
+  }
+  const cap = seasonOf(day) === 0 && day >= DAYS_PER_YEAR ? 0 : newcomersCap(s);
   if (cap > 0) {
     const n = rng.int(1, cap + 1);
     for (let i = 0; i < n; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));

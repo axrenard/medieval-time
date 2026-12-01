@@ -264,6 +264,8 @@ export const fr: Record<string, string> = {
   'alert.marriage': '{name} part se marier à {neighbor}.',
   'alert.fertilized': 'La terre est amendée : un champ peut y pousser.',
   'alert.newcomers': 'Le hameau attire du monde : {n} nouveaux venus s’installent.',
+  'alert.springNewcomers': 'L’hiver passé, on dit du bien de vous : {n} nouveaux venus s’installent.',
+  'alert.springNoRoom': '{n} autres seraient venus ce printemps, mais les toits manquent : bâtissez des cabanes.',
   'alert.departure': '{name} a quitté le hameau, lassé·e de sa misère.',
   'alert.weather.normal': 'La saison s’annonce ordinaire.',
   'alert.weather.rain': 'La saison sera pluvieuse.',

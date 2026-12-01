@@ -49,3 +49,5 @@ export const BIRTH = { chance: 0.25, minAge: 18, maxAge: 40, foodPerHead: 10, mi
 export const DEPARTURE = { below: 20, chance: 0.5 };
 /** Newcomers settle in a welcoming hamlet: free beds, food in store, good spirits. Up to 1 per 10 points of happiness above 45, at most 5 a season. */
 export const NEWCOMERS = { freeBeds: 2, foodPerHead: 12, minHappiness: 55, perPoints: 10, max: 5 };
+/** After each winter, a hamlet doing well (happy enough, nobody hungry) is sure to draw some: 3, one more per 10 points above 55, as beds allow. */
+export const SPRING_NEWCOMERS = { base: 3 };

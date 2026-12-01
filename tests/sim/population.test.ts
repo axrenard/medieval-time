@@ -105,3 +105,37 @@ describe('seasonalPopulation', () => {
     expect(s.villagers.some((v) => v.role === 'chief')).toBe(true);
   });
 });
+
+describe('after each winter, a hamlet doing well draws newcomers', () => {
+  // the first day of spring of the 2nd year; no birth, no departure (the rng says no to every chance)
+  const spring = (mood: number, huts: number) => {
+    const s = plain();
+    s.tick = DAYS_PER_YEAR * TICKS_PER_DAY;
+    for (const v of s.villagers) v.happiness = mood;
+    for (let i = 0; i < huts; i++) addBuilt(s, 'hut');
+    s.res.food = 40; // low after the winter, but nobody hungry
+    return s;
+  };
+  const arrived = (s: GameState) => s.alerts.find((a) => a.key === 'alert.springNewcomers')?.params?.n;
+  it('three at least, one more for each 10 points of happiness above 55, as beds allow', () => {
+    const s = spring(70, 2);
+    seasonalPopulation(s, fixedRng([0.99]));
+    expect(arrived(s)).toBe(4);
+    expect(s.villagers).toHaveLength(16);
+  });
+  it('none without a roof for them: the player is told to build huts', () => {
+    const s = spring(70, 0);
+    seasonalPopulation(s, fixedRng([0.99]));
+    expect(s.villagers).toHaveLength(12);
+    expect(s.alerts.some((a) => a.key === 'alert.springNoRoom')).toBe(true);
+  });
+  it('none to a gloomy hamlet, nor to a starving one', () => {
+    const gloomy = spring(45, 2);
+    seasonalPopulation(gloomy, fixedRng([0.99]));
+    expect(gloomy.villagers).toHaveLength(12);
+    const starving = spring(70, 2);
+    starving.today.hungry = true;
+    seasonalPopulation(starving, fixedRng([0.99]));
+    expect(starving.villagers).toHaveLength(12);
+  });
+});
