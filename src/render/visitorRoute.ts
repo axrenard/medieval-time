@@ -21,11 +21,12 @@ export function visitorKind(eventId: string): VisitorKind | null {
 }
 
 /**
- * The way from the royal road to the square, round the buildings (tile centres, one step at a time): from the road where
- * it comes nearest the village to the edge of the square. The visitors walk it both ways; once the relay is raised,
- * it is a path on the map. Null when the square cannot be reached.
+ * The way from the royal road to the square (tile centres, one step at a time): the trail (sim/trail.ts), or in its stead,
+ * round the buildings, from the road where it comes nearest the village to the edge of the square.
+ * The visitors walk it both ways. Null when the square cannot be reached.
  */
 export function wayToSquare(s: GameState, occ: Int32Array): Point[] | null {
+  if (s.map.trail) return s.map.trail.map((p) => ({ x: p.x + 0.5, y: p.y + 0.5 }));
   const square = s.buildings.find((b) => b.type === 'square') ?? s.buildings.find((b) => b.type === 'council');
   if (!square || !s.map.road?.length) return null;
   const j = roadNearest(s.map);

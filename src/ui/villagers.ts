@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
 import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST } from '../content/balance';
-import { demolish, upgradeHouse, upgradeHut, upgradeTownhouse } from '../sim/build';
+import { demolish, workOf, upgradeHouse, upgradeHut, upgradeTownhouse } from '../sim/build';
 import { LAYERS, layerBeds, layerCounts } from '../sim/layers';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
@@ -78,7 +78,7 @@ export function mountVillagers(ctx: UiContext) {
       const def = BUILDINGS[b.type];
       const names = (list: Villager[]) => list.map((v) => v.name).join(', ') || t('ui.none');
       const site = !b.ruined && !b.built;
-      const state = b.ruined ? t('ui.building.ruined') : b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / def.workDays) * 100) });
+      const state = b.ruined ? t('ui.building.ruined') : b.built ? t('ui.building.built') : t('ui.building.site', { pct: Math.floor((b.progress / workOf(b)) * 100) });
       const rows: [string, string][] = [[t('ui.building.state'), state]];
       if (def.job) rows.push([t('ui.building.workers'), `${names(s.villagers.filter((v) => v.work === b.id))} (${s.villagers.filter((v) => v.work === b.id).length}/${def.slots})`]);
       if (def.housing) rows.push([t('ui.building.residents'), names(s.villagers.filter((v) => v.home === b.id))]);
@@ -98,7 +98,8 @@ export function mountVillagers(ctx: UiContext) {
         } else if (b.ruined) {
           card.append(h('div', { class: 'actions' },
             h('button', { class: 'btn', onclick: () => { if (rebuild(ctx.getState(), b.id)) { assignWorkers(ctx.getState(), occupancy(ctx.getState())); ctx.onStateChanged(); ctx.panel.close(); } else ctx.toast(t('place.reason.cost')); } }, t('ui.building.rebuild')),
-            h('button', {
+            // the palisade's gate is never cleared away: it is raised again
+            b.type === 'gate' ? '' : h('button', {
               class: 'btn danger',
               onclick: async () => {
                 if (!(await ctx.confirm(t('ui.building.clearConfirm'), t('ui.building.clear'), true))) return;
@@ -106,7 +107,7 @@ export function mountVillagers(ctx: UiContext) {
                 afterDemolish();
               },
             }, t('ui.building.clear'))));
-        } else if (b.type !== 'council' && b.type !== 'relay' && !def.mark && !b.graves) {
+        } else if (b.type !== 'council' && b.type !== 'relay' && b.type !== 'gate' && !def.mark && !b.graves) {
           // a village's hut can become a house (cloth and beer in store)
           if (b.type === 'hut' && b.built && ctx.getState().rank !== 'hamlet')
             card.append(h('div', { class: 'actions' }, h('button', {

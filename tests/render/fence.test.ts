@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { borderEdges } from '../../src/render/fence';
 import { newGame } from '../../src/sim/state';
+import { buildPalisade } from '../../src/sim/territory';
 import type { Building } from '../../src/sim/types';
 
 const same = (e: { x: number; y: number; nx: number; ny: number }) => (f: typeof e) => f.x === e.x && f.y === e.y && f.nx === e.nx && f.ny === e.ny;
@@ -26,5 +27,15 @@ describe('the border of the land, where a palisade or a wall stands', () => {
     const e = borderEdges(s).find((f) => !f.water && !f.gap)!;
     s.map = { ...s.map, road: [...(s.map.road ?? []), { x: e.nx, y: e.ny }] };
     expect(borderEdges(s).find(same(e))!.gap).toBe(true);
+  });
+  it('has a gate where the trail comes in, and runs on along the gate’s other sides', () => {
+    const s = newGame(1);
+    s.res.wood = 999; s.res.tools = 99;
+    buildPalisade(s);
+    const g = s.buildings.find((b) => b.type === 'gate')!;
+    const edges = borderEdges(s), gates = edges.filter((e) => e.gate);
+    expect(gates).toHaveLength(1);
+    expect(gates[0]).toMatchObject({ x: g.x, y: g.y });
+    for (const e of edges.filter((f) => f.x === g.x && f.y === g.y && !f.gate && !f.water)) expect(e.gap).toBe(false);
   });
 });

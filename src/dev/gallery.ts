@@ -11,7 +11,7 @@ const season = Number(q.get('season') ?? 0) as Season;
 const scale = Number(q.get('scale') ?? 2);
 const cols = Number(q.get('cols') ?? 6);
 const all = Object.keys(BUILDINGS) as BuildingType[];
-const types = (q.get('types')?.split(',') as BuildingType[] | undefined) ?? all.filter((t) => t !== 'square' && t !== 'wall' && t !== 'palisade');
+const types = (q.get('types')?.split(',') as BuildingType[] | undefined) ?? all.filter((t) => t !== 'square' && t !== 'wall' && t !== 'palisade' && t !== 'gate');
 const showVariants = q.get('variants') !== '0';
 
 const app = new Application();

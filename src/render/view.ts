@@ -58,11 +58,12 @@ export function createView(app: Application, state: GameState): GameView {
     terrain.drawBorder(); // a building raised or gone on the border opens or closes the wall
     const occ = occupancy(s);
     walkers.sync(s, occ);
-    // once the relay is raised, the way from the royal road to the square (the one the visitors take) is a path on the map
+    // the trail from the royal road to the square (the visitors take it): well trodden, drawn as three ways, the earth bands
+    // pile up; four once the relay is raised and travellers come by
     const relay = s.buildings.find((b) => b.type === 'relay');
-    const way = relay?.built && !relay.ruined ? wayToSquare(s, occ) : null;
-    // (well trodden: drawn as three ways, the earth bands pile up)
-    terrain.setPaths(way ? [...walkers.ways(), way, way, way] : walkers.ways(), atLeast(s.rank, 'bourg'));
+    const way = wayToSquare(s, occ);
+    const trail = way ? Array<Point[]>(relay?.built && !relay.ruined ? 4 : 3).fill(way) : [];
+    terrain.setPaths([...walkers.ways(), ...trail], atLeast(s.rank, 'bourg'));
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

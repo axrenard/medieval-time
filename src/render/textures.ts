@@ -323,7 +323,7 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
       g.moveTo(g1[0], g1[1] - 24).lineTo(g2[0], g2[1] - 24).stroke({ width: 2.4, color: C.woodDark });
       break;
     }
-    case 'wall': break; // drawn along the border (terrain.ts)
+    case 'wall': case 'gate': break; // drawn along the border (terrain.ts)
     case 'cemetery': cemetery(g, 0); break;
     case 'fertilize': {
       // a patch being manured: freshly turned earth in furrows, heaps of dung (it becomes fertile land when done)

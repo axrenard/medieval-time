@@ -8,6 +8,7 @@ import { productivity, workerYield } from '../sim/economy';
 import { layerOfHome, wantsBread, wantsGoods, wantsLuxury } from '../sim/layers';
 import { MARKET } from '../sim/market';
 import { ROAD } from '../sim/road';
+import { borderLength } from '../sim/territory';
 import type { Building, GameState, Resource } from '../sim/types';
 import { num } from './format';
 
@@ -33,6 +34,7 @@ const EFFECTS: Partial<Record<Building['type'], (s: GameState) => string>> = {
   hall: () => t('binfo.hall', { buy: pct(MARKET.hall.buy - 1), was: pct(MARKET.buy - 1), sell: pct(1 - MARKET.hall.sell), wasSell: pct(1 - MARKET.sell) }),
   port: () => t('binfo.port', { n: pct(MARKET.step / 2), was: pct(MARKET.step) }),
   relay: () => t('binfo.relay', { gold: ROAD.innGold, pct: pct(ROAD.innWelcome - 1) }),
+  gate: (s) => t(s.flags.wall ? 'binfo.gate.wall' : 'binfo.gate', { n: borderLength(s) }),
 };
 
 export function buildingInfo(s: GameState, b: Building): Row[] {

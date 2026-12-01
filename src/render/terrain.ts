@@ -5,6 +5,8 @@ import type { GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { C } from './palette';
 import { borderEdges } from './fence';
+import { workOf } from '../sim/build';
+import { gateOf } from '../sim/trail';
 import { bridgeRuns, roadLine } from './roadDecor';
 import { sprite, type Textures } from './textures';
 
@@ -91,21 +93,29 @@ export class TerrainLayer {
    */
   drawBorder(): void {
     // drawn again only when something it depends on changed: the land, the fence, the buildings standing on its edge
-    const kind = this.state.flags.wall ? 'wall' : this.state.flags.palisade ? 'palisade' : null;
-    const key = `${this.state.territoryRev}|${kind}|${!!this.fenceLayer}|${this.state.buildings.map((b) => `${b.type}@${b.x},${b.y}`).join(';')}|${this.state.map.road?.length}`;
+    // the palisade's site: its stakes go up from the gate, as the builders work
+    const gate = gateOf(this.state), site = !!gate && !gate.built && !gate.ruined;
+    const kind = this.state.flags.wall ? 'wall' : this.state.flags.palisade || site ? 'palisade' : null;
+    const done = site ? gate.progress / workOf(gate) : 1;
+    const key = `${this.state.territoryRev}|${kind}|${Math.floor(done * 40)}|${gate?.built}|${!!this.fenceLayer}|${this.state.buildings.map((b) => `${b.type}@${b.x},${b.y}`).join(';')}|${this.state.map.road?.length}`;
     if (key === this.borderKey) return;
     this.borderKey = key;
     const g = this.border.clear();
     let n = 0;
     const stones: Point[] = [];
-    const fence: { a: Point; b: Point; depth: number }[] = [];
+    // each stretch, how far from the gate; the gate's own edge knows the inside of the land
+    type Piece = { a: Point; b: Point; depth: number; near: number; inside?: Point };
+    let fence: Piece[] = [];
+    let door: Piece | null = null;
+    const at = gate ? tileToScreen(gate.x + 0.5, gate.y + 0.5) : null;
     for (const e of borderEdges(this.state)) {
       const p = tileToScreen(...e.a), q = tileToScreen(...e.b);
       const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
       g.moveTo(p.x + (m.x - p.x) * 0.15, p.y + (m.y - p.y) * 0.15).lineTo(m.x - (m.x - p.x) * 0.15, m.y - (m.y - p.y) * 0.15);
       if (n++ % 5 === 0 && !e.water) stones.push(p);
       // no wall nor palisade in the river, across the road or against a building: it stops there and goes on beyond
-      if (!e.water && !e.gap) fence.push({ a: p, b: q, depth: e.depth });
+      if (e.gate && at) door = { a: p, b: q, depth: e.depth, near: 0, inside: at };
+      else if (!e.water && !e.gap) fence.push({ a: p, b: q, depth: e.depth, near: at ? Math.hypot(m.x - at.x, (m.y - at.y) * 2) : 0 });
     }
     g.stroke({ width: 2.4, color: 0x6b4a2b, alpha: 0.85 });
     for (const piece of this.fencePieces) piece.destroy();
@@ -114,9 +124,13 @@ export class TerrainLayer {
       for (const p of stones) g.circle(p.x, p.y - 2, 2.6).fill(C.stoneLight).stroke({ width: 1, color: C.stoneDark });
       return;
     }
-    for (const { a, b, depth } of fence) {
+    // on a site, the stretches nearest the gate stand first
+    if (site) fence = [...fence].sort((u, v) => u.near - v.near).slice(0, Math.floor(fence.length * done));
+    if (door && gate?.built) fence.push(door);
+    for (const { a, b, depth, inside } of fence) {
       const piece = new Graphics();
-      if (kind === 'wall') {
+      if (inside) this.drawGate(piece, a, b, inside, kind);
+      else if (kind === 'wall') {
         // a stretch of stone wall: its face, a coping, three merlons
         piece.poly([a.x, a.y, b.x, b.y, b.x, b.y - 12, a.x, a.y - 12]).fill(0xb3ac9c).stroke({ width: 0.8, color: 0x5a554b });
         piece.poly([a.x, a.y - 12, b.x, b.y - 12, b.x, b.y - 14, a.x, a.y - 14]).fill(0xd9d3c4);
@@ -137,6 +151,34 @@ export class TerrainLayer {
       this.fenceLayer.addChild(piece);
       this.fencePieces.push(piece);
     }
+  }
+
+  /** The gate where the trail comes in: two posts and a lintel, its two leaves swung open inwards; in the stone wall, two towers and an arch. */
+  private drawGate(g: Graphics, a: Point, b: Point, inside: Point, kind: 'wall' | 'palisade'): void {
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const inX = (inside.x - mid.x) * 0.55, inY = (inside.y - mid.y) * 0.55;
+    const along = (k: number) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
+    const l = along(0.16), r = along(0.84);
+    if (kind === 'wall') {
+      const tower = (p: Point) => {
+        g.poly([p.x - 6, p.y, p.x + 6, p.y, p.x + 6, p.y - 26, p.x - 6, p.y - 26]).fill(0xb3ac9c).stroke({ width: 0.8, color: 0x5a554b });
+        g.poly([p.x - 7, p.y - 26, p.x + 7, p.y - 26, p.x, p.y - 34]).fill(C.slate).stroke({ width: 0.6, color: C.slateDark });
+      };
+      // the arch over the way, dark beneath
+      g.poly([l.x, l.y, r.x, r.y, r.x, r.y - 20, l.x, l.y - 20]).fill(0xb3ac9c).stroke({ width: 0.8, color: 0x5a554b });
+      const lo = along(0.3), hi = along(0.7);
+      g.poly([lo.x, lo.y, hi.x, hi.y, hi.x, hi.y - 11, (lo.x + hi.x) / 2, (lo.y + hi.y) / 2 - 15, lo.x, lo.y - 11]).fill(0x3d3a33);
+      tower(l);
+      tower(r);
+      return;
+    }
+    // the leaves, open: from each post towards the inside of the land
+    for (const p of [l, r]) g.poly([p.x, p.y, p.x + inX, p.y + inY, p.x + inX, p.y + inY - 16, p.x, p.y - 16]).fill(C.wood).stroke({ width: 0.7, color: C.woodDark });
+    for (const p of [l, r]) {
+      g.rect(p.x - 2.2, p.y - 27, 4.4, 27).fill(C.woodDark);
+      g.poly([p.x - 2.2, p.y - 27, p.x, p.y - 32, p.x + 2.2, p.y - 27]).fill(C.woodLight);
+    }
+    g.moveTo(l.x, l.y - 25).lineTo(r.x, r.y - 25).stroke({ width: 3.2, color: C.woodDark });
   }
 
   /** The territory changed (land gained or lost): new border, new tints. */

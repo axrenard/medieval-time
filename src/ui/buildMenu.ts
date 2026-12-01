@@ -1,6 +1,7 @@
 import { BUILD_GROUPS, BUILDABLE, BUILDINGS, type BuildGroup } from '../content/buildings';
 import { t } from '../i18n/t';
-import { buildPalisade, buildWall, palisadeCost, wallCost } from '../sim/territory';
+import { buildPalisade, buildWall, palisadeCost, palisadeWork, wallCost } from '../sim/territory';
+import { gateOf } from '../sim/trail';
 import { atLeast, type BuildingType, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
@@ -17,10 +18,17 @@ const isFence = (type: BuildingType): type is Fence => type in FENCES;
 /** What it costs: a fence's cost follows the length of the border it encloses. */
 const costOf = (s: GameState, type: BuildingType): Partial<Record<Resource, number>> => (isFence(type) ? FENCES[type].cost(s) : BUILDINGS[type].cost);
 
+/** A fence standing, or the palisade's site under way or torn down (raised again from its gate): nothing to raise here. */
+const fenceState = (s: GameState, type: Fence): 'standing' | 'site' | 'ruined' | null => {
+  if (s.flags[type]) return 'standing';
+  const g = type === 'palisade' ? gateOf(s) : undefined;
+  return g ? (g.ruined ? 'ruined' : 'site') : null;
+};
+
 /** Enough to pay for it, not a second fence of a kind, and the rank it needs. */
 const affordable = (s: GameState, type: BuildingType) =>
   (Object.entries(costOf(s, type)) as [Resource, number][]).every(([r, n]) => s.res[r] >= n)
-  && !(isFence(type) && s.flags[type])
+  && !(isFence(type) && fenceState(s, type))
   && !(BUILDINGS[type].village && s.rank === 'hamlet')
   && !(BUILDINGS[type].bourg && !atLeast(s.rank, 'bourg'))
   && !(BUILDINGS[type].city && !atLeast(s.rank, 'city'));
@@ -28,7 +36,7 @@ const affordable = (s: GameState, type: BuildingType) =>
 export function mountBuildMenu(ctx: UiContext) {
   const raise = async (type: Fence) => {
     const c = FENCES[type].cost(ctx.getState());
-    if (!(await ctx.confirm(t(`ui.${type}.confirm`, c), t(`ui.${type}.raise`)))) return;
+    if (!(await ctx.confirm(t(`ui.${type}.confirm`, { ...c, days: palisadeWork(ctx.getState()) }), t(`ui.${type}.raise`)))) return;
     const r = FENCES[type].build(ctx.getState());
     ctx.toast(t(r.ok ? `ui.${type}.done` : `ui.${type}.${r.reason}`));
     ctx.onStateChanged();
@@ -68,10 +76,10 @@ export function mountBuildMenu(ctx: UiContext) {
     const tag = i.el.querySelector<HTMLElement>('[data-rank]');
     tag?.toggleAttribute('hidden', atLeast(s.rank, tag.dataset.rank as 'village' | 'bourg' | 'city'));
     if (!isFence(i.type)) return;
-    const key = JSON.stringify([FENCES[i.type].cost(s), !!s.flags[i.type]]);
+    const state = fenceState(s, i.type), key = JSON.stringify([FENCES[i.type].cost(s), state]);
     if (key === fenceKeys[i.type]) return;
     fenceKeys[i.type] = key;
-    i.cost.replaceChildren(s.flags[i.type] ? h('span', { class: 'note' }, t(`ui.${i.type}.standing`)) : costNodes(FENCES[i.type].cost(s)));
+    i.cost.replaceChildren(state ? h('span', { class: 'note' }, t(`ui.${i.type}.${state}`)) : costNodes(FENCES[i.type].cost(s)));
   });
   return {
     open() { refresh(ctx.getState()); ctx.panel.open('build', t('ui.build'), body); },
