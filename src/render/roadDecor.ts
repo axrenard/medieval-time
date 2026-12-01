@@ -40,6 +40,9 @@ export function bridgeRuns(m: GameMap): [number, number][] {
 export const underBuilding = (p: Point, rects: { x: number; y: number; w: number; h: number }[]) =>
   rects.some((r) => p.x > r.x - 0.4 && p.x < r.x + r.w + 0.4 && p.y > r.y - 0.4 && p.y < r.y + r.h + 0.4);
 
+/** The tiles drawn just in front of a tile (lower on the screen, close to it sideways): a tree there hides a short mark. */
+const FRONT = [[1, 0], [0, 1], [1, 1]] as const;
+
 export function roadDecor(m: GameMap): RoadDecor[] {
   const road = m.road ?? [], line = roadLine(m);
   if (line.length < 8) return [];
@@ -55,10 +58,10 @@ export function roadDecor(m: GameMap): RoadDecor[] {
     return { x: x + 0.5, y: y + 0.5 };
   };
   /** a mark beside the road at its point k, or a little further along (`step`, up to `tries` tiles) where the ground is clear */
-  const mark = (kind: RoadMark, k: number, side: number, step = 1, tries = 1) => {
+  const mark = (kind: RoadMark, k: number, side: number, step = 1, tries = 1, ok: (p: Point) => boolean = () => true) => {
     for (let t = 0, j = k; t < tries; t++, j += step) {
       const p = j >= 0 && j < line.length ? tileBeside(j, side) : null;
-      if (!p) continue;
+      if (!p || !ok(p)) continue;
       taken.add(idx(m, Math.floor(p.x), Math.floor(p.y)));
       out.push({ kind, ...p });
       return;
@@ -71,8 +74,16 @@ export function roadDecor(m: GameMap): RoadDecor[] {
   mark('cross', kn + 3, side, 1, 12);
   mark('signpost', kn - 3, side, -1, 12);
   for (const [a, b] of runs) for (const [k, step] of [[a, -1], [b, 1]]) for (const s of [-1, 1]) mark('banner', k, s, step, 3);
-  // a blue milestone every dozen tiles or so, on the village's side
-  for (let k = 8; k < line.length - 4; k += 16) if (!nearBridge(k, 3)) mark('milestone', k, side, 1, 4);
+  // a blue milestone every dozen tiles or so, on the village's side, where no tree stands just in front to hide it;
+  // the tiles in front are kept clear of poplars
+  const front = (p: Point) => FRONT.map(([dx, dy]) => ({ x: Math.floor(p.x) + dx, y: Math.floor(p.y) + dy })).filter((q) => inBounds(m, q.x, q.y));
+  const open = (p: Point) => front(p).every((q) => m.terrain[idx(m, q.x, q.y)] !== T.forest);
+  for (let k = 8; k < line.length - 4; k += 16) {
+    if (nearBridge(k, 3)) continue;
+    mark('milestone', k, side, 1, 6, open);
+    const last = out[out.length - 1];
+    if (last?.kind === 'milestone') for (const q of front(last)) taken.add(idx(m, q.x, q.y));
+  }
   // the poplars: both sides, every four tiles, clear of the bridges
   for (let k = 2; k < line.length - 2; k += 4) if (!nearBridge(k, 3)) for (const s of [-1, 1]) mark('poplar', k, s);
   return out;

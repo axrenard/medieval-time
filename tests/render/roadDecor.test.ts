@@ -39,6 +39,19 @@ describe('the royal road’s marks', () => {
     const tiles = marks.map((d) => `${Math.floor(d.x)},${Math.floor(d.y)}`);
     expect(new Set(tiles).size).toBe(tiles.length);
   });
+  for (const seed of [1, 2, 3, 5, 7]) {
+    it(`no tree stands just in front of a milestone, to hide it (seed ${seed})`, () => {
+      const m = generateMap(seed), marks = roadDecor(m);
+      const poplars = new Set(marks.filter((d) => d.kind === 'poplar').map((d) => `${Math.floor(d.x)},${Math.floor(d.y)}`));
+      for (const p of marks.filter((d) => d.kind === 'milestone')) {
+        const x = Math.floor(p.x), y = Math.floor(p.y);
+        for (const [dx, dy] of [[1, 0], [0, 1], [1, 1]]) {
+          expect(poplars.has(`${x + dx},${y + dy}`)).toBe(false);
+          expect(m.terrain[idx(m, x + dx, y + dy)]).not.toBe(T.forest);
+        }
+      }
+    });
+  }
   it('a poplar or a mark goes where a building now stands, or touches it', () => {
     const hut = [{ x: 10, y: 10, w: 2, h: 2 }];
     expect(underBuilding({ x: 11, y: 11 }, hut)).toBe(true);
