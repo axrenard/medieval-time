@@ -267,6 +267,30 @@ try {
   await page.click('[data-action=continue]');
   check(await st('s.res.gold') === gold2 + 12, `son choix ne s’applique qu’une fois (${gold2} → ${await st('s.res.gold')})`);
 
+  // ---- the trail from the royal road, the palisade's site and its gate ----
+  check(await st('s.map.trail?.length > 5 && s.buildings.every((b) => b.type === "gate" || !s.map.trail.slice(1).some((p) => p.x >= b.x && p.y >= b.y && p.x < b.x + 2 && p.y < b.y + 2 && b.type !== "square"))'), 'un sentier mène de la route royale à la place');
+  if (!(await st('!!s.flags.palisade || s.buildings.some((b) => b.type === "gate")'))) {
+    await mt(() => { const s = window.__mt.state(); s.res.wood = Math.max(s.res.wood, 150); s.res.tools = Math.max(s.res.tools, 5); window.__mt.setSpeed(0); });
+    await page.click('[data-panel=build]'); await page.click('[data-group=faith]'); await page.click('[data-building=palisade]');
+    await page.locator('.modal .btn', { hasText: 'Planter les pieux' }).click();
+    check(await st('s.buildings.some((b) => b.type === "gate" && !b.built) && !s.flags.palisade'), 'la palissade s’ouvre en chantier, sa porte sur le sentier');
+    await mt(() => { const s = window.__mt.state(); const g = s.buildings.find((b) => b.type === 'gate'); g.progress = g.work - 0.01; s.tick = Math.ceil((s.tick + 1) / 30) * 30 - 1; window.__mt.setSpeed(1); });
+    await page.waitForFunction(() => window.__mt.state().flags.palisade, null, { timeout: 5000 }).catch(() => {});
+    await mt(() => window.__mt.setSpeed(0));
+    check(await st('!!s.flags.palisade && s.buildings.find((b) => b.type === "gate").built'), 'les bâtisseurs finissent la palissade');
+  }
+  const gate = await st('s.buildings.find((b) => b.type === "gate")');
+  if (gate) {
+    await mt(([x, y]) => window.__mt.centerOn(x, y), [gate.x, gate.y]);
+    await page.waitForTimeout(300);
+    const gp = await mt(([x, y]) => window.__mt.tileToClient(x, y), [gate.x, gate.y]);
+    await page.mouse.click(gp.x, gp.y);
+    await page.waitForTimeout(300);
+    check((await page.locator('.panel').first().textContent()).includes('Porte du village'), 'toucher la porte ouvre la fiche de la palissade');
+    await page.screenshot({ path: `${outDir}/check-porte.png` });
+    await page.keyboard.press('Escape');
+  }
+
   // ---- the town: the kingdom map, its towns ----
   const was = await mt(() => { const s = window.__mt.state(); const r = s.rank; s.rank = 'bourg'; window.__mt.setSpeed(0); return r; });
   await page.waitForTimeout(400);
