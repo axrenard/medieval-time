@@ -78,18 +78,18 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     state.buildings.push(b);
     return b;
   };
-  const council = add('council', c - 1, c - 1);
+  add('council', c - 1, c - 1);
   add('square', SQUARE_AT.x(c), SQUARE_AT.y(c));
-  const huts = [add('hut', c - 4, c - 1), add('hut', c + 2, c - 1)];
+  const huts = [add('hut', c - 4, c - 1), add('hut', c + 2, c - 1), add('hut', c - 4, c - 4)];
   const put = (v: Villager, home: Building) => { v.home = home.id; state.villagers.push(v); return v; };
 
-  // The chief's family lives at the council.
+  // The chief's family lives in its own hut, behind the others (the town hall houses nobody).
   const chiefSex = opts.chiefSex ?? (rng.chance(0.5) ? 'f' : 'm');
-  const head = put(makeVillager(state, rng, { ageYears: 42, sex: chiefSex, name: opts.chiefName, role: 'chief' }), council);
-  const spouse = put(makeVillager(state, rng, { ageYears: 36, sex: chiefSex === 'f' ? 'm' : 'f' }), council);
+  const head = put(makeVillager(state, rng, { ageYears: 42, sex: chiefSex, name: opts.chiefName, role: 'chief' }), huts[2]);
+  const spouse = put(makeVillager(state, rng, { ageYears: 36, sex: chiefSex === 'f' ? 'm' : 'f' }), huts[2]);
   head.spouse = spouse.id;
   spouse.spouse = head.id;
-  for (const age of [7, 4]) put(makeVillager(state, rng, { ageYears: age }), council).parents = [head.id, spouse.id];
+  for (const age of [7, 4]) put(makeVillager(state, rng, { ageYears: age }), huts[2]).parents = [head.id, spouse.id];
 
   // The notables share the first hut; ordinary folk the second.
   for (const [role, n] of Object.entries(NOTABLES) as [keyof typeof NOTABLES, (typeof NOTABLES)['elder']][])

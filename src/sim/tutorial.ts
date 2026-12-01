@@ -4,7 +4,7 @@ const built = (s: GameState, type: string) => s.buildings.filter((b) => b.built 
 
 /** The hamlet's first steps, told by Ermengarde. */
 export const TUTORIAL: { id: string; done(s: GameState): boolean }[] = [
-  { id: 'hut', done: (s) => built(s, 'hut') >= 3 },
+  { id: 'hut', done: (s) => built(s, 'hut') >= 4 },
   { id: 'woodcutters', done: (s) => s.villagers.filter((v) => v.job === 'woodcutter').length >= 2 },
   { id: 'field', done: (s) => built(s, 'field') >= 1 },
   { id: 'storehouse', done: (s) => built(s, 'storehouse') >= 1 },

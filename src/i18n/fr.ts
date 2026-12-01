@@ -309,7 +309,7 @@ export const fr: Record<string, string> = {
   'tutorial.voice.narrator': 'Conseil :',
   'tutorial.skip': 'Passer le tutoriel',
   'tutorial.hut.title': 'Bâtir une cabane',
-  'tutorial.hut.hint': 'Le hameau va grandir : il lui faut des toits. Construisez une troisième cabane (Construire).',
+  'tutorial.hut.hint': 'Le hameau va grandir : il lui faut des toits. Construisez une quatrième cabane (Construire).',
   'tutorial.woodcutters.title': 'Couper du bois',
   'tutorial.woodcutters.hint': 'Bâtissez une cabane de bûcheron près de la forêt, puis affectez-y deux bûcherons (Villageois, onglet Métiers).',
   'tutorial.field.title': 'Semer un champ',

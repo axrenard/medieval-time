@@ -103,6 +103,8 @@ describe('the burghers’ tax', () => {
   it('a heavy tax saddens, no tax cheers', async () => {
     const { happinessTarget } = await import('../../src/sim/population');
     const s = bourg(); const v = s.villagers[0];
+    // a burgher (they feel the tax they pay): at home in a stone house
+    s.buildings.push({ id: 999, type: 'townhouse', x: 0, y: 0, built: true, progress: 0 }); v.home = 999;
     s.flags.council = true;
     s.taxRate = 'high'; const high = happinessTarget(v, s);
     s.taxRate = 'none'; const none = happinessTarget(v, s);

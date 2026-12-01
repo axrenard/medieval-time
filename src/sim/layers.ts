@@ -8,12 +8,11 @@ import { atLeast, type BuildingType, type GameState, type Villager } from './typ
 export type Layer = 'peasant' | 'artisan' | 'burgher' | 'notable';
 export const LAYERS: Layer[] = ['peasant', 'artisan', 'burgher', 'notable'];
 
-/** The layer a home shelters. The town hall houses the chief's family with the best-off of the rank. */
+/** The layer a home shelters (the town hall houses nobody: no one climbs a layer by living there). */
 export function layerOfHome(s: GameState, type: BuildingType | undefined): Layer {
   if (type === 'manor') return 'notable';
   if (type === 'townhouse') return 'burgher';
   if (type === 'house') return 'artisan';
-  if (type === 'council') return atLeast(s.rank, 'city') ? 'notable' : atLeast(s.rank, 'bourg') ? 'burgher' : atLeast(s.rank, 'village') ? 'artisan' : 'peasant';
   return 'peasant';
 }
 

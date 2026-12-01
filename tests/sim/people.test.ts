@@ -21,15 +21,17 @@ describe('founding people', () => {
     expect(byRole(s, 'carpenter')!.name).toBe('Mahaut');
     expect(byRole(s, 'friar')!.name).toBe('Anselme');
   });
-  it('houses the chief’s family at the council', () => {
+  it('houses the chief’s family together, in a hut of its own (nobody lives at the town hall)', () => {
     const c = chief(s)!;
     const spouse = s.villagers.find((v) => v.id === c.spouse)!;
     expect(spouse.spouse).toBe(c.id);
     const kids = childrenOf(s, c.id);
     expect(kids).toHaveLength(2);
-    expect(kids.every((k) => k.parents.includes(c.id) && k.home === council.id)).toBe(true);
-    expect(c.home).toBe(council.id);
-    expect(spouse.home).toBe(council.id);
+    expect(kids.every((k) => k.parents.includes(c.id) && k.home === c.home)).toBe(true);
+    expect(spouse.home).toBe(c.home);
+    expect(s.buildings.find((b) => b.id === c.home)!.type).toBe('hut');
+    expect(s.villagers.filter((v) => v.home === c.home)).toHaveLength(4);
+    expect(s.villagers.some((v) => v.home === council.id)).toBe(false);
   });
   it('never puts the chief to work', () => {
     expect(workforce(s).some((v) => v.role === 'chief')).toBe(false);

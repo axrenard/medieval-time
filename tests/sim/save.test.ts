@@ -45,6 +45,21 @@ describe('save', () => {
   });
 });
 
+describe('a game saved when the town hall housed the chief’s family', () => {
+  it('moves them out once loaded, into a hut of their own when beds run short', () => {
+    const s = newGame(2);
+    const council = s.buildings.find((b) => b.type === 'council')!;
+    const hut = s.buildings.find((b) => b.id === s.villagers.find((v) => v.role === 'chief')!.home)!;
+    // as it was: the chief's family at the town hall, and no third hut
+    for (const v of s.villagers) if (v.home === hut.id) v.home = council.id;
+    s.buildings = s.buildings.filter((b) => b !== hut);
+    const back = deserialize(serialize(s));
+    expect(back.villagers.some((v) => v.home === council.id)).toBe(false);
+    const beds = back.buildings.filter((b) => b.type === 'hut' && b.built).length * 4;
+    expect(beds).toBeGreaterThanOrEqual(back.villagers.length);
+  });
+});
+
 describe('a game saved with a broken river', () => {
   it('finds it whole again once loaded, except under its buildings', () => {
     const s = newGame(1), m = s.map, occ = occupancy(s);

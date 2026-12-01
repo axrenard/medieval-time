@@ -112,7 +112,7 @@ try {
   const after = await st('s.res.wood');
   check(Math.abs(wood - after - 20) < 0.5, `poser une cabane coûte 20 bois (${wood} → ${after})`);
   const huts = () => st("s.buildings.filter((b) => b.type === 'hut').length");
-  check(await huts() === 3, 'la cabane est sur la carte');
+  check(await huts() === 4, 'la cabane est sur la carte');
 
   // placing a woodcutter tells how well it would work there (the forest around)
   await page.click('[data-panel=build]');
@@ -168,7 +168,7 @@ try {
   await page.click('[data-action=continue]');
   await page.mouse.click(pt2.x, pt2.y);
   await page.waitForTimeout(200);
-  check(await huts() === 3, 'aucune cabane posée par erreur après l’événement');
+  check(await huts() === 4, 'aucune cabane posée par erreur après l’événement');
 
   // the chronicle
   await page.click('[data-panel=village]');
@@ -376,7 +376,7 @@ try {
   await Promise.all([page.waitForNavigation(), page.click('[data-action=home]')]);
   await found(page, 'Neuville');
   const fresh = { huts: await huts(), tick: await st('s.tick'), name: await st('s.hamletName') };
-  check(fresh.huts === 2 && fresh.tick < 60 && fresh.name === 'Neuville', `« Nouvelle partie » repart de zéro (${fresh.huts} cabanes, pas ${fresh.tick}, ${fresh.name})`);
+  check(fresh.huts === 3 && fresh.tick < 60 && fresh.name === 'Neuville', `« Nouvelle partie » repart de zéro (${fresh.huts} cabanes, pas ${fresh.tick}, ${fresh.name})`);
   await page.click('[data-panel=menu]');
   await Promise.all([page.waitForNavigation(), page.click('[data-action=home]')]);
   await found(page, 'Secondeville', 2);

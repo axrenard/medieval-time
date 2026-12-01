@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { BUILDINGS } from '../../src/content/buildings';
 import { LUXURY } from '../../src/content/balance';
 import { BOURG_TAX, seasonalBourg } from '../../src/sim/bourg';
 import { findSpot, placeBuilding, upgradeTownhouse } from '../../src/sim/build';
@@ -37,16 +38,15 @@ describe('the town’s luxuries', () => {
 });
 
 describe('the notables', () => {
-  it('live in the hôtel, and the chief’s family with them at the town hall', () => {
+  it('live in the hôtel; the town hall houses nobody (no one jumps up a layer by living there)', () => {
     const s = town();
     expect(layerOfHome(s, 'manor')).toBe('notable');
-    expect(layerOfHome(s, 'council')).toBe('notable');
-    s.rank = 'bourg';
-    expect(layerOfHome(s, 'council')).toBe('burgher');
+    expect(BUILDINGS.council.housing).toBeUndefined();
   });
   it('want spices, paper and furs: content with them, gloomy without', () => {
     const s = town();
     const chief = s.villagers.find((v) => v.role === 'chief')!;
+    chief.home = put(s, 'manor').id; // a notable: at the hôtel
     expect(layerOf(s, chief)).toBe('notable');
     s.res.spice = 10; s.res.paper = 10; s.res.fur = 10;
     for (let i = 0; i < TICKS_PER_DAY; i++) economyTick(s);

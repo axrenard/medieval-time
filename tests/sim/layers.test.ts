@@ -33,14 +33,14 @@ describe('the layers of the people', () => {
     const homeless = { ...s.villagers[0], home: null };
     expect(layerOf(s, homeless)).toBe('peasant');
   });
-  it('the counts and beds of each layer (the town hall houses the chief’s family with the best-off)', () => {
+  it('the counts and beds of each layer', () => {
     const s = bourg();
     const c = layerCounts(s);
     expect(c.peasant + c.artisan + c.burgher).toBe(s.villagers.length);
     const beds = layerBeds(s);
     const huts = s.buildings.filter((b) => b.type === 'hut' && b.built).length;
     expect(beds.peasant.beds).toBe(huts * BUILDINGS.hut.housing!);
-    expect(beds.burgher.beds).toBe(BUILDINGS.council.housing!); // a bourg: the town hall is a burgher's home
+    expect(beds.burgher.beds).toBe(0); // a bourg without stone houses: no burgher's bed (the town hall houses nobody)
     expect(beds.peasant.used).toBe(c.peasant);
   });
   it('peasants want neither cloth nor beer nor bread: none is used for them, and none is missed', () => {

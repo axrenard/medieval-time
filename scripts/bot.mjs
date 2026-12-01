@@ -59,7 +59,7 @@ function play(seed) {
     if (beds - pop < 3) tryBuild('hut');
     if (!count('field')) tryBuild('field');
     if (!count('woodcutter')) tryBuild('woodcutter');
-    if (count('hut') >= 3 && !count('storehouse')) tryBuild('storehouse');
+    if (count('hut') >= 4 && !count('storehouse')) tryBuild('storehouse');
     if (count('storehouse') && !count('hunter')) tryBuild('hunter');
     if (count('hunter') && !count('workshop')) tryBuild('workshop');
     if (count('workshop') && count('field') < 2) tryBuild('field');

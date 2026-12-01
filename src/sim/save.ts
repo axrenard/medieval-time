@@ -11,6 +11,7 @@ import { TICKS_PER_DAY } from './calendar';
 import { addRoyalRoad, placeRelay } from './road';
 import { connectRiver, idx, T } from './map';
 import { occupancy } from './grid';
+import { housingCapacity } from './housing';
 import { foundDiplomacy, freshStats, makeVillager, SQUARE_AT } from './state';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
@@ -74,6 +75,14 @@ function migrate(s: GameState): GameState {
   const old = s.buildings.filter((b) => b.type === 'palisade');
   if (old.some((b) => b.built && !b.ruined)) s.flags.palisade = true;
   if (old.length) s.buildings = s.buildings.filter((b) => b.type !== 'palisade');
+  // the town hall housed the chief's family (until 01/12): they move out, into a hut of their own if beds run short
+  const hall = s.buildings.find((b) => b.type === 'council');
+  const atHall = hall ? s.villagers.filter((v) => v.home === hall.id) : [];
+  for (const v of atHall) v.home = null;
+  if (atHall.length && housingCapacity(s) < s.villagers.length) {
+    const p = findSpot(s, 'hut', true);
+    if (p) { s.buildings.push({ id: s.nextId++, type: 'hut', x: p.x, y: p.y, built: true, progress: 3 }); for (const v of atHall) v.home = s.nextId - 1; }
+  }
   // a village saved before the priest existed gets him
   if (s.rank !== 'hamlet' && s.rank && !s.villagers.some((v) => v.role === 'priest')) {
     const n = VILLAGE_NOTABLES.priest;

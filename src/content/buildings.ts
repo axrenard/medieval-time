@@ -23,7 +23,7 @@ export interface BuildingDef {
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
-  council: { size: [2, 2], cost: {}, workDays: 0, storage: 150, housing: 4, placement: 'any' },
+  council: { size: [2, 2], cost: {}, workDays: 0, storage: 150, placement: 'any' },
   hut: { size: [2, 2], cost: { wood: 20, tools: 1 }, workDays: 3, housing: 4, placement: 'any' },
   storehouse: { size: [2, 2], cost: { wood: 30, stone: 10, tools: 2 }, workDays: 5, storage: 200, placement: 'any' },
   field: { size: [3, 3], cost: { wood: 5, tools: 1 }, workDays: 1, job: 'farmer', slots: 3, placement: 'fertile', walkable: true },

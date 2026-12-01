@@ -92,8 +92,8 @@ describe('the market hall and the port', () => {
     const spots = [[p.x + 1, p.y], [p.x - 3, p.y], [p.x, p.y + 1], [p.x, p.y - 3]].map(([x, y]) => { own(s, x, y, 3, 3); for (let ty = y; ty < y + 3; ty++) for (let tx = x; tx < x + 3; tx++) if (!isRoad(s.map, tx, ty)) s.map.terrain[idx(s.map, tx, ty)] = T.grass; return [x, y]; });
     expect(spots.some(([x, y]) => canPlace(s, 'hall', x, y).ok)).toBe(true);
     const c = centre(s);
-    own(s, c - 6, c - 6, 3, 3);
-    expect(canPlace(s, 'hall', c - 6, c - 6)).toEqual({ ok: false, reason: 'needsRoad' });
+    own(s, c - 8, c - 8, 3, 3); // away from the road (and from the chief's hut)
+    expect(canPlace(s, 'hall', c - 8, c - 8)).toEqual({ ok: false, reason: 'needsRoad' });
     expect(BUILDINGS.hall.bourg).toBe(true);
   });
   it('a hall gives better prices, quicker caravans, and the summer fair', () => {
