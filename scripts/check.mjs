@@ -128,6 +128,9 @@ try {
   check(await page.locator('.panel [data-tab=jobs][aria-selected=true]').count() === 1 && await page.locator('.panel [data-tab=villagers]').count() === 1, 'Villageois : onglets Métiers (ouvert) et Habitants');
   check(await page.locator('button[data-job=builder]').count() === 0 && (await st("s.villagers.filter((v) => v.job === 'builder').length")) > 0, 'Métiers : les adultes sans métier bâtissent la cabane, sans bouton');
   await page.click('button[data-job=woodcutter][data-delta="1"]');
+  check(await page.locator('.jobs-top [data-count=builder]').textContent() === String(await st("s.villagers.filter((v) => v.job === 'builder').length"))
+    && await page.locator('.jobs-top [data-count=idle]').isVisible() && !(await page.locator('.jobs .chips').isVisible())
+    && (await page.locator('.jobs .job').evaluateAll((els) => els.filter((e) => e.getClientRects().length).length)) === 6, 'Métiers : sans métier et bâtisseurs comptés en haut ; au hameau, une seule liste des 6 métiers ouverts');
 
   // speed x3
   await page.click('[aria-label="Vitesse ×3"]');
@@ -187,6 +190,12 @@ try {
 
   // diplomacy at the village: the lord and the neighbours, a gift (then a refusal), a purchase, the tax
   await page.evaluate(() => { window.__mt.state().rank = 'village'; });
+  // the trades, now too many for one list: in groups
+  await page.click('[data-panel=villagers]');
+  await page.click('.jobs [data-jgroup=materials]');
+  const shownJobs = await page.locator('.jobs .job [data-delta="1"]').evaluateAll((bs) => bs.filter((x) => x.getClientRects().length).map((x) => x.dataset.job));
+  check(await page.locator('.jobs .chips').isVisible() && shownJobs.join() === 'woodcutter,quarrier,miner', `village : les métiers se rangent en groupes (Matériaux : ${shownJobs})`);
+  await page.click('[data-panel=villagers]');
   await page.click('[data-panel=diplomacy]');
   const cards = await page.locator('.dip .card.lord, .dip .card.neighbor').count();
   check(cards === 1 + (await st('s.neighbors.length')), `le panneau Diplomatie montre le seigneur et les voisins (${cards})`);

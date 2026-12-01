@@ -200,9 +200,9 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .village ul.goal li { padding: 2px 0; }
 .village ul.goal li.done { color: var(--ink-soft); text-decoration: line-through; }
 /* the build menu's groups: a row of small buttons, the chosen one pressed */
-.build .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
-.build .chip-btn { min-height: var(--tap); padding: 0 10px; border: 2px solid var(--parchment-deep); border-radius: 18px; background: transparent; color: var(--ink-soft); font: 600 13px var(--sans); cursor: pointer; }
-.build .chip-btn[aria-pressed="true"] { background: var(--parchment-deep); color: var(--ink); border-color: var(--ink-soft); }
+.build .chips, .jobs .chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
+.build .chip-btn, .jobs .chip-btn { min-height: var(--tap); padding: 0 10px; border: 2px solid var(--parchment-deep); border-radius: 18px; background: transparent; color: var(--ink-soft); font: 600 13px var(--sans); cursor: pointer; }
+.build .chip-btn[aria-pressed="true"], .jobs .chip-btn[aria-pressed="true"] { background: var(--parchment-deep); color: var(--ink); border-color: var(--ink-soft); }
 /* the burghers' tax: four rates side by side (two by two on a phone) */
 .village .rates { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 6px 0; }
 .village .rates .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px; }
@@ -214,6 +214,15 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .dip .trade .btn, .village .trade .btn { flex: 1 1 0; justify-content: center; }
 dl.stats dd.total { font-size: 16px; }
 .job.none { opacity: 0.55; }
+/* Métiers: who has no trade and who builds, at the top; the chips of the groups; a chip's count, lighter */
+.jobs-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.jobs-top > div { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.35); border: 1px solid var(--parchment-deep); }
+.jobs-top strong { font: 700 22px var(--serif); font-variant-numeric: tabular-nums; }
+.jobs-top .note { grid-column: 1 / -1; margin: 0; }
+.jobs .chip-btn .n { font-weight: 400; }
+.jobs .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.jobs .chip-btn { flex: 1 1 auto; padding: 0 5px; white-space: nowrap; font-size: 12.5px; }
+.jobs .chips[hidden], .jobs .chip-btn[hidden], .job[hidden] { display: none; }
 .dip select { min-height: var(--tap); border: 2px solid var(--wood-light); border-radius: 6px; background: #fbf5e4; font: 15px var(--sans); color: var(--ink); }
 .dip .actions .btn, .dip .trade .btn { min-height: var(--tap); font-size: 14px; padding: 0 10px; }
 
