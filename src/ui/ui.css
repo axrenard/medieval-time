@@ -111,6 +111,22 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .toasts { position: absolute; left: 10px; bottom: 80px; display: flex; flex-direction: column; gap: 6px; max-width: min(380px, calc(100% - 20px)); pointer-events: none !important; }
 .toast { padding: 8px 12px; font-size: 14px; animation: toast-in 0.25s ease-out; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
+/* an achievement won: the note pops, a shine sweeps over it, the medal turns and sparks fly from it */
+.toast.ach-toast { display: flex; gap: 10px; align-items: center; font-weight: 600; border-color: #b8862a; box-shadow: 0 0 0 2px #d9a53a, 0 4px 14px rgba(120, 80, 10, 0.35);
+  background: linear-gradient(110deg, var(--parchment) 40%, #fff3cc 50%, var(--parchment) 60%) 100% 0 / 260% 100%;
+  animation: ach-pop 0.55s cubic-bezier(0.2, 1.6, 0.4, 1), ach-shine 1.4s 0.35s ease-in-out both; }
+.ach-toast .medal { position: relative; flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: #d9a53a; box-shadow: inset 0 0 0 2px #8a5d00; animation: ach-turn 0.9s 0.1s ease-out both; }
+.ach-toast .medal .ico { width: 18px; height: 18px; }
+.ach-toast .spark { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 1px; background: #e8b84a; opacity: 0;
+  animation: ach-spark 0.9s calc(0.2s + var(--d)) ease-out; }
+.ach-toast .spark:nth-child(3n) { background: #9a2f2f; }
+.ach-toast .spark:nth-child(3n + 1) { background: #4a6fa5; }
+@keyframes ach-pop { from { opacity: 0; transform: translateY(10px) scale(0.6); } }
+@keyframes ach-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@keyframes ach-turn { from { transform: rotateY(0) scale(0.4); } 60% { transform: rotateY(540deg) scale(1.25); } to { transform: rotateY(720deg) scale(1); } }
+@keyframes ach-spark { 0% { opacity: 1; transform: translate(0, 0) rotate(0); } 100% { opacity: 0; transform: translate(var(--x), var(--y)) rotate(200deg) scale(0.5); } }
+@media (prefers-reduced-motion: reduce) { .toast.ach-toast, .ach-toast .medal { animation: none; } .ach-toast .spark { display: none; } }
 
 /* the "no save" banner sits on the left, away from the panels (they open on the right) */
 .banner { position: absolute; top: calc(var(--hud-bottom, 62px) + 8px); left: 8px; padding: 6px 10px; font-size: 13px; max-width: min(460px, calc(100% - 390px)); }
@@ -310,4 +326,8 @@ dl.stats dd.total { font-size: 16px; }
 .ach .when { color: var(--ink-soft); font-size: 12px; }
 .ach .medal .ico { width: 16px; height: 16px; }
 .home .guide-link { justify-content: center; margin-top: 10px; }
-.modal.home-guide .frame { max-width: 560px; }
+.modal.home-over .frame { max-width: 560px; }
+/* its cross stays at the top right while the page scrolls */
+.home-over .close { position: sticky; top: 0; float: right; z-index: 1; margin: -8px -10px 0 0; min-width: var(--tap); min-height: var(--tap);
+  border: 0; background: transparent; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.home-over .close .ico { width: 22px; height: 22px; }

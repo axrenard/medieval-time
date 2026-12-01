@@ -73,7 +73,7 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
   }
 
   view.camera.onHover((tile) => { if (type && tile) moveGhost(tile); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && type) cancel(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && type) { e.preventDefault(); cancel(); } });
 
   return {
     start,

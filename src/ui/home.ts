@@ -7,6 +7,8 @@ import { confirmDialog } from './panel';
 import { logo } from './logo';
 import { homeScene } from './homeScene';
 import { guideBody } from './guide';
+import { achievementsBody } from './achievements';
+import { icon } from './icons';
 
 export type HomeChoice = { slot: number; fresh: boolean };
 
@@ -14,7 +16,7 @@ export type HomeChoice = { slot: number; fresh: boolean };
 const describe = (g: Exclude<SlotSummary, null | 'unreadable'>) =>
   `${t(g.rank === 'hamlet' ? 'ui.place' : `ui.place.${g.rank}`, { name: g.name })} — ${t('home.when', { season: t(`season.${seasonOf(g.day)}`), year: Math.floor(g.day / DAYS_PER_YEAR) + 1 })}`;
 
-export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | null): Promise<HomeChoice> {
+export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | null, won: Record<string, string>): Promise<HomeChoice> {
   return new Promise((resolve) => {
     const done = (c: HomeChoice) => { modal.remove(); resolve(c); };
     const fresh = async (n: number) => {
@@ -31,13 +33,18 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
           ...(g && g !== 'unreadable' ? [h('button', { class: 'btn', 'data-play': '', onclick: () => done({ slot: n, fresh: false }) }, t('home.play'))] : []),
           h('button', { class: g ? 'btn ghost' : 'btn', 'data-new': '', onclick: () => fresh(n) }, t('home.new'))));
     };
-    // the guide, over the home page, before playing
-    const openGuide = () => {
-      const over = h('div', { class: 'modal event home-guide', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'home-guide-title' },
+    // the guide or the achievements, over the home page, before playing: closed by its cross, its button, Échap or a click beside it
+    const openOver = (what: 'guide' | 'ach', title: string, body: HTMLElement) => {
+      const close = () => { over.remove(); window.removeEventListener('keydown', onKey); };
+      const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+      const over = h('div', { class: `modal event home-over home-${what}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `home-${what}-title`,
+        onclick: (e) => { if (e.target === over) close(); } },
         h('div', { class: 'frame' },
-          h('h2', { id: 'home-guide-title' }, t('guide.title')),
-          guideBody(),
-          h('div', { class: 'actions' }, h('button', { class: 'btn', 'data-close-guide': '', onclick: () => over.remove() }, t('ui.close')))));
+          h('button', { class: 'close', 'aria-label': t('ui.close'), [`data-close-${what}`]: '', onclick: close }, icon('close')),
+          h('h2', { id: `home-${what}-title` }, title),
+          body,
+          h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: close }, t('ui.close')))));
+      window.addEventListener('keydown', onKey);
       root.append(over);
     };
     const lastGame = last ? slots[last - 1] : null;
@@ -53,7 +60,9 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
           : []),
         h('h3', {}, t('home.slots')),
         ...slots.map(slotCard),
-        h('div', { class: 'actions guide-link' }, h('button', { class: 'btn ghost', 'data-guide': '', onclick: openGuide }, t('guide.open')))));
+        h('div', { class: 'actions guide-link' },
+          h('button', { class: 'btn ghost', 'data-guide': '', onclick: () => openOver('guide', t('guide.title'), guideBody()) }, t('guide.open')),
+          h('button', { class: 'btn ghost', 'data-ach-open': '', onclick: () => openOver('ach', t('ach.title'), achievementsBody(won)) }, t('ach.title')))));
     root.append(modal);
   });
 }

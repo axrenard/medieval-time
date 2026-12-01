@@ -32,7 +32,7 @@ export function createPanel(root: HTMLElement): PanelApi {
   const el = h('section', { class: 'panel frame', role: 'dialog', 'aria-labelledby': 'panel-title', hidden: true },
     h('header', {}, title, h('button', { class: 'close', 'aria-label': t('ui.close'), onclick: close }, icon('close'))), tabBar, body);
   root.append(el);
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && id) close(); });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && id) { e.preventDefault(); close(); } });
   const api: PanelApi = {
     open(newId, newText, content) {
       id = newId;

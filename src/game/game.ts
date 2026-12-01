@@ -76,7 +76,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     const again = Number(sessionGet(RESUME_KEY));
     sessionSet(RESUME_KEY, null);
     if (SLOTS.includes(again as 1)) slot = again;
-    else ({ slot, fresh } = await askHome(uiRoot, SLOTS.map((n) => peekSlot(storage, n)), Number(storage.getItem(LAST_KEY)) || null));
+    else ({ slot, fresh } = await askHome(uiRoot, SLOTS.map((n) => peekSlot(storage, n)), Number(storage.getItem(LAST_KEY)) || null, loadAchievements(storage)));
     try { storage.setItem(LAST_KEY, String(slot)); } catch { /* only a convenience */ }
   }
   const store = createStore(storage, slotKey(slot));
@@ -175,7 +175,7 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     if (!storage) return;
     const got = newlyEarned(state, won);
     if (!got.length) return;
-    for (const id of got) { won[id] = new Date().toISOString().slice(0, 10); ui.toast(t('ach.won', { title: t(`ach.${id}.title`) })); }
+    for (const id of got) { won[id] = new Date().toISOString().slice(0, 10); ui.toast(t('ach.won', { title: t(`ach.${id}.title`) }), 'ach'); }
     saveAchievements(storage, won);
   };
   checkAchievements();

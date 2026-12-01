@@ -36,7 +36,7 @@ export interface Ui {
   handleTap(tile: Point, world: Point): void;
   /** a tap on the kingdom map: a town's card, a site's card, or back to our town */
   handleKingdomTap(hit: KingdomHit): void;
-  toast(message: string): void;
+  toast(message: string, kind?: 'ach'): void;
   ctx: UiContext;
 }
 
@@ -100,6 +100,12 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     btn('village', t('ui.village'), village.open),
     kingdomBtn,
     btn('menu', t('ui.menu'), menu.open)));
+  // Échap: an open page or a placement closes itself (above); otherwise the map leads back to the town, the town opens the menu
+  // (not over an event or a dialog, which want an answer)
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || root.querySelector('.modal')) return;
+    if (ctx.kingdomShown()) ctx.toggleKingdom(); else menu.open();
+  });
   root.classList.toggle('has-banner', !base.storageAvailable);
   if (!base.storageAvailable) root.append(h('div', { class: 'banner frame', role: 'note' }, t('ui.noStorage')));
 

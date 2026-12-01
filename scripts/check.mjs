@@ -41,6 +41,13 @@ try {
   check(await page.locator('.home-guide .guide details').count() === 11, 'l’accueil ouvre le guide du jeu');
   await page.click('[data-close-guide]');
   check(!(await page.locator('.home-guide').count()), 'le guide se referme sur l’accueil');
+  await page.click('[data-ach-open]');
+  check(await page.locator('.home-ach .ach li').count() === 42 && await page.locator('.home-ach .ach li.won').count() === 0, 'l’accueil montre les succès : 42, aucun obtenu au départ');
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('.home-ach').count()) && await page.locator('[data-home]').count() === 1, 'Échap referme les succès sur l’accueil (l’accueil reste)');
+  await page.click('[data-guide]');
+  await page.mouse.click(4, 4);
+  check(!(await page.locator('.home-guide').count()), 'un clic à côté referme le guide sur l’accueil');
   await found(page, 'Testville');
   check(await page.locator('canvas').count() === 1, 'une toile de jeu');
   check((await page.locator('.hud .place').textContent()).includes('Testville'), 'la barre du haut affiche « Hameau de Testville »');
@@ -67,6 +74,10 @@ try {
   check((await page.locator('#panel-title').textContent()) === 'Guide du jeu' && await page.locator('.guide details').count() === 11, 'le menu ouvre le guide du jeu et ses 11 chapitres');
   await page.screenshot({ path: `${outDir}/check-guide.png` });
   await page.click('.panel .close');
+  await page.keyboard.press('Escape');
+  const escMenu = await page.locator('[data-action=achievements]').isVisible();
+  await page.keyboard.press('Escape');
+  check(escMenu && !(await page.locator('.panel:not([hidden])').count()), 'en jeu, Échap ouvre le menu, puis le referme');
   // the achievements: none at first; the first winter passed, one is won and announced
   await page.click('[data-panel=menu]');
   await page.click('[data-action=achievements]');
@@ -75,6 +86,8 @@ try {
   const speed0 = await mt(() => { const s = window.__mt.state(); s.flags.firstWinter = true; s.tick = Math.ceil((s.tick + 1) / 30) * 30 - 1; window.__mt.setSpeed(1); return true; });
   await page.waitForTimeout(1500);
   const toasts = await page.locator('.toast').allTextContents();
+  check(await page.locator('.toast.ach-toast .medal .spark').count() === 10, 'un succès obtenu s’annonce par une notification dorée animée (médaille, paillettes)');
+  await page.screenshot({ path: `${outDir}/check-ach-toast.png` });
   await page.click('[data-panel=menu]');
   await page.click('[data-action=achievements]');
   check(speed0 && await page.locator('.ach li.won[data-ach=first_winter]').count() === 1 && toasts.some((x) => x.includes('Le premier hiver')), 'un succès obtenu est annoncé et coché (le premier hiver)');
