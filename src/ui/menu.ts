@@ -21,7 +21,8 @@ async function turnScreen(): Promise<boolean> {
 
 const touch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
-export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievements: () => void, grid: { shown(): boolean; toggle(): boolean }) {
+export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievements: () => void, music: { playing(): boolean; toggle(): boolean }, grid: { shown(): boolean; toggle(): boolean }) {
+  const musicLabel = () => t(music.playing() ? 'ui.music.stop' : 'ui.music.play');
   const gridLabel = () => t(grid.shown() ? 'ui.grid.hide' : 'ui.grid.show');
   const turn = async () => { if (await turnScreen()) ctx.panel.close(); else ctx.toast(t('ui.rotate.no')); };
   // the village's name (the top bar has no room for it on a phone)
@@ -33,6 +34,8 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
     h('div', { class: 'actions' },
       h('button', { class: 'btn ghost', 'data-action': 'guide', onclick: openGuide }, t('guide.open')),
       h('button', { class: 'btn ghost', 'data-action': 'achievements', onclick: openAchievements }, t('ach.title')),
+      // the ambient music, cut or started again (Axel, 02/12)
+      h('button', { class: 'btn ghost', 'data-action': 'music', 'aria-pressed': String(music.playing()), onclick: (e: Event) => { const b = e.currentTarget as HTMLElement; b.setAttribute('aria-pressed', String(music.toggle())); b.textContent = musicLabel(); } }, musicLabel()),
       // a phone: turn the screen the other way (Axel, 02/12); where the phone will not, say how
       h('button', { class: 'btn ghost', 'data-action': 'rotate', hidden: !touch, onclick: () => void turn() }, t('ui.rotate')),
       // the tiles' grid, for whoever has trouble seeing them (Axel, 02/12)

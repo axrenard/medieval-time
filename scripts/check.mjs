@@ -75,6 +75,12 @@ try {
   await page.click('[data-action=save]');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('medieval-time/save') ?? 'null'));
   check(stored?.hamletName === 'Testville' && Math.abs(stored.tick - (await st('s.tick'))) <= 3, 'le bouton Sauvegarder enregistre la partie dans le navigateur');
+  // the ambient music, cut and started again from the menu, remembered in the browser (Axel, 02/12)
+  check(await page.locator('[data-action=music]').textContent() === 'Couper la musique', 'la musique joue d’elle-même, le menu propose de la couper');
+  await page.click('[data-action=music]');
+  const musicOff = await page.locator('[data-action=music]').textContent() === 'Lancer la musique' && await page.evaluate(() => localStorage.getItem('medieval-time/music')) === '0';
+  await page.click('[data-action=music]');
+  check(musicOff && await page.evaluate(() => localStorage.getItem('medieval-time/music')) === '1', 'le menu coupe puis relance la musique');
   // the tiles' grid, shown and hidden again from the menu, remembered in the browser (Axel, 02/12)
   await page.click('[data-action=grid]');
   const gridOn = await page.locator('[data-action=grid]').getAttribute('aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('medieval-time/grid')) === '1';
