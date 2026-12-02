@@ -72,7 +72,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const domain = mountDomain(ctx);
   const army = mountArmy(ctx);
   const tutorial = mountTutorialCard(root, ctx);
-  const events = mountEventModal(root, ctx);
+  const events = mountEventModal(root, ctx, (s, v) => view.portrait(s, v));
   const end = mountEndModal(root, ctx);
 
   // pages made of tabs: the villagers (their trades, then each of them), the village (figures, domain, market, council, chronicle)

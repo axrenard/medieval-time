@@ -179,6 +179,12 @@ try {
   await page.mouse.click(pt2.x, pt2.y);
   await page.waitForTimeout(200);
   check(await huts() === 4, 'aucune cabane posée par erreur après l’événement');
+  // who speaks is shown beside their words (Axel, 02/12)
+  await mt(() => window.__mt.trigger('carpenter_offer'));
+  await page.waitForSelector('.modal.event');
+  check(await page.locator('.modal.event [data-speaker] canvas').count() === 1 && /Mahaut/.test(await page.locator('.modal.event [data-speaker]').innerText()), 'un événement montre le personnage qui parle (Mahaut)');
+  await mt(() => { window.__mt.state().events.pending = null; });
+  await page.waitForSelector('.modal.event', { state: 'detached' });
 
   // the chronicle
   await page.click('[data-panel=village]');

@@ -17,7 +17,7 @@ import { buildingInfo } from './buildingInfo';
 import { costNodes } from './icons';
 
 /** A role's name: the chief of a bourg is its lord. */
-const roleName = (v: Villager, s: GameState) =>
+export const roleName = (v: Villager, s: GameState) =>
   t(v.role === 'chief' && atLeast(s.rank, 'bourg') ? 'role.chief.lord' : v.role === 'healer' && s.flags.healer ? (byRole(s, 'elder') ? 'role.healer.apprentice' : 'role.healer.healer') : `role.${v.role}`);
 const jobLabel = (v: Villager, s: GameState) =>
   v.role === 'chief' || v.role === 'priest' ? roleName(v, s)

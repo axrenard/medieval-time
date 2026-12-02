@@ -2,7 +2,7 @@ import { Container, type Application } from 'pixi.js';
 import { dayOf, isNight, seasonOf, type Season } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { pathStretches } from '../sim/paths';
-import { atLeast, type GameState, type Point } from '../sim/types';
+import { atLeast, type GameState, type Point, type Villager } from '../sim/types';
 import { Camera } from './camera';
 import { Effects } from './effects';
 import { tileToScreen } from './iso';
@@ -12,7 +12,7 @@ import { TerrainLayer } from './terrain';
 import { Visitors } from './visitors';
 import { wayToSquare } from './visitorRoute';
 import { createTextures, type Textures } from './textures';
-import { Walkers } from './walkers';
+import { lookOf, Walkers } from './walkers';
 
 export interface Frame { dtMs: number; dayFraction: number }
 
@@ -27,6 +27,8 @@ export interface GameView {
   pickVillager(world: Point): number | null;
   /** The village shown, or put aside for the kingdom map (hidden, its camera asleep). */
   setShown(on: boolean): void;
+  /** A villager as drawn on the map, in their clothes: a picture for a window (the event's speaker). */
+  portrait(state: GameState, v: Villager): HTMLCanvasElement;
   destroy(): void;
 }
 
@@ -77,6 +79,7 @@ export function createView(app: Application, state: GameState): GameView {
 
   return {
     camera, objects, textures, world, sync,
+    portrait: (s, v) => app.renderer.extract.canvas(textures.villagers[lookOf(s, v, textures.villagers, s.buildings.find((b) => b.id === v.home))].texture) as HTMLCanvasElement,
     update(s, frame) {
       time += frame.dtMs;
       if (seasonOf(dayOf(s.tick)) !== season) applySeason(s);

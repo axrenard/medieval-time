@@ -3,7 +3,9 @@ import { EVENTS } from '../content/events';
 import { t } from '../i18n/t';
 import { choiceAllowed, choicesOf, textParams } from '../sim/events';
 import { successionCandidates } from '../sim/succession';
-import type { GameState, PendingEvent, Resource } from '../sim/types';
+import type { GameState, PendingEvent, Resource, Villager } from '../sim/types';
+import { speakerOf } from './speaker';
+import { roleName } from './villagers';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { costNodes } from './icons';
@@ -41,7 +43,7 @@ function resultKey(def: EventDef, ev: PendingEvent): string {
  * The pending event, in a parchment window: the game is paused while it is open, any placement or
  * dialog is cancelled, and it cannot be dismissed without choosing.
  */
-export function mountEventModal(root: HTMLElement, ctx: UiContext) {
+export function mountEventModal(root: HTMLElement, ctx: UiContext, portrait?: (s: GameState, v: Villager) => HTMLElement) {
   let shown: string | null = null; // `${id}:${choice}` currently drawn
   let modal: HTMLElement | null = null;
 
@@ -57,10 +59,16 @@ export function mountEventModal(root: HTMLElement, ctx: UiContext) {
     root.querySelectorAll('.modal:not(.event)').forEach((m) => m.remove()); // an open confirmation gives way
     close();
     const params = ev.choice ? ev.params ?? textParams(s, ev) : textParams(s, ev);
+    const text = t(`event.${def.id}.text`, params);
+    // who speaks, beside their words, as they look in the village (Axel, 02/12)
+    const who = speakerOf(s, text) ?? (ev.choice ? speakerOf(s, t(resultKey(def, ev), params)) : null);
+    const face = who && portrait ? [h('figure', { class: 'speaker', 'data-speaker': who.name }, h('div', { class: 'medal' }, portrait(s, who)),
+      h('figcaption', {}, h('strong', {}, who.name), who.role ? h('span', {}, roleName(who, s)) : ''))] : [];
     const box = h('div', { class: 'frame', role: 'document' },
       ...(def.moral ? [h('span', { class: 'moral' }, t('ui.event.moral'))] : []),
       h('h2', { id: 'event-title' }, t(`event.${def.id}.title`, params)),
-      h('p', { class: 'text' }, t(`event.${def.id}.text`, params)));
+      ...face,
+      h('p', { class: 'text' }, text));
     if (ev.choice === null) {
       const list = h('div', { class: 'choices' });
       for (const c of choicesOf(s, def)) {

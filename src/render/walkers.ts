@@ -5,12 +5,19 @@ import { rectOf } from '../sim/grid';
 import { ADULT_AGE } from '../sim/jobs';
 import { isWalkableTerrain } from '../sim/map';
 import { findPath } from '../sim/path';
-import type { Building, GameState, Point } from '../sim/types';
+import type { Building, GameState, Point, Villager } from '../sim/types';
 import { tileToScreen } from './iso';
 import { depthOf } from './objects';
 import { layerOfHome } from '../sim/layers';
 import { alongWay, partyPhase, ringSpot, TURNS, watchFestival } from './party';
-import { sprite, type Textures } from './textures';
+import { sprite, type Tex, type Textures } from './textures';
+
+/** The clothes a villager wears: the story's people their own, the burghers and notables a rich coat, the others their trade's colour. */
+export function lookOf(state: GameState, v: Villager, looks: Record<string, Tex>, home: Building | undefined): string {
+  const child = ageYears(v.birthDay, dayOf(state.tick)) < ADULT_AGE;
+  return v.role && looks[`role:${v.role}`] ? `role:${v.role}`
+    : !child && home && ['burgher', 'notable'].includes(layerOfHome(state, home.type)) ? `${v.sex}:burgher${v.id % 2}` : `${v.sex}:${v.job ?? 'idle'}`;
+}
 
 /** Changing zIndex re-sorts the whole object layer: only do it when the rounded depth changes. */
 function setDepth(s: Sprite, x: number, y: number) {
@@ -154,8 +161,7 @@ export class Walkers {
       const child = ageYears(v.birthDay, day) < ADULT_AGE;
       const target = v.job === 'builder' ? site : v.work === null ? undefined : byId.get(v.work);
       // the story's people and the burghers wear their own clothes (whatever their trade); the others, their trade's colour
-      const texKey = v.role && this.tex.villagers[`role:${v.role}`] ? `role:${v.role}`
-        : !child && home && ['burgher', 'notable'].includes(layerOfHome(state, home.type)) ? `${v.sex}:burgher${v.id % 2}` : `${v.sex}:${v.job ?? 'idle'}`;
+      const texKey = lookOf(state, v, this.tex.villagers, home);
       let w = this.items.get(v.id);
       if (!w) {
         const start = home ? centerOf(home) : centerOf(council);
