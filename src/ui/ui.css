@@ -111,7 +111,8 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 
 /* placement banner */
 .placing, .placing-path { position: absolute; top: 70px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 14px; max-width: calc(100% - 16px); }
-.placing[hidden], .placing-path[hidden] { display: none; }
+.placing[hidden], .placing-path[hidden], .placing .btn[hidden] { display: none; }
+.placing > span:first-child, .placing-path > span:first-child { flex: 1; }
 .placing .reason, .placing-path .reason { color: var(--red); font-size: 13px; }
 
 /* toasts */
@@ -155,7 +156,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
   .bar .btn { flex: 1; justify-content: center; padding: 0 6px; }
   .bar .btn .txt { display: none; }
   .panel { top: auto; bottom: 68px; left: 4px; right: 4px; width: auto; max-height: calc(100% - var(--hud-bottom, 130px) - 76px); }
-  .placing, .placing-path { top: auto; bottom: 74px; }
+  .placing, .placing-path { top: auto; bottom: 74px; left: 6px; right: 6px; transform: none; max-width: none; gap: 8px; }
   .toasts { top: calc(var(--hud-bottom, 130px) + 8px); bottom: auto; }
   .banner { top: calc(var(--hud-bottom, 130px) + 8px); left: 8px; right: 8px; max-width: none; }
   .has-banner .panel { max-height: calc(100% - var(--hud-bottom, 130px) - 76px - 78px); }

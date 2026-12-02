@@ -550,6 +550,20 @@ try {
   await p2.click('[data-panel=build]');
   await p2.click('[data-group=homes]'); await p2.click('[data-building=hut]');
   check(!(await overlap('.placing')), 'mobile : le tutoriel ne cache pas le bandeau de pose');
+  // on a touch screen: one touch, then « Construire » (Axel, 02/12)
+  const huts2 = () => p2.evaluate(() => window.__mt.state().buildings.filter((b) => b.type === 'hut').length);
+  const before2 = await huts2();
+  const spot3 = await p2.evaluate(() => window.__mt.findSpot('hut'));
+  const pt3 = await p2.evaluate(([x, y]) => window.__mt.tileToClient(x, y), [spot3.x, spot3.y]);
+  await p2.touchscreen.tap(pt3.x, pt3.y);
+  await p2.waitForTimeout(150);
+  check(await p2.locator('[data-place-build]').isVisible() && await p2.locator('[data-place-build]').getAttribute('aria-disabled') === 'false', 'mobile : après un toucher, le bouton Construire est prêt');
+  await p2.screenshot({ path: `${outDir}/check-phone-build.png` });
+  await p2.click('[data-place-build]');
+  await p2.waitForTimeout(150);
+  check(await huts2() === before2 + 1 && await p2.locator('.placing').isHidden(), 'mobile : Construire bâtit là où le premier toucher a mis la cabane');
+  await p2.click('[data-panel=build]');
+  await p2.click('[data-group=homes]'); await p2.click('[data-building=hut]');
   await p2.click('.placing .btn');
   check(await p2.locator('.bar .btn:visible').count() === 5, 'mobile : la barre du bas a ses 5 boutons (6 à la ville)');
   await p2.click('[data-panel=village]');

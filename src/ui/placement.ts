@@ -28,9 +28,14 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
 
   const title = h('span', { class: 'name' });
   const reason = h('span', { class: 'reason', 'aria-live': 'polite' });
+  // on a touch screen, « Construire » builds where the first touch put the building: no need to touch the very same
+  // tile twice (Axel, 02/12); with a mouse the building follows the pointer and a click builds
+  const touch = !!window.matchMedia?.('(pointer: coarse)').matches;
+  const buildBtn = h('button', { class: 'btn', 'data-place-build': '', hidden: !touch, 'aria-disabled': 'true', onclick: () => build() }, t('ui.place.build'));
   const banner = h('div', { class: 'placing frame', hidden: true },
     h('span', {}, title, h('br'), reason),
-    h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel')));
+    h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel')),
+    buildBtn);
   root.append(banner);
 
   const topLeft = (tile: Point, tp: BuildingType): Point => {
@@ -53,9 +58,10 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     ghost.visible = true;
     const check = canPlace(s, type, at.x, at.y, occ());
     ghost.tint = check.ok ? OK_TINT : BAD_TINT;
+    buildBtn.setAttribute('aria-disabled', String(!check.ok));
     // a woodcutter or a hunter works only as well as the forest around: say so before it is placed
     const forest = type === 'woodcutter' || type === 'hunter' ? ` · ${t('ui.place.forest', { pct: Math.round(forestFactor(s, { id: -1, type, x: at.x, y: at.y, built: false, progress: 0 }) * 100) })}` : '';
-    setText(reason, (check.ok ? t('ui.place.touch') : t(`place.reason.${check.reason}`)) + forest);
+    setText(reason, (check.ok ? t(touch ? 'ui.place.touchBtn' : 'ui.place.touch') : t(`place.reason.${check.reason}`)) + forest);
   }
 
   function start(tp: BuildingType) {
@@ -64,8 +70,21 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     at = null;
     ctx.panel.close();
     title.replaceChildren(`${t('ui.place.hint', { building: t(`building.${tp}.name`) })} `, costNodes(BUILDINGS[tp].cost));
-    setText(reason, t('ui.place.touch'));
+    setText(reason, t(touch ? 'ui.place.where' : 'ui.place.touch'));
+    buildBtn.setAttribute('aria-disabled', 'true');
     banner.hidden = false;
+  }
+
+  /** Builds where the building stands now (the second touch, or « Construire »). */
+  function build(): void {
+    if (!type || !at) return;
+    const s = ctx.getState();
+    const check = canPlace(s, type, at.x, at.y);
+    if (!check.ok) { setText(reason, t(`place.reason.${check.reason}`)); return; }
+    placeBuilding(s, type, at.x, at.y);
+    assignWorkers(s, occupancy(s)); // free hands start building at once
+    cancel();
+    ctx.onStateChanged();
   }
 
   function cancel() {
@@ -87,17 +106,14 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
       if (!type) return false;
       const target = topLeft(tile, type);
       if (!at || at.x !== target.x || at.y !== target.y) { moveGhost(tile); return true; }
-      const s = ctx.getState();
-      const check = canPlace(s, type, at.x, at.y);
-      if (!check.ok) { setText(reason, t(`place.reason.${check.reason}`)); return true; }
-      placeBuilding(s, type, at.x, at.y);
-      assignWorkers(s, occupancy(s)); // free hands start building at once
-      cancel();
-      ctx.onStateChanged();
+      build();
       return true;
     },
     update(s: GameState) {
-      if (type && at && ghost.visible) ghost.tint = canPlace(s, type, at.x, at.y, occ()).ok ? OK_TINT : BAD_TINT;
+      if (!type || !at || !ghost.visible) return;
+      const ok = canPlace(s, type, at.x, at.y, occ()).ok;
+      ghost.tint = ok ? OK_TINT : BAD_TINT;
+      buildBtn.setAttribute('aria-disabled', String(!ok));
     },
   };
 }
