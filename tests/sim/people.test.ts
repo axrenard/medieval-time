@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DAYS_PER_YEAR, dayOf } from '../../src/sim/calendar';
 import { workforce } from '../../src/sim/jobs';
 import { byRole, chief, childrenOf } from '../../src/sim/people';
-import { dailyPopulation } from '../../src/sim/population';
+import { dailyPopulation, killVillager } from '../../src/sim/population';
 import { newGame } from '../../src/sim/state';
 import { fixedRng } from '../helpers';
 
@@ -47,6 +47,10 @@ describe('deaths that matter', () => {
     expect(chief(s)).toBeNull();
     expect(s.flags.chiefDied).toBe(true);
     expect(s.chronicle.some((e) => e.key === 'chronicle.death.chief')).toBe(true);
+    // a face does not die of old age (Axel, 02/12); when the story takes one, the chronicle tells it
+    const elder = byRole(s, 'elder')!;
+    expect(elder).not.toBeNull();
+    killVillager(s, elder, 'age');
     expect(s.chronicle.some((e) => e.key === 'chronicle.death.elder')).toBe(true);
   });
 });

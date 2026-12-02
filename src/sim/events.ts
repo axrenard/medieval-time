@@ -5,7 +5,7 @@ import { findSpot } from './build';
 import { buffActive } from './buffs';
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
-import { byRole, chief, childrenOf, crown, isFamily } from './people';
+import { byRole, chief, childrenOf, crown, isFace, isFamily } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { housingCapacity } from './housing';
@@ -169,7 +169,8 @@ export function trigger(s: GameState, id: string, subject: number | null = null,
 
 function target(s: GameState, rng: Rng, who: Role | 'subject' | 'random', ev: PendingEvent): Villager | undefined {
   if (who === 'subject') return s.villagers.find((v) => v.id === ev.subject);
-  if (who === 'random') { const pool = workforce(s); return pool.length ? rng.pick(pool) : undefined; }
+  // the misfortune that strikes "a villager" never falls on one of the story's faces
+  if (who === 'random') { const pool = workforce(s).filter((v) => !isFace(v)); return pool.length ? rng.pick(pool) : undefined; }
   return byRole(s, who) ?? undefined;
 }
 
@@ -290,7 +291,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       for (const v of s.away.filter((x) => x.war && (x.levy ?? 0) <= d)) {
         s.away.splice(s.away.indexOf(v), 1);
         delete v.war; v.levy = undefined;
-        if (rng.chance(ARMY.war.death)) { s.recentDeaths.push(d); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: d }); s.chronicle.push({ day: d, key: 'chronicle.war.dead', params: { name: v.name, lord: s.lord.name } }); continue; }
+        if (!isFace(v) && rng.chance(ARMY.war.death)) { s.recentDeaths.push(d); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: d }); s.chronicle.push({ day: d, key: 'chronicle.war.dead', params: { name: v.name, lord: s.lord.name } }); continue; }
         s.res.gold += ARMY.war.booty;
         s.villagers.push(v);
       }

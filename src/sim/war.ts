@@ -6,7 +6,7 @@ import { dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR } from './calendar';
 import type { ActionResult } from './diplomacy';
 import { trigger } from './events';
 import { TOWNS, townOf } from './kingdom';
-import { byRole, chief } from './people';
+import { byRole, chief, isFace } from './people';
 import type { Rng } from './rng';
 import { pillage } from './ruins';
 import { addRelation, ourStrength } from './strength';
@@ -66,7 +66,7 @@ function homecoming(s: GameState, rng: Rng, death: number): number {
   for (const v of marching(s)) {
     s.away.splice(s.away.indexOf(v), 1);
     delete v.campaign;
-    if (rng.chance(death)) { dead++; s.recentDeaths.push(day(s)); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: day(s) }); continue; }
+    if (!isFace(v) && rng.chance(death)) { dead++; s.recentDeaths.push(day(s)); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: day(s) }); continue; }
     s.villagers.push(v);
   }
   if (s.kingdom) delete s.kingdom.campaign;

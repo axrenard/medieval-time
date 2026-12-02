@@ -5,6 +5,7 @@ import { ageYears, dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, seasonOf } from './cal
 import { ADULT_AGE } from './jobs';
 import type { Rng } from './rng';
 import { addGrave } from './marks';
+import { isFace } from './people';
 import { makeVillager } from './state';
 import { atLeast, type GameState, type Villager } from './types';
 import { BOURG_TAX, hasCouncil, taxRateOf } from './bourg';
@@ -81,7 +82,8 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
     const age = ageYears(v.birthDay, day);
     let cause: DeathCause | null = null;
     const frail = age < COLD_DEATH.frailUnder || age >= COLD_DEATH.frailFrom;
-    if (age >= OLD_AGE.from && rng.chance((age - OLD_AGE.from) * OLD_AGE.perYear)) cause = 'age';
+    if (isFace(v)) { /* the story's faces: chance does not kill them (Axel, 02/12) */ }
+    else if (age >= OLD_AGE.from && rng.chance((age - OLD_AGE.from) * OLD_AGE.perYear)) cause = 'age';
     else if (v.hungerDays > 0 && rng.chance(Math.min(HUNGER_DEATH.perDay * v.hungerDays, HUNGER_DEATH.max))) cause = 'hunger';
     else if (cold && rng.chance(COLD_DEATH.perDay * (frail ? COLD_DEATH.frailX : 1))) cause = 'cold';
     else if (v.sick && rng.chance(SICKNESS.death * (cold || hungry ? 2 : 1))) cause = 'sickness';
@@ -150,7 +152,8 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
     s.alerts.push({ key: 'alert.newcomers', params: { n }, day });
   }
   for (const v of [...s.villagers]) {
-    if (v.role === 'chief' || v.role === 'priest' || ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
+    // the chief and the story's faces never leave out of gloom
+    if (v.role !== null || ageYears(v.birthDay, day) < ADULT_AGE || v.happiness >= DEPARTURE.below) continue;
     if (!rng.chance(DEPARTURE.chance)) continue;
     departVillager(s, v);
   }
