@@ -90,6 +90,8 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .item .sub { color: var(--ink-soft); font-size: 13px; grid-column: 1 / -1; }
 .item .cost { font-size: 13px; white-space: nowrap; }
 .item[aria-disabled='true'] { opacity: 0.45; }
+/* the rank a building needs, while it is not reached */
+.item .tag[data-rank] { margin-left: 8px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--parchment-deep); color: var(--ink-soft); vertical-align: 2px; }
 /* a building of the story, just unlocked by its event: « nouveau » on it and a dot on its group */
 .item .tag.new { margin-left: 8px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: #b8862a; color: #fff; vertical-align: 2px; }
 .build .chip-btn.has-new::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #b8862a; vertical-align: 1px; }

@@ -1,10 +1,11 @@
 // Draws the buildings as isometric SVG pictures (src/render/art/<name>.svg) and their chimneys' tops
 // in src/render/art/points.json (for the smoke). A variant is <type>-<variant>.svg (see textures.ts):
 // "b" for the second look of a home (door and yard on the other side, the light unchanged),
-// "bell" for the chapel once its bell is cast, "glass" for the church with its stained glass, "winter" for the pasture.
+// "bell" for the chapel once its bell is cast, "glass" for the church with its stained glass, "spire" with its tall stone spire, "winter" for the pasture.
 // Usage (in site/): node scripts/art/buildings.mjs — then look at them: node scripts/gallery-shot.mjs <out.png>
 import { cityPictures } from './city.mjs';
 import { fortPictures } from './fort.mjs';
+import { storyPictures } from './story.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Art, P, PAL, lerp } from './lib.mjs';
 
@@ -113,7 +114,8 @@ pictures.chapel = chapel(false);
 pictures['chapel-bell'] = chapel(true);
 
 // the stone church: buttressed walls, tall windows (stained glass once bought), a bell tower with a spire
-const church = (glass) => {
+// spire: Mahaut's tall spire of stone (the story's event), instead of the little slate one
+const church = (glass, spire = false) => {
   const a = new Art(3, 3, 0.25);
   a.shadow(1);
   /** the two faces seen of a box from (x0, y0) to (x1, y1): L along its long side (y = y1), R its end (x = x1) */
@@ -173,11 +175,21 @@ const church = (glass) => {
   for (const F of [T.L, T.R]) arched(F, 0.5, 0.12, 88, 100, '#2a2622');
   // the cornice, a plain spire of slate (its two faces seen), the golden ball and the cross
   quad(T.L, -0.03, 1.03, top, top + 3, PAL.stoneShade); quad(T.R, -0.03, 1.03, top, top + 3, PAL.joint);
-  const so = 0.05, sz = top + 3, apex = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, sz + 38);
+  const so = 0.05, sz = top + 3, apex = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, sz + (spire ? 84 : 38));
   const sD = P(tx0 - so, ty1 + so, sz), sC = P(tx1 + so, ty1 + so, sz), sB = P(tx1 + so, ty0 - so, sz);
-  a.poly([sD, sC, apex], '#7d8894');
-  a.poly([sC, sB, apex], '#5f6a76');
-  a.line(sD, sC, '#4d5660', 1); a.line(sC, sB, '#4d5660', 1); a.line(sC, apex, '#4d5660', 0.8);
+  if (spire) {
+    // dressed stone in courses, carved crockets up its edges, a pinnacle at each corner
+    a.poly([sD, sC, apex], PAL.stoneLight);
+    a.poly([sC, sB, apex], PAL.stone);
+    for (let k = 1; k < 9; k++) { a.line(lerp(sD, apex, k / 9), lerp(sC, apex, k / 9), PAL.joint, 0.6, ' stroke-opacity="0.6"'); a.line(lerp(sC, apex, k / 9), lerp(sB, apex, k / 9), PAL.joint, 0.6, ' stroke-opacity="0.6"'); }
+    for (let k = 1; k < 9; k++) for (const e of [sD, sC, sB]) a.circle(lerp(e, apex, k / 9), 1.3, PAL.stoneShade);
+    a.line(sD, sC, PAL.joint, 1); a.line(sC, sB, PAL.joint, 1); a.line(sC, apex, PAL.joint, 0.8);
+    for (const [x, y] of [sD, sC, sB]) a.poly([[x - 2.6, y], [x + 2.6, y], [x, y - 15]], PAL.stoneLight, ` stroke="${PAL.joint}" stroke-width="0.6"`);
+  } else {
+    a.poly([sD, sC, apex], '#7d8894');
+    a.poly([sC, sB, apex], '#5f6a76');
+    a.line(sD, sC, '#4d5660', 1); a.line(sC, sB, '#4d5660', 1); a.line(sC, apex, '#4d5660', 0.8);
+  }
   a.circle([apex[0], apex[1] - 1.5], 2.2, PAL.gold);
   a.line([apex[0], apex[1] - 3], [apex[0], apex[1] - 14], '#4a3a20', 1.8);
   a.line([apex[0] - 4, apex[1] - 10], [apex[0] + 4, apex[1] - 10], '#4a3a20', 1.8);
@@ -197,6 +209,8 @@ const church = (glass) => {
 };
 pictures.church = church(false);
 pictures['church-glass'] = church(true);
+pictures['church-spire'] = church(false, true);
+pictures['church-glass-spire'] = church(true, true);
 
 // the well: a round curb of stone, two posts, a little tiled roof, the bucket on its rope
 {
@@ -711,6 +725,7 @@ pictures['pasture-winter'] = pasture(true);
 // the town's buildings (V3)
 cityPictures(pictures);
 fortPictures(pictures);
+storyPictures(pictures);
 
 mkdirSync('src/render/art', { recursive: true });
 const points = {};
