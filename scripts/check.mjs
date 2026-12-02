@@ -397,6 +397,9 @@ try {
     window.__mt.kingdomTap({ town: 'fort' });
   });
   await page.waitForTimeout(300);
+  // a town's card in tabs (Axel's phone review, 02/12): the caravan has its own
+  check(await page.locator('.town-tabs [data-town-tab]').count() === 3, 'la fiche d’une ville a trois onglets : la ville, caravane, guerre');
+  await page.click('[data-town-tab=caravan]');
   check(await page.locator('[data-sell="cloth"] [data-more]').getAttribute('aria-disabled') === 'true' && (await page.locator('[data-res="cloth"] .have').textContent()).includes('5'), 'caravane : on voit la réserve, et le « + » est grisé sans un lot complet à vendre');
   check(await page.locator('[data-escort]').isVisible(), 'caravane : un soldat peut servir d’escorte');
   const food0 = await st('s.res.food');
@@ -420,6 +423,7 @@ try {
     window.__mt.kingdomTap({ town: 'mine' });
   });
   await page.waitForTimeout(300);
+  await page.click('[data-town-tab=war]');
   // the men sent (Axel, 02/12): two soldiers at least, a guard added; the others stay
   check(await page.locator('[data-send-soldiers] .n').textContent() === '2' && await page.locator('[data-send-soldiers] [data-less]').getAttribute('aria-disabled') === 'true', 'campagne : deux soldats au moins partent');
   await page.click('[data-send-guards] [data-more]');

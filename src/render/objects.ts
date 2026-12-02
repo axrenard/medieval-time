@@ -184,6 +184,28 @@ export class ObjectLayer {
     this.syncCutOff(state);
   }
 
+  /**
+   * The building under a point of the world (Axel's phone review, 02/12): by its drawing, not only by the tile under the
+   * finger, so that touching the roof of a tower or a church opens it; the one in front first. Flat ground (fields,
+   * the square, a bridge) is left to the tile under the finger.
+   */
+  pickBuilding(world: Point): number | null {
+    let best: number | null = null, depth = -Infinity;
+    for (const b of this.state.buildings) {
+      const e = this.buildings.get(b.id);
+      if (!e || FLAT.has(b.type)) continue;
+      const [w, h] = BUILDINGS[b.type].size;
+      const left = tileToScreen(b.x, b.y + h).x, right = tileToScreen(b.x + w, b.y).x, mid = tileToScreen(b.x + w / 2, b.y + h / 2).y;
+      // over the footprint's back half: the walls and the roof, up to the top of the picture
+      const above = world.x >= left && world.x <= right && world.y <= mid && world.y >= e.s.y - e.s.pivot.y;
+      // the footprint's front half: the ground it stands on
+      const a = world.y / 16, c = world.x / 32, u = (a + c) / 2, v = (a - c) / 2;
+      const on = u >= b.x && u < b.x + w && v >= b.y && v < b.y + h;
+      if ((above || on) && e.s.zIndex > depth) { depth = e.s.zIndex; best = b.id; }
+    }
+    return best;
+  }
+
   /** A red sign over each building nobody can walk to any more (Axel, 02/12). */
   private cutSigns = new Map<number, Graphics>();
   private syncCutOff(state: GameState): void {

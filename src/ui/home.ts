@@ -53,7 +53,9 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
       if (installState() === 'ios') return openOver('install', t('install.title'), h('p', { class: 'text' }, t('install.ios')));
       if (await install()) openOver('install', t('install.title'), h('p', { class: 'text' }, t('install.done')));
     } }, icon('download'), ' ', t('install.button'));
-    const showInstall = () => installBtn.toggleAttribute('hidden', installState() === 'none');
+    // Safari may forget a site's games after a week unopened, not the game on the home screen (Axel's phone review, 02/12)
+    const keep = h('p', { class: 'note install-keep', 'data-install-keep': '', hidden: true }, t('install.keep'));
+    const showInstall = () => { installBtn.toggleAttribute('hidden', installState() === 'none'); keep.hidden = installState() !== 'ios'; };
     showInstall();
     const unwatch = onInstallChange(showInstall);
     const lastGame = last ? slots[last - 1] : null;
@@ -72,7 +74,8 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
         h('div', { class: 'actions guide-link' },
           h('button', { class: 'btn ghost', 'data-guide': '', onclick: () => openOver('guide', t('guide.title'), guideBody()) }, t('guide.open')),
           h('button', { class: 'btn ghost', 'data-ach-open': '', onclick: () => openOver('ach', t('ach.title'), achievementsBody(won)) }, t('ach.title')),
-          installBtn)));
+          installBtn),
+        keep));
     root.append(modal);
   });
 }

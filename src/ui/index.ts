@@ -162,7 +162,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       if (villager !== null) return villagers.showVillager(villager);
       const s = ctx.getState();
       if (tile.x < 0 || tile.y < 0 || tile.x >= s.map.size || tile.y >= s.map.size) return;
-      const id = occupancy(s)[tile.y * s.map.size + tile.x];
+      const id = view.pickBuilding(world) ?? occupancy(s)[tile.y * s.map.size + tile.x];
       if (id !== -1) villagers.showBuilding(id);
     },
   };

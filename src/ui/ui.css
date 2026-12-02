@@ -303,6 +303,13 @@ dl.stats dd.total { font-size: 16px; }
 .dvillage .provost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
 .dvillage h3 .tag { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: #a8322a; color: #fff; }
 .town .kind { font-style: italic; color: var(--ink-soft); margin: 0; }
+.town-tabs { display: flex; gap: 6px; margin: 8px 0 10px; }
+.town-tabs .btn { flex: 1; padding: 0 6px; }
+.town-tabs .btn[aria-selected="true"] { border-color: var(--ink); background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
+.job .count .blocked { cursor: help; }
+.install-keep { margin: 8px 0 0; font-size: 13px; text-align: center; }
+.install-keep[hidden] { display: none; }
+.placing-path .btn[hidden] { display: none; }
 
 /* a caravan in a town's card */
 .caravan .row, .war .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }

@@ -30,7 +30,7 @@ export function mountJobsPanel(ctx: UiContext) {
   const rows = (Object.values(JOB_GROUPS).flat() as Job[]).map((job) => {
     // at work / asked for; beside, the places nobody can walk to (Axel, 02/12), not in the count
     const num = h('span', { 'data-count': job });
-    const blocked = h('span', { class: 'blocked', 'data-blocked': job, title: t('ui.jobs.blocked.why'), hidden: true });
+    const blocked = h('span', { class: 'blocked', 'data-blocked': job, title: t('ui.jobs.blocked.why'), hidden: true, onclick: () => ctx.toast(t('ui.jobs.blocked.why')) });
     const count = h('span', { class: 'count' }, num, blocked);
     const max = h('span', { class: 'note' });
     const label = t(`job.${job}`);

@@ -15,14 +15,19 @@ export type PathMode = 'path' | 'erase';
 export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView) {
   let mode: PathMode | null = null;
   let from: Point | null = null;
+  // a touch screen has no pointer to follow: the second touch shows the way, a button (or the same touch again) lays it
+  const touch = !!window.matchMedia?.('(pointer: coarse)').matches;
+  let to: Point | null = null;
   const preview = new Graphics();
   view.world.addChild(preview);
 
   const title = h('span', { class: 'name' });
   const reason = h('span', { class: 'reason', 'aria-live': 'polite' });
+  const go = h('button', { class: 'btn', 'data-path-go': '', hidden: true, 'aria-disabled': 'true', onclick: () => { if (to && go.getAttribute('aria-disabled') !== 'true') commit(to); } });
   const banner = h('div', { class: 'placing-path frame', 'data-path-tool': '', hidden: true },
     h('span', {}, title, h('br'), reason),
-    h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel')));
+    h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel')),
+    go);
   root.append(banner);
 
   const tile = (g: Graphics, p: Point) => {
@@ -46,10 +51,11 @@ export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView)
     if (!to) return;
     if (mode === 'path') {
       const way = pathRoute(ctx.getState(), from, to);
+      go.setAttribute('aria-disabled', String(!way));
       if (!way) { setText(reason, t('land.path.none')); return; }
       for (const p of way) tile(preview, p);
       preview.fill({ color: 0x9dff9d, alpha: 0.5 });
-      setText(reason, t('land.path.end', { n: way.length }));
+      setText(reason, t(touch ? 'land.path.endTouch' : 'land.path.end', { n: way.length }));
     } else {
       const a = tileToScreen(Math.min(from.x, to.x), Math.min(from.y, to.y)), b = tileToScreen(Math.max(from.x, to.x) + 1, Math.min(from.y, to.y));
       const c = tileToScreen(Math.max(from.x, to.x) + 1, Math.max(from.y, to.y) + 1), d = tileToScreen(Math.min(from.x, to.x), Math.max(from.y, to.y) + 1);
@@ -57,7 +63,8 @@ export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView)
       const gone = inRect(from, to);
       for (const p of gone) tile(preview, p);
       if (gone.length) preview.fill({ color: 0xff8080, alpha: 0.6 });
-      setText(reason, t('land.erase.end', { n: gone.length }));
+      go.setAttribute('aria-disabled', 'false');
+      setText(reason, t(touch ? 'land.erase.endTouch' : 'land.erase.end', { n: gone.length }));
     }
   }
 
@@ -65,6 +72,10 @@ export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView)
     ctx.cancelPlacement();
     mode = m;
     from = null;
+    to = null;
+    go.hidden = !touch;
+    go.textContent = t(`land.${m}.go`);
+    go.setAttribute('aria-disabled', 'true');
     ctx.panel.close();
     setText(title, t(`land.${m}.name`));
     setText(reason, t(`land.${m}.start`));
@@ -75,8 +86,28 @@ export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView)
   function cancel() {
     mode = null;
     from = null;
+    to = null;
     preview.clear();
     banner.hidden = true;
+  }
+
+  /** Lays the path (or erases the rectangle) from the first touch to this one; ready for the next, until « Annuler ». */
+  function commit(p: Point): void {
+    if (!mode || !from) return;
+    const s = ctx.getState();
+    if (mode === 'path') {
+      const way = pathRoute(s, from, p);
+      if (!way) { show(p); return; }
+      ctx.toast(t('land.path.done', { n: layPath(s, way) }));
+    } else {
+      ctx.toast(t('land.erase.done', { n: erasePaths(s, from, p) }));
+    }
+    ctx.onStateChanged();
+    from = null;
+    to = null;
+    go.setAttribute('aria-disabled', 'true');
+    preview.clear();
+    setText(reason, t(`land.${mode}.start`));
   }
 
   view.camera.onHover((p) => { if (mode && from) show(p); });
@@ -89,20 +120,9 @@ export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView)
     handleTap(p: Point): boolean {
       if (!mode) return false;
       if (!from) { from = p; show(null); setText(reason, t(`land.${mode}.next`)); return true; }
-      const s = ctx.getState();
-      if (mode === 'path') {
-        const way = pathRoute(s, from, p);
-        if (!way) { show(p); return true; }
-        const n = layPath(s, way);
-        ctx.toast(t('land.path.done', { n }));
-      } else {
-        ctx.toast(t('land.erase.done', { n: erasePaths(s, from, p) }));
-      }
-      ctx.onStateChanged();
-      // ready for the next one, until « Annuler »
-      from = null;
-      preview.clear();
-      setText(reason, t(`land.${mode}.start`));
+      // on a touch screen, a new end shows the way first; the same touch again (or the button) lays it
+      if (touch && (!to || to.x !== p.x || to.y !== p.y)) { to = p; show(p); return true; }
+      commit(p);
       return true;
     },
   };

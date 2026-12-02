@@ -25,6 +25,8 @@ export interface GameView {
   sync(state: GameState): void;
   update(state: GameState, frame: Frame): void;
   pickVillager(world: Point): number | null;
+  /** The building drawn under a point of the world, the one in front first (null: none but flat ground). */
+  pickBuilding(world: Point): number | null;
   /** The village shown, or put aside for the kingdom map (hidden, its camera asleep). */
   setShown(on: boolean): void;
   /** Shows or hides the fine lines of the tiles' grid. */
@@ -116,7 +118,9 @@ export function createView(app: Application, state: GameState): GameView {
       visitors.update(s, frame.dtMs);
       effects.update(s, objects.chimneys, objects.fires, frame.dtMs, app.screen, season === 3);
     },
-    pickVillager: (p) => walkers.pick(p, 12),
+    // within a finger's reach on a touch screen, whatever the zoom
+    pickVillager: (p) => walkers.pick(p, Math.max(12, (window.matchMedia?.('(pointer: coarse)').matches ? 24 : 14) / camera.zoom)),
+    pickBuilding: (p) => objects.pickBuilding(p),
     setShown(on) { world.visible = on; effects.sky.visible = on; camera.active = on; camera.changed = true; },
     destroy: () => world.destroy({ children: true }),
   };

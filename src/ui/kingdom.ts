@@ -30,22 +30,27 @@ export function mountKingdom(ctx: UiContext) {
 
   const row = (k: string, v: string) => [h('dt', {}, k), h('dd', {}, v)];
 
+  // a town's card in tabs, so a phone does not scroll from the town to the war (Axel's phone review, 02/12)
+  let townTab: 'info' | 'caravan' | 'war' = 'info';
   function townCard(s: GameState, kind: TownKind): HTMLElement {
     const town = townOf(s, kind), base = TOWNS[kind];
     const rel = t(`relation.${relationLabel(townRelation(s, town))}`);
     const ratio = town.strength / Math.max(1, ourStrength(s));
     const might = t(ratio < 0.7 ? 'dip.strength.weak' : ratio > 1.3 ? 'dip.strength.strong' : 'dip.strength.even');
     const far = t('town.road', { n: base.roadDays }) + (base.riverDays ? ` · ${t('town.river', { n: base.riverDays })}` : '');
-    return h('div', { class: 'town', 'data-town': kind },
-      h('p', { class: 'kind' }, t(`town.kind.${kind}`)),
+    const tabs = h('div', { class: 'town-tabs', role: 'tablist' }, ...(['info', 'caravan', 'war'] as const).map((k) =>
+      h('button', { class: 'btn ghost', role: 'tab', 'data-town-tab': k, 'aria-selected': String(townTab === k), onclick: () => { townTab = k; render(ctx.getState()); } }, t(`town.tab.${k}`))));
+    const info = () => [
       h('p', {}, t(`town.desc.${kind}`, { lord: s.lord.name, foreign: foreignLabel(s.kingdom!.foreign) })),
       h('dl', { class: 'stats' },
         ...row(t('town.relation'), kind === 'capital' ? t('town.king', { lord: s.lord.name, label: rel }) : rel),
         ...row(t('dip.strength'), might),
         ...row(t('town.status'), t(`town.status.${town.status}`)),
-        ...row(t('town.distance'), far)),
-      caravanSection(ctx, s, kind, () => render(ctx.getState())),
-      warSection(s, kind));
+        ...row(t('town.distance'), far))];
+    return h('div', { class: 'town', 'data-town': kind },
+      h('p', { class: 'kind' }, t(`town.kind.${kind}`)),
+      tabs,
+      ...(townTab === 'caravan' ? [caravanSection(ctx, s, kind, () => render(ctx.getState()))] : townTab === 'war' ? [warSection(s, kind)] : info()));
   }
 
   /** War on that town: where the army is, what it pays us, the captain's estimate, the campaign. */

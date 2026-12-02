@@ -23,7 +23,7 @@ export interface KingdomView {
   worldOf(target: KingdomTarget): KPoint;
 }
 
-const TOWN_HIT = 60, SITE_HIT = 40;
+const TOWN_HIT = 60, SITE_HIT = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches ? 56 : 40;
 
 /**
  * The first view: the home and the towns, with their pictures and names, in the room left between the bars
