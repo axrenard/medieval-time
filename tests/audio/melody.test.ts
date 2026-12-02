@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { barChord, freqOf, phrase } from '../../src/audio/melody';
+import { barChord, freqOf, midiOf, phrase } from '../../src/audio/melody';
 import { createRng } from '../../src/sim/rng';
 
 describe('the ambient music’s composer (Axel, 02/12)', () => {
@@ -8,6 +8,9 @@ describe('the ambient music’s composer (Axel, 02/12)', () => {
     expect(freqOf(-1)).toBeCloseTo(261.63, 1); // C4
     expect(freqOf(7)).toBeCloseTo(587.33, 1); // D5
     expect(freqOf(2)).toBeCloseTo(349.23, 1); // F4: the minor third of the mode
+  });
+  it('the same notes as MIDI numbers, for the recorded instruments: D4 is 62', () => {
+    expect([midiOf(0), midiOf(-7), midiOf(-8), midiOf(7), midiOf(-3), midiOf(-14)]).toEqual([62, 50, 48, 74, 57, 38]);
   });
   it('makes calm phrases: small steps, within the range, ending long on D or A', () => {
     for (let seed = 1; seed <= 200; seed++) {

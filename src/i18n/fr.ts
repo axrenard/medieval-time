@@ -450,6 +450,7 @@ export const fr: Record<string, string> = {
   'ui.rotate': 'Changer de sens',
   'ui.music.stop': 'Couper la musique',
   'ui.music.play': 'Lancer la musique',
+  'ui.music.credit': 'La musique est composée en jouant, sur des instruments enregistrés de la Versilian Community Sample Library (domaine public).',
   'ui.rotate.no': 'Ce téléphone ne laisse pas le jeu tourner l’écran : tournez-le vous-même (rotation automatique activée).',
   'ui.hud.figures': 'Réserves et bilan',
   'town.tab.info': 'La ville',

@@ -520,7 +520,9 @@ try {
     const pn = await narrow.newPage();
     await pn.goto(url);
     await found(pn, 'Un nom de hameau assez long');
-    await pn.click('[data-action=skip-tutorial]');
+    // (a rare run found the tutorial card hidden here: say what the page showed instead)
+    const diag = () => pn.evaluate(() => ({ panel: document.querySelector('.panel:not([hidden]) #panel-title')?.textContent ?? null, placing: !!document.querySelector('.placing:not([hidden]), .placing-path:not([hidden])'), modal: document.querySelector('.modal')?.className ?? null, tutorial: window.__mt.state().tutorial, event: window.__mt.state().events.pending?.id ?? null, ui: document.querySelector('#ui')?.className, tuto: getComputedStyle(document.querySelector('.tutorial')).display, box: JSON.stringify(document.querySelector('.tutorial').getBoundingClientRect()) }));
+    try { await pn.click('[data-action=skip-tutorial]', { timeout: 5000 }); } catch (e) { console.log('DIAG tutoriel caché', width, JSON.stringify(await diag())); throw e; }
     await pn.click('[data-panel=villagers]');
     await pn.waitForTimeout(200);
     const gap = await pn.evaluate(() => document.querySelector('.panel .close').getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom);
