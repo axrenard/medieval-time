@@ -9,6 +9,7 @@ import { homeScene } from './homeScene';
 import { guideBody } from './guide';
 import { achievementsBody } from './achievements';
 import { icon } from './icons';
+import { install, installState, onInstallChange } from './install';
 
 export type HomeChoice = { slot: number; fresh: boolean };
 
@@ -18,7 +19,7 @@ const describe = (g: Exclude<SlotSummary, null | 'unreadable'>) =>
 
 export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | null, won: Record<string, string>): Promise<HomeChoice> {
   return new Promise((resolve) => {
-    const done = (c: HomeChoice) => { modal.remove(); resolve(c); };
+    const done = (c: HomeChoice) => { unwatch(); modal.remove(); resolve(c); };
     const fresh = async (n: number) => {
       const g = slots[n - 1];
       const what = g === 'unreadable' ? t('home.unreadable') : g ? describe(g) : null;
@@ -34,7 +35,7 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
           h('button', { class: g ? 'btn ghost' : 'btn', 'data-new': '', onclick: () => fresh(n) }, t('home.new'))));
     };
     // the guide or the achievements, over the home page, before playing: closed by its cross, its button, Échap or a click beside it
-    const openOver = (what: 'guide' | 'ach', title: string, body: HTMLElement) => {
+    const openOver = (what: 'guide' | 'ach' | 'install', title: string, body: HTMLElement) => {
       const close = () => { over.remove(); window.removeEventListener('keydown', onKey); };
       const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
       const over = h('div', { class: `modal event home-over home-${what}`, role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': `home-${what}-title`,
@@ -47,6 +48,14 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
       window.addEventListener('keydown', onKey);
       root.append(over);
     };
+    // install the game as a web app: the browser's own window (Chrome, Edge, Android), or how to do it by hand on an iPhone
+    const installBtn = h('button', { class: 'btn ghost', 'data-install': '', hidden: true, onclick: async () => {
+      if (installState() === 'ios') return openOver('install', t('install.title'), h('p', { class: 'text' }, t('install.ios')));
+      if (await install()) openOver('install', t('install.title'), h('p', { class: 'text' }, t('install.done')));
+    } }, icon('download'), ' ', t('install.button'));
+    const showInstall = () => installBtn.toggleAttribute('hidden', installState() === 'none');
+    showInstall();
+    const unwatch = onInstallChange(showInstall);
     const lastGame = last ? slots[last - 1] : null;
     const scene = h('div', { class: 'scene' });
     scene.innerHTML = homeScene();
@@ -62,7 +71,8 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
         ...slots.map(slotCard),
         h('div', { class: 'actions guide-link' },
           h('button', { class: 'btn ghost', 'data-guide': '', onclick: () => openOver('guide', t('guide.title'), guideBody()) }, t('guide.open')),
-          h('button', { class: 'btn ghost', 'data-ach-open': '', onclick: () => openOver('ach', t('ach.title'), achievementsBody(won)) }, t('ach.title')))));
+          h('button', { class: 'btn ghost', 'data-ach-open': '', onclick: () => openOver('ach', t('ach.title'), achievementsBody(won)) }, t('ach.title')),
+          installBtn)));
     root.append(modal);
   });
 }
