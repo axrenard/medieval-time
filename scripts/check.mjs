@@ -499,7 +499,7 @@ try {
     await pm.goto(url.replace('?debug', '?debug&seed=3'));
     await pm.waitForFunction(() => window.__mt);
     await pm.evaluate(() => { const s = window.__mt.state(); s.tutorial.skipped = true; s.rank = 'bourg'; for (const n of s.neighbors) n.absorbed = 'union'; window.__mt.setSpeed(3); });
-    const skipM = pm.locator('[data-action=skip-tutorial]'); if (await skipM.count() && await skipM.isVisible()) await skipM.click();
+    // (the tutorial is skipped in the state above: its card goes at the next frame, no need to click it, which raced with it)
     await pm.click('[data-panel=diplomacy]');
     await pm.click('[data-tab=market]');
     await pm.evaluate(() => { window.__sel = document.querySelector('.market select'); });

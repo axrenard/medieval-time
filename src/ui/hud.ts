@@ -42,6 +42,8 @@ export function mountHud(root: HTMLElement, ctx: UiContext, openFigures: () => v
   mood.el.classList.add('mood');
   const place = h('span', { class: 'place' });
   const date = h('span', { class: 'date' });
+  // a phone held sideways: a short date, so the date and the speeds keep to the resources' line (Axel, 03/12)
+  const dateShort = h('span', { class: 'date-short' });
   const weather = h('span', { class: 'chip weather', role: 'img' });
   const speedBtns = SPEED_ICONS.map((name, i) =>
     h('button', { 'aria-label': t(`ui.speed.${i}`), title: t(`ui.speed.${i}`), onclick: () => ctx.setSpeed(i as Speed) }, icon(name)));
@@ -52,7 +54,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext, openFigures: () => v
   const luxuryRow = h('div', { class: 'res goods luxury', hidden: true, ...opens }, ...CITY_GOODS.map((r) => res[r].el));
   const bar = h('div', { class: 'hud frame' },
     h('div', { class: 'res main', ...opens }, ...RESOURCES.map((r) => res[r].el), pop.el, mood.el),
-    h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)),
+    h('div', { class: 'time' }, place, date, dateShort, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)),
     goodsRow, luxuryRow);
   root.append(bar);
   // the bar's real height (it wraps on phones): panels, messages and banner are placed below it
@@ -90,6 +92,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext, openFigures: () => v
       setText(place, t(s.rank === 'hamlet' ? 'ui.place' : `ui.place.${s.rank}`, { name: s.hamletName }));
       const day = dayOf(s.tick);
       setText(date, t('date.full', { season: t(`season.${seasonOf(day)}`), year: yearOf(day), day: dayInSeason(day) }));
+      setText(dateShort, t('date.short', { season: t(`season.${seasonOf(day)}`), year: yearOf(day), day: dayInSeason(day) }));
       swapIcon(weather, WEATHER_ICON[s.weather]);
       weather.title = t(`weather.${s.weather}`);
       weather.setAttribute('aria-label', t(`weather.${s.weather}`));

@@ -323,6 +323,7 @@ export const fr: Record<string, string> = {
   'season.2': 'Automne',
   'season.3': 'Hiver',
   'date.full': '{season}, an {year}, jour {day}',
+  'date.short': '{season} {day}, an {year}',
   'weather.normal': 'Temps ordinaire',
   'weather.rain': 'Pluies',
   'weather.drought': 'Sécheresse',
