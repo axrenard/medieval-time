@@ -13,7 +13,7 @@ import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from
 import { FAUBOURG, faubourgNext, faubourgPrice, foundFaubourg } from '../sim/faubourg';
 import { kingdomGoal } from '../sim/war';
 import { callCrier, CRIER, crierPrice, crierWait } from '../sim/settlers';
-import { buyLand, clearCommons, hamletSize, LAND, landWait } from '../sim/territory';
+import { buyLand, clearCommons, hamletSize, landDeal, landWait } from '../sim/territory';
 import { atLeast, BOURG_GOODS, CITY_GOODS, GOODS, RESOURCES, type GameState, type Job, type Resource } from '../sim/types';
 import { WEATHER_EFFECTS } from '../sim/weather';
 import type { UiContext } from './context';
@@ -117,9 +117,10 @@ export function mountVillage(ctx: UiContext) {
       const left = landWait(s, k);
       return h('button', { class: 'btn ghost', 'data-land': k, 'aria-disabled': String(left > 0), onclick: act(fn, okKey, k) }, left ? t('dip.wait', { label, n: left }) : label);
     };
+    const clear = landDeal(s, 'clear'), buy = landDeal(s, 'buy');
     return [...out, h('div', { class: 'actions' },
-      btn(t('land.clear', { n: LAND.clear.tiles, wood: LAND.clear.wood, tools: LAND.clear.tools }), 'clear', () => clearCommons(s), 'land.ok.clear'),
-      btn(t('land.buy', { n: LAND.buy.tiles, gold: LAND.buy.gold }), 'buy', () => buyLand(s), 'land.ok.buy')),
+      btn(t('land.clear', { n: clear.tiles, wood: clear.wood, tools: clear.tools }), 'clear', () => clearCommons(s), 'land.ok.clear'),
+      btn(t('land.buy', { n: buy.tiles, gold: buy.gold }), 'buy', () => buyLand(s), 'land.ok.buy')),
       h('p', { class: 'note' }, t('land.help'))];
   }
 

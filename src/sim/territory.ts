@@ -77,6 +77,16 @@ export const LAND = {
   clear: { tiles: 30, wood: 30, tools: 2, days: 16, grudge: 3 },
   buy: { tiles: 40, gold: 40, days: 32, minRelation: -15 },
 };
+/** From the city on, each enlargement takes twice the tiles, for twice the price (Axel, 02/12). */
+export const LAND_CITY = 2;
+
+/** What clearing or buying land takes and gives at the village's rank. */
+export function landDeal<K extends keyof typeof LAND>(s: GameState, k: K): (typeof LAND)[K] {
+  const m = atLeast(s.rank, 'city') ? LAND_CITY : 1;
+  const d: Record<string, number> = { ...LAND[k] };
+  for (const f of ['tiles', 'wood', 'tools', 'gold']) if (f in d) d[f] *= m;
+  return d as (typeof LAND)[K];
+}
 
 type LandResult = { ok: boolean; reason?: string };
 const wait = (s: GameState, k: 'clear' | 'buy') => Math.max(0, (s.landWait?.[k] ?? 0) - dayOf(s.tick));
@@ -84,7 +94,7 @@ export const landWait = wait;
 
 /** Clear common forest and meadow into the village's land: wood and tools; the neighbours who shared them grumble. */
 export function clearCommons(s: GameState): LandResult {
-  const c = LAND.clear;
+  const c = landDeal(s, 'clear');
   if (s.rank === 'hamlet') return { ok: false, reason: 'hamlet' };
   if (wait(s, 'clear')) return { ok: false, reason: 'cooldown' };
   if (s.res.wood < c.wood || s.res.tools < c.tools) return { ok: false, reason: 'cost' };
@@ -101,7 +111,7 @@ export const SETTLERS = { chance: 0.5 };
 
 /** Buy land from the lord, unless he scorns the village. */
 export function buyLand(s: GameState): LandResult {
-  const b = LAND.buy;
+  const b = landDeal(s, 'buy');
   if (s.rank === 'hamlet') return { ok: false, reason: 'hamlet' };
   if (wait(s, 'buy')) return { ok: false, reason: 'cooldown' };
   if (s.lord.relation < b.minRelation) return { ok: false, reason: 'relation' };

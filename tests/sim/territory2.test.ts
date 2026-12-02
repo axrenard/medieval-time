@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY } from '../../src/sim/calendar';
-import { buyLand, clearCommons, LAND } from '../../src/sim/territory';
+import { buyLand, clearCommons, LAND, landDeal } from '../../src/sim/territory';
 import { hamletSize } from '../../src/sim/territory';
 import { newGame } from '../../src/sim/state';
 import type { GameState } from '../../src/sim/types';
@@ -41,5 +41,22 @@ describe('a growing territory', () => {
     expect(hamletSize(s)).toBe(land + LAND.buy.tiles);
     expect(s.res.gold).toBe(100 - LAND.buy.gold);
     expect(buyLand(s)).toEqual({ ok: false, reason: 'cooldown' });
+  });
+  it('from the city on, takes and costs twice as much (Axel, 02/12)', () => {
+    const s = village();
+    s.rank = 'bourg';
+    expect(landDeal(s, 'buy')).toEqual(LAND.buy);
+    s.rank = 'city';
+    s.res = { wood: 200, stone: 0, food: 0, gold: 200, tools: 20 } as GameState['res'];
+    s.lord.relation = 0;
+    const land = hamletSize(s);
+    expect(clearCommons(s)).toEqual({ ok: true });
+    expect(hamletSize(s)).toBe(land + 2 * LAND.clear.tiles);
+    expect(s.res.wood).toBe(200 - 2 * LAND.clear.wood);
+    expect(s.res.tools).toBe(20 - 2 * LAND.clear.tools);
+    expect(buyLand(s)).toEqual({ ok: true });
+    expect(hamletSize(s)).toBe(land + 2 * LAND.clear.tiles + 2 * LAND.buy.tiles);
+    expect(s.res.gold).toBe(200 - 2 * LAND.buy.gold);
+    expect(landDeal(s, 'clear')).toMatchObject({ tiles: 60, wood: 60, tools: 4, days: LAND.clear.days });
   });
 });
