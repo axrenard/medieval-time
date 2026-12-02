@@ -6,7 +6,7 @@ import { tileToScreen } from './iso';
 import { C } from './palette';
 import { borderEdges } from './fence';
 import { workOf } from '../sim/build';
-import { gateOf } from '../sim/trail';
+import { gateOf, isTrail } from '../sim/trail';
 import { bridgeRuns, roadLine } from './roadDecor';
 import { drawBridge } from './bridge';
 import { sprite, type Textures } from './textures';
@@ -256,7 +256,7 @@ export class TerrainLayer {
    * and where many ways meet, the bands pile up into a well-trodden track.
    * From the rank of bourg, the ways are paved: stone roads with a kerb and cobbles.
    */
-  setPaths(ways: Point[][], paved = false, own: Point[][] = []): void {
+  setPaths(ways: Point[][], paved = false, own: Point[] = []): void {
     const g = this.paths.clear();
     if (!paved) {
       for (const way of ways) {
@@ -266,16 +266,10 @@ export class TerrainLayer {
         for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
         g.stroke({ width: 10, color: C.path, alpha: this.winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
       }
-      // the village's own paths (Axel, 02/12): a beaten earth track, its edges darker
-      const track = (width: number, color: number) => {
-        for (const [p, q] of own) { const a = tileToScreen(p.x, p.y), b = tileToScreen(q.x, q.y); g.moveTo(a.x, a.y).lineTo(b.x, b.y); }
-        g.stroke({ width, color, cap: 'round', join: 'round' });
-      };
-      if (own.length) { track(15, this.winter ? 0xb7c0c7 : 0x7d6238); track(12, this.winter ? 0xe3e8ec : 0xb59a6a); }
+      this.ownPaths(g, own, false);
       this.footbridges(g, ways);
       return;
     }
-    ways = [...ways, ...own];
     // each stretch of road once, however many ways share it
     const segs = new Map<string, [Point, Point]>();
     for (const way of ways)
@@ -301,7 +295,136 @@ export class TerrainLayer {
           g.ellipse(x, y, 1.9, 1.1).fill(this.winter ? 0xd5dee6 : (k + (side > 0 ? 1 : 0)) % 3 ? C.stone : C.stoneLight);
         }
     }
+    this.ownPaths(g, own, true);
     this.footbridges(g, ways);
+  }
+
+  /**
+   * The village's own paths (Axel, 02/12), tile by tile, meeting square at the tiles' sides: a verge of trodden grass,
+   * a darker rim, beaten earth with two cart ruts, flecks, pebbles and tufts of grass on the verges; from the bourg,
+   * cobbles between two kerbs of stone. Snow-packed in winter.
+   */
+  private ownPaths(g: Graphics, tiles: Point[], paved: boolean): void {
+    if (!tiles.length) return;
+    const w = this.winter, m = this.state.map, set = new Set(tiles.map((p) => idx(m, p.x, p.y)));
+    const has = (x: number, y: number) => x >= 0 && y >= 0 && x < m.size && y < m.size && (set.has(idx(m, x, y)) || isTrail(m, x, y));
+    // a steady chance for each tile (the same every time it is drawn)
+    const rnd = (x: number, y: number, k: number) => {
+      let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k + 1, 1274126177);
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const at = (u: number, v: number) => tileToScreen(u, v);
+    const quad = (x0: number, y0: number, x1: number, y1: number) => {
+      const a = at(x0, y0), b = at(x1, y0), c = at(x1, y1), d = at(x0, y1);
+      return [a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y];
+    };
+    const arms = (p: Point) => ({ e: has(p.x + 1, p.y), wst: has(p.x - 1, p.y), s: has(p.x, p.y + 1), n: has(p.x, p.y - 1) });
+    // the middle of a tile at half-width h, its free corners rounded (a dead end, a lone tile, the outside of a turn)
+    const rounded = (a: ReturnType<typeof arms>) => [!a.n && !a.wst, !a.n && !a.e, !a.e && !a.s, !a.s && !a.wst];
+    const centre = (p: Point, h: number) => {
+      const lo = 0.5 - h, hi = 0.5 + h, r = h * 0.9, round = rounded(arms(p)), pts: number[] = [];
+      const corners: [number, number, number, number, number][] = [[lo, lo, lo + r, lo + r, Math.PI], [hi, lo, hi - r, lo + r, 1.5 * Math.PI], [hi, hi, hi - r, hi - r, 0], [lo, hi, lo + r, hi - r, 0.5 * Math.PI]];
+      corners.forEach(([cu, cv, au, av, from], k) => {
+        if (!round[k]) { const s = at(p.x + cu, p.y + cv); pts.push(s.x, s.y); return; }
+        for (let j = 0; j <= 5; j++) { const th = from + (j / 5) * (Math.PI / 2), s = at(p.x + au + r * Math.cos(th), p.y + av + r * Math.sin(th)); pts.push(s.x, s.y); }
+      });
+      return pts;
+    };
+    // the shape at half-width h: the middle of the tile, and an arm to the side of each neighbour
+    const shape = (h: number, color: number, alpha = 1) => {
+      const lo = 0.5 - h, hi = 0.5 + h;
+      for (const p of tiles) {
+        const { x, y } = p, a = arms(p);
+        g.poly(centre(p, h));
+        if (a.e) g.poly(quad(x + hi, y + lo, x + 1, y + hi));
+        if (a.wst) g.poly(quad(x, y + lo, x + lo, y + hi));
+        if (a.s) g.poly(quad(x + lo, y + hi, x + hi, y + 1));
+        if (a.n) g.poly(quad(x + lo, y, x + hi, y + lo));
+      }
+      g.fill({ color, alpha });
+    };
+    const inside = (p: Point, u: number, v: number, h: number) => {
+      const fu = u - p.x, fv = v - p.y, lo = 0.5 - h, hi = 0.5 + h, a = arms(p), r = h * 0.9;
+      const midU = fu >= lo && fu <= hi, midV = fv >= lo && fv <= hi;
+      if (midU && midV) {
+        // not in a rounded corner's cut
+        const cu = fu < lo + r ? lo + r : fu > hi - r ? hi - r : null, cv = fv < lo + r ? lo + r : fv > hi - r ? hi - r : null;
+        const k = cu === null || cv === null ? -1 : cv < 0.5 ? (cu < 0.5 ? 0 : 1) : cu < 0.5 ? 3 : 2;
+        return k < 0 || !rounded(a)[k] || Math.hypot(fu - cu!, fv - cv!) <= r;
+      }
+      return (midV && ((fu > hi && a.e) || (fu < lo && a.wst))) || (midU && ((fv > hi && a.s) || (fv < lo && a.n)));
+    };
+    const BODY = 0.29;
+    shape(0.41, w ? 0xd3dadf : 0x6c7a3a, w ? 0.6 : 0.32);
+    if (paved) {
+      shape(0.34, w ? 0xb4bcc2 : 0x6f6a60);
+      shape(0.3, w ? 0xdfe4e8 : 0x8f897d);
+      // cobbles in staggered rows
+      const tones = w ? [0xeef1f3, 0xe2e7ea, 0xf6f8f9] : [0xb9b2a4, 0xa69f91, 0xc8c1b3];
+      for (const p of tiles)
+        for (let r = 0; r < 8; r++)
+          for (let c = 0; c < 8; c++) {
+            const u = p.x + 0.0625 + c * 0.125 + (r % 2 ? 0.0625 : 0), v = p.y + 0.0625 + r * 0.125;
+            if (u > p.x + 1 || !inside(p, u, v, 0.27)) continue;
+            g.poly(quad(u - 0.05, v - 0.05, u + 0.05, v + 0.05)).fill(tones[Math.floor(rnd(p.x * 8 + c, p.y * 8 + r, 1) * 3)]).stroke({ width: 0.5, color: w ? 0xb4bcc2 : 0x77705f });
+          }
+      return;
+    }
+    shape(0.32, w ? 0xb9c0c5 : 0x8a6c42);
+    shape(BODY, w ? 0xdde2e6 : 0xb4966a);
+    for (const p of tiles) {
+      const { x, y } = p, a = arms(p);
+      // bites of the rim into the earth, so the edges are not ruled
+      for (let k = 0; k < 6; k++) {
+        const side = Math.floor(rnd(x, y, k) * 4), t = 0.25 + rnd(x, y, k + 10) * 0.5, off = BODY - 0.02;
+        const [u, v] = side === 0 ? [x + t, y + 0.5 - off] : side === 1 ? [x + t, y + 0.5 + off] : side === 2 ? [x + 0.5 - off, y + t] : [x + 0.5 + off, y + t];
+        if (!inside(p, u, v, BODY)) continue;
+        const s = at(u, v);
+        g.ellipse(s.x, s.y, 2.6 + rnd(x, y, k + 20) * 2, 1.1 + rnd(x, y, k + 30)).fill({ color: w ? 0xc4cbd0 : 0x957650, alpha: 0.6 });
+      }
+      // flecks of darker earth
+      for (let k = 0; k < 4; k++) {
+        const u = x + 0.25 + rnd(x, y, k + 40) * 0.5, v = y + 0.25 + rnd(x, y, k + 50) * 0.5;
+        if (!inside(p, u, v, BODY - 0.04)) continue;
+        const s = at(u, v);
+        g.ellipse(s.x, s.y, 2 + rnd(x, y, k + 60) * 2.4, 0.9 + rnd(x, y, k + 70) * 0.8).fill({ color: w ? 0xb8b2a4 : 0x9c7d50, alpha: w ? 0.35 : 0.45 });
+      }
+      // two cart ruts along the way, a little wavering (they meet the next tile's at its side); where ways cross, only
+      // on the arms: the middle is trodden all over
+      const rut = (pts: [number, number][]) => { const s0 = at(...pts[0]); g.moveTo(s0.x, s0.y); for (const q of pts.slice(1)) { const s = at(...q); g.lineTo(s.x, s.y); } };
+      const wob = (k: number) => (rnd(x, y, 140 + k) - 0.5) * 0.05;
+      const cross = [a.e, a.wst, a.s, a.n].filter(Boolean).length >= 3, lo = 0.5 - BODY, hi = 0.5 + BODY;
+      for (const [k, d] of [[0, -0.11], [1, 0.11]] as const) {
+        if (cross) {
+          if (a.wst) rut([[x, y + 0.5 + d], [x + lo, y + 0.5 + d + wob(k)]]);
+          if (a.e) rut([[x + hi, y + 0.5 + d + wob(k + 2)], [x + 1, y + 0.5 + d]]);
+          if (a.n) rut([[x + 0.5 + d, y], [x + 0.5 + d + wob(k + 4), y + lo]]);
+          if (a.s) rut([[x + 0.5 + d + wob(k + 6), y + hi], [x + 0.5 + d, y + 1]]);
+          continue;
+        }
+        if (a.e || a.wst) { const u0 = a.wst ? x : x + 0.5, u1 = a.e ? x + 1 : x + 0.5; rut([[u0, y + 0.5 + d], [(u0 + u1) / 2, y + 0.5 + d + wob(k)], [u1, y + 0.5 + d]]); }
+        if (a.s || a.n) { const v0 = a.n ? y : y + 0.5, v1 = a.s ? y + 1 : y + 0.5; rut([[x + 0.5 + d, v0], [x + 0.5 + d + wob(k + 8), (v0 + v1) / 2], [x + 0.5 + d, v1]]); }
+      }
+      g.stroke({ width: w ? 1.6 : 1.3, color: w ? 0xa1968a : 0x93744a, alpha: w ? 0.55 : 0.7 });
+      // pebbles
+      for (let k = 0; k < 3; k++) {
+        const u = x + 0.2 + rnd(x, y, k + 80) * 0.6, v = y + 0.2 + rnd(x, y, k + 90) * 0.6;
+        if (!inside(p, u, v, BODY - 0.03)) continue;
+        const s = at(u, v), r = 0.7 + rnd(x, y, k + 100) * 0.6;
+        g.ellipse(s.x, s.y, r * 1.4, r).fill(rnd(x, y, k + 110) < 0.5 ? (w ? 0xe9edf0 : 0xc9b48a) : (w ? 0xc6cdd2 : 0x8e8576)).stroke({ width: 0.4, color: w ? 0xa9b2b8 : 0x6e6658, alpha: 0.8 });
+      }
+      // tufts of grass on the verges, where no way goes on
+      if (w) continue;
+      const sides: [boolean, number, number][] = [[a.n, 0, -1], [a.s, 0, 1], [a.wst, -1, 0], [a.e, 1, 0]];
+      for (const [open, dx, dy] of sides) {
+        if (open || rnd(x, y, 120 + dx * 3 + dy) < 0.35) continue;
+        const t = 0.3 + rnd(x, y, 130 + dx * 3 + dy) * 0.4, off = BODY + 0.06;
+        const s = at(dx ? x + 0.5 + dx * off : x + t, dy ? y + 0.5 + dy * off : y + t);
+        g.moveTo(s.x, s.y).lineTo(s.x - 1.6, s.y - 4).moveTo(s.x, s.y).lineTo(s.x, s.y - 5).moveTo(s.x, s.y).lineTo(s.x + 1.6, s.y - 4);
+      }
+      g.stroke({ width: 0.9, color: 0x4f7a32 });
+    }
   }
 
   /**

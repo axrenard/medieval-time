@@ -60,23 +60,8 @@ export function erasePaths(s: GameState, a: Point, b: Point): number {
   return gone;
 }
 
-/** The paths as stretches from tile centre to tile centre (for drawing); a lone tile, a stretch on the spot. */
-export function pathStretches(s: GameState): Point[][] {
-  const m = s.map, occ = occupancy(s), out: Point[][] = [];
-  // a building raised on a path (the faubourg's houses, say) hides it
-  const shown = (x: number, y: number) => isPath(m, x, y) && (occ[idx(m, x, y)] === -1 || !!BUILDINGS[s.buildings.find((b) => b.id === occ[idx(m, x, y)])?.type ?? 'hut'].walkable);
-  for (const i of m.paths ?? []) {
-    const x = i % m.size, y = (i / m.size) | 0;
-    if (!shown(x, y)) continue;
-    const c = { x: x + 0.5, y: y + 0.5 };
-    let alone = true;
-    for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]] as const) {
-      const joined = shown(x + dx, y + dy) || isTrail(m, x + dx, y + dy);
-      if (joined) alone = false;
-      // each stretch once (towards the right and down), and onto the trail
-      if (joined && (dx > 0 || dy > 0 || !isPath(m, x + dx, y + dy))) out.push([c, { x: x + dx + 0.5, y: y + dy + 0.5 }]);
-    }
-    if (alone) out.push([c, { x: c.x + 0.01, y: c.y + 0.01 }]);
-  }
-  return out;
+/** The path tiles to draw: not those under a building that stands on them (the faubourg's houses, say). */
+export function shownPaths(s: GameState): Point[] {
+  const m = s.map, occ = occupancy(s), byId = new Map(s.buildings.map((b) => [b.id, b]));
+  return (m.paths ?? []).filter((i) => occ[i] === -1 || !!BUILDINGS[byId.get(occ[i])?.type ?? 'hut'].walkable).map((i) => ({ x: i % m.size, y: (i / m.size) | 0 }));
 }
