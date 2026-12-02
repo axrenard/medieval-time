@@ -30,6 +30,7 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
   const body = h('div', { class: 'card' },
     place,
     h('p', { class: 'note' }, t('ui.menu.about')),
+    h('p', { class: 'note' }, t('ui.music.credit')),
     ...(ctx.storageAvailable ? [] : [h('p', { class: 'note' }, t('ui.noStorage'))]),
     h('div', { class: 'actions' },
       h('button', { class: 'btn ghost', 'data-action': 'guide', onclick: openGuide }, t('guide.open')),

@@ -11,6 +11,12 @@ export function freqOf(degree: number): number {
   return D4 * 2 ** (octave + DORIAN[step] / 12);
 }
 
+/** The same degree as a MIDI number (D4 is 62): which recorded note to play, and how far to tune it. */
+export function midiOf(degree: number): number {
+  const octave = Math.floor(degree / 7), step = ((degree % 7) + 7) % 7;
+  return 62 + 12 * octave + DORIAN[step];
+}
+
 export type Note = { degree: number; beats: number };
 
 /**

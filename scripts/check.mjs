@@ -499,7 +499,7 @@ try {
     await pm.goto(url.replace('?debug', '?debug&seed=3'));
     await pm.waitForFunction(() => window.__mt);
     await pm.evaluate(() => { const s = window.__mt.state(); s.tutorial.skipped = true; s.rank = 'bourg'; for (const n of s.neighbors) n.absorbed = 'union'; window.__mt.setSpeed(3); });
-    const skipM = pm.locator('[data-action=skip-tutorial]'); if (await skipM.count() && await skipM.isVisible()) await skipM.click();
+    // (the tutorial is skipped in the state above: its card goes at the next frame, no need to click it, which raced with it)
     await pm.click('[data-panel=diplomacy]');
     await pm.click('[data-tab=market]');
     await pm.evaluate(() => { window.__sel = document.querySelector('.market select'); });
@@ -520,7 +520,9 @@ try {
     const pn = await narrow.newPage();
     await pn.goto(url);
     await found(pn, 'Un nom de hameau assez long');
-    await pn.click('[data-action=skip-tutorial]');
+    // (a rare run found the tutorial card hidden here: say what the page showed instead)
+    const diag = () => pn.evaluate(() => ({ panel: document.querySelector('.panel:not([hidden]) #panel-title')?.textContent ?? null, placing: !!document.querySelector('.placing:not([hidden]), .placing-path:not([hidden])'), modal: document.querySelector('.modal')?.className ?? null, tutorial: window.__mt.state().tutorial, event: window.__mt.state().events.pending?.id ?? null, ui: document.querySelector('#ui')?.className, tuto: getComputedStyle(document.querySelector('.tutorial')).display, box: JSON.stringify(document.querySelector('.tutorial').getBoundingClientRect()) }));
+    try { await pn.click('[data-action=skip-tutorial]', { timeout: 5000 }); } catch (e) { console.log('DIAG tutoriel caché', width, JSON.stringify(await diag())); throw e; }
     await pn.click('[data-panel=villagers]');
     await pn.waitForTimeout(200);
     const gap = await pn.evaluate(() => document.querySelector('.panel .close').getBoundingClientRect().top - document.querySelector('.hud').getBoundingClientRect().bottom);
