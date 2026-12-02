@@ -140,7 +140,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     handleKingdomTap(hit) {
       if (events.isOpen() || ctx.getState().ended || !hit) return;
       if (hit === 'home') return ctx.toggleKingdom();
-      if ('town' in hit) kingdom.showTown(hit.town); else kingdom.showSite(hit.site);
+      if ('town' in hit) kingdom.showTown(hit.town); else if ('hanse' in hit) kingdom.showHanse(hit.hanse); else kingdom.showSite(hit.site);
     },
     handleTap(tile, world) {
       if (events.isOpen() || ctx.getState().ended) return;

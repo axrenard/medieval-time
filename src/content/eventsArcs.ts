@@ -27,9 +27,9 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'witch_trial', when: [B, { alive: 'elder', is: false }, { alive: 'healer' }, { flag: 'healer', is: true }, { alive: 'priest' }], weight: 3, once: true,
     choices: [
-      { id: 'defend', effects: [{ moodOf: 'priest', add: -20 }, { mood: -3 }, { flag: 'bertille_known', set: true }, { moodOf: 'healer', add: 15 }], chronicle: true },
-      { id: 'church', effects: [{ leave: 'healer' }, { moodOf: 'priest', add: 15 }], chronicle: true },
-      { id: 'hide', requires: [{ alive: 'friar' }], effects: [{ flag: 'healer_hidden', set: true }, { later: 'healer_back', days: 8 }, { moodOf: 'friar', add: 5 }], chronicle: true },
+      { id: 'defend', effects: [{ voice: 'church', add: -15 }, { voice: 'commons', add: 10 }, { moodOf: 'priest', add: -20 }, { mood: -3 }, { flag: 'bertille_known', set: true }, { moodOf: 'healer', add: 15 }], chronicle: true },
+      { id: 'church', effects: [{ voice: 'church', add: 15 }, { voice: 'commons', add: -10 }, { leave: 'healer' }, { moodOf: 'priest', add: 15 }], chronicle: true },
+      { id: 'hide', requires: [{ alive: 'friar' }], effects: [{ voice: 'church', add: -5 }, { flag: 'healer_hidden', set: true }, { later: 'healer_back', days: 8 }, { moodOf: 'friar', add: 5 }], chronicle: true },
     ],
   },
   {
@@ -123,9 +123,9 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'hospice', when: [B, { alive: 'friar' }], weight: 3, once: true,
     choices: [
-      { id: 'tax', effects: [{ unlock: 'hospice' }, { res: 'gold', add: 60 }, { mood: -2 }, { moodOf: 'friar', add: 15 }, { flag: 'hospice_promise', set: false }], chronicle: true },
-      { id: 'purse', effects: [{ unlock: 'hospice' }, { moodOf: 'friar', add: 15 }, { flag: 'hospice_promise', set: false }], chronicle: true },
-      { id: 'refuse', effects: [{ moodOf: 'friar', add: -20 }, { when: [{ flag: 'hospice_promise', is: true }], then: [{ mood: -2 }] }] },
+      { id: 'tax', effects: [{ voice: 'guilds', add: -15 }, { voice: 'church', add: 10 }, { voice: 'commons', add: 10 }, { unlock: 'hospice' }, { res: 'gold', add: 60 }, { mood: -2 }, { moodOf: 'friar', add: 15 }, { flag: 'hospice_promise', set: false }], chronicle: true },
+      { id: 'purse', effects: [{ voice: 'church', add: 10 }, { voice: 'commons', add: 10 }, { unlock: 'hospice' }, { moodOf: 'friar', add: 15 }, { flag: 'hospice_promise', set: false }], chronicle: true },
+      { id: 'refuse', effects: [{ voice: 'church', add: -10 }, { voice: 'commons', add: -10 }, { moodOf: 'friar', add: -20 }, { when: [{ flag: 'hospice_promise', is: true }], then: [{ mood: -2 }] }] },
     ],
   },
   // the school's children grown: one of them, a clerk, keeps the town's parchments (M7)
@@ -171,9 +171,9 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'banal_mill', when: [B, { alive: 'miller' }, { built: 'mill' }], weight: 3, once: true,
     choices: [
-      { id: 'impose', effects: [{ rent: 'banal', gold: 12 }, { flag: 'banal', set: true }, { moodOf: 'miller', add: 15 }], chronicle: true },
-      { id: 'small', effects: [{ rent: 'banal', gold: 5 }, { moodOf: 'miller', add: 5 }] },
-      { id: 'refuse', effects: [{ moodOf: 'miller', add: -10 }] },
+      { id: 'impose', effects: [{ voice: 'commons', add: -15 }, { rent: 'banal', gold: 12 }, { flag: 'banal', set: true }, { moodOf: 'miller', add: 15 }], chronicle: true },
+      { id: 'small', effects: [{ voice: 'commons', add: -5 }, { rent: 'banal', gold: 5 }, { moodOf: 'miller', add: 5 }] },
+      { id: 'refuse', effects: [{ voice: 'commons', add: 5 }, { moodOf: 'miller', add: -10 }] },
     ],
   },
   // her secret: a steel that does not break (M7)
@@ -220,16 +220,16 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'fake_relic', when: [B, { flag: 'relic', is: true }, { alive: 'priest' }, { alive: 'merchant' }], weight: 3, once: true,
     choices: [
-      { id: 'secret', effects: [{ flag: 'relic_lie', set: true }, { moodOf: 'priest', add: 5 }] },
-      { id: 'truth', effects: [{ flag: 'relic', set: false }, { moodOf: 'priest', add: -30 }, { mood: 2 }, { flag: 'honest', set: true }], chronicle: true },
-      { id: 'priest', effects: [{ flag: 'relic_lie', set: true }, { moodOf: 'priest', add: 10 }, { moodOf: 'friar', add: -15 }] },
+      { id: 'secret', effects: [{ voice: 'church', add: 5 }, { flag: 'relic_lie', set: true }, { moodOf: 'priest', add: 5 }] },
+      { id: 'truth', effects: [{ voice: 'church', add: -15 }, { voice: 'commons', add: 5 }, { flag: 'relic', set: false }, { moodOf: 'priest', add: -30 }, { mood: 2 }, { flag: 'honest', set: true }], chronicle: true },
+      { id: 'priest', effects: [{ voice: 'church', add: 10 }, { flag: 'relic_lie', set: true }, { moodOf: 'priest', add: 10 }, { moodOf: 'friar', add: -15 }] },
     ],
   },
   {
     id: 'canon', when: [CITY, { alive: 'priest' }], weight: 2, once: true,
     choices: [
-      { id: 'let', effects: [{ leave: 'priest' }, { relation: 'lord', add: 15 }, { flag: 'canon_friend', set: true }], chronicle: true },
-      { id: 'keep', effects: [{ moodOf: 'priest', add: -25 }] },
+      { id: 'let', effects: [{ voice: 'church', add: 5 }, { leave: 'priest' }, { relation: 'lord', add: 15 }, { flag: 'canon_friend', set: true }], chronicle: true },
+      { id: 'keep', effects: [{ voice: 'church', add: -10 }, { moodOf: 'priest', add: -25 }] },
     ],
   },
   // ---- Lambert: trust is the only coin that keeps its value (his loan: merchant_repay)
@@ -254,6 +254,26 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'lambert_rises', when: [{ alive: 'merchant' }], weight: 0, forced: true,
     choices: [{ id: 'welcome', effects: [{ res: 'gold', add: 80 }, { moodOf: 'merchant', add: 20 }, { flag: 'lambert_partner', set: true }, { rent: 'lambert', gold: 10, of: 'merchant' }], chronicle: true }],
+  },
+  // the hanse: the league of the merchant towns (M5)
+  {
+    id: 'hanse', when: [CITY, { alive: 'merchant' }], weight: 3, once: true,
+    choices: [
+      { id: 'join', effects: [{ hanse: 'join' }, { relation: 'lord', add: -25 }, { moodOf: 'merchant', add: 20 }, { voice: 'guilds', add: 10 }], chronicle: true },
+      { id: 'secret', effects: [{ hanse: 'secret' }, { moodOf: 'merchant', add: 10 }], chronicle: true },
+      { id: 'refuse', effects: [{ relation: 'lord', add: 5 }, { moodOf: 'merchant', add: -15 }] },
+    ],
+  },
+  {
+    id: 'hanse_found', when: [{ flag: 'hanse_secret', is: true }], weight: 0, forced: true,
+    choices: [{ id: 'endure', effects: [{ relation: 'lord', add: -40 }, { flag: 'hanse_secret', set: false }, { later: 'lord_punitive', days: 8 }], chronicle: true }],
+  },
+  {
+    id: 'hanse_privilege', when: [{ rank: 'kingdom' }, { flag: 'hanse', is: true }, { alive: 'merchant' }], weight: 3, once: true,
+    choices: [
+      { id: 'grant', effects: [{ res: 'gold', add: 200 }, { voice: 'guilds', add: -10 }, { moodOf: 'merchant', add: 10 }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'merchant', add: -15 }, { voice: 'guilds', add: 5 }] },
+    ],
   },
   // ---- Garin: the rope feeds nobody (the thief: events.ts; the ford: brigands)
   {
@@ -292,12 +312,29 @@ export const ARC_EVENTS: EventDef[] = [
       { id: 'deliver', effects: [{ relation: 'lord', add: 10 }, { flag: 'thibaut_fled', set: true }], chronicle: true },
     ],
   },
+  // ---- Josse and the council (M4): the vote, then the mayor
+  {
+    id: 'council_vote', when: [B, { flag: 'council', is: true }], weight: 4, once: true,
+    choices: [
+      { id: 'accept', effects: [{ flag: 'council_votes', set: true }, { voice: 'guilds', add: 15 }], chronicle: true },
+      { id: 'tax', effects: [{ flag: 'council_tax_vote', set: true }, { voice: 'guilds', add: 5 }] },
+      { id: 'refuse', effects: [{ voice: 'guilds', add: -15 }, { flag: 'josse_opposition', set: true }] },
+    ],
+  },
+  {
+    id: 'mayor', when: [CITY, { flag: 'council', is: true }], weight: 3, once: true,
+    choices: [
+      { id: 'elect', effects: [{ flag: 'mayor_josse', set: true }, { voice: 'guilds', add: 10 }], chronicle: true },
+      { id: 'refuse', effects: [{ voice: 'guilds', add: -20 }, { flag: 'josse_opposition', set: true }] },
+      { id: 'stand', chronicle: true, effects: [{ when: [{ election: true }], then: [{ flag: 'mayor_chief', set: true }, { voice: 'commons', add: 5 }], otherwise: [{ flag: 'mayor_josse', set: true }, { voice: 'guilds', add: -10 }] }] },
+    ],
+  },
   // ---- Josse: a freedom granted becomes a right (the monopoly: guild_privilege)
   {
     id: 'guild_door', when: [B, { flag: 'guild_monopoly', is: true }], weight: 2, once: true,
     choices: [
-      { id: 'break', effects: [{ flag: 'guild_monopoly', set: false }, { mood: -3 }, { arrive: 3 }], chronicle: true },
-      { id: 'keep', effects: [{ res: 'gold', add: 15 }] },
+      { id: 'break', effects: [{ voice: 'guilds', add: -20 }, { voice: 'commons', add: 10 }, { flag: 'guild_monopoly', set: false }, { mood: -3 }, { arrive: 3 }], chronicle: true },
+      { id: 'keep', effects: [{ voice: 'guilds', add: 10 }, { voice: 'commons', add: -5 }, { res: 'gold', add: 15 }] },
     ],
   },
   // ---- Bertrand: a victory that is plundered is paid for twice
@@ -305,8 +342,8 @@ export const ARC_EVENTS: EventDef[] = [
     id: 'veterans', when: [CITY, { alive: 'captain' }], weight: 2, once: true,
     choices: [
       // a pension each season, for good (M6)
-      { id: 'pay', effects: [{ rent: 'pensions', gold: -8 }, { mood: 3 }, { moodOf: 'captain', add: 15 }, { flag: 'pensions', set: true }], chronicle: true },
-      { id: 'refuse', effects: [{ moodOf: 'captain', add: -15 }, { mood: -2 }] },
+      { id: 'pay', effects: [{ voice: 'commons', add: 5 }, { rent: 'pensions', gold: -8 }, { mood: 3 }, { moodOf: 'captain', add: 15 }, { flag: 'pensions', set: true }], chronicle: true },
+      { id: 'refuse', effects: [{ voice: 'commons', add: -5 }, { moodOf: 'captain', add: -15 }, { mood: -2 }] },
     ],
   },
 ];

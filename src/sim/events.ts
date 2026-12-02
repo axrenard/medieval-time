@@ -23,6 +23,8 @@ import { ARMY, soldiers, warAsked } from './army';
 import { campaignStep, sackTown, settleTownRevolt, siegeDefense } from './war';
 import { makeVillager } from './state';
 import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
+import { addVoice, electionWon } from './voices';
+import { joinHanse } from './hanse';
 
 export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
@@ -76,6 +78,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('grudge' in c) return (s.grudge ?? 0) >= c.grudge;
   if ('against' in c) return s.kingdom?.campaign?.town === c.against;
   if ('school' in c) return schoolOpen(s) === c.school;
+  if ('election' in c) return electionWon(s) === c.election;
   if ('belowRank' in c) return RANKS.indexOf(s.rank) < RANKS.indexOf(c.belowRank);
   if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
@@ -193,6 +196,8 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
     else if ('grudge' in e) s.grudge = Math.max(0, (s.grudge ?? 0) + e.grudge);
+    else if ('voice' in e) addVoice(s, e.voice, e.add);
+    else if ('hanse' in e) joinHanse(s, e.hanse === 'secret');
     else if ('plague' in e) {
       const n = e.plague - (s.buildings.some((b) => b.type === 'hospice' && b.built && !b.ruined) ? 1 : 0);
       for (let k = 0; k < n; k++) { const v = target(s, rng, 'random', ev); if (v) killVillager(s, v, 'misfortune'); }

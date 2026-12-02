@@ -26,14 +26,16 @@ const NO_ROBBERS = fixedRng([0.99]), ROBBERS = fixedRng([0]);
 describe('the towns’ prices', () => {
   it('cheap where it is made, dear where it is wanted; spices only at the port and the capital', () => {
     const s = town();
-    expect(townPrice(s, 'port', 'spice', 'buy')).toBe(70);
+    // what a town makes it sells at 0.9 and buys back at 0.7 (inverted on 02/12: no profit in going round)
+    expect(townPrice(s, 'port', 'spice', 'buy')).toBe(90);
+    expect(townPrice(s, 'port', 'spice', 'sell')).toBe(70);
     expect(townPrice(s, 'capital', 'fur', 'sell')).toBe(98);
     expect(townPrice(s, 'mine', 'wood', 'sell')).toBe(14);
-    expect(townPrice(s, 'fort', 'iron', 'buy')).toBe(21);
+    expect(townPrice(s, 'fort', 'iron', 'buy')).toBe(27);
     expect(townPrice(s, 'mine', 'spice', 'buy')).toBeNull();
-    expect(townPrice(s, 'capital', 'spice', 'buy')).toBe(100);
+    expect(townPrice(s, 'capital', 'spice', 'buy')).toBe(154); // the court wants them: it sells them dearer still
     townOfKind(s, 'fort').relation = 100;
-    expect(townPrice(s, 'fort', 'iron', 'buy')).toBe(19);
+    expect(townPrice(s, 'fort', 'iron', 'buy')).toBe(24);
   });
 });
 const townOfKind = (s: GameState, k: string) => s.kingdom!.towns.find((t) => t.kind === k)!;
@@ -44,7 +46,7 @@ describe('a caravan', () => {
     toDay(s, 40);
     expect(sendCaravan(s, 'fort', 'road', { food: 2 }, { iron: 1 }, 0).ok).toBe(true);
     expect(s.res.food).toBe(280);
-    expect(s.res.gold).toBe(1000 - CARAVAN.cost - 21);
+    expect(s.res.gold).toBe(1000 - CARAVAN.cost - 27);
     const c = caravans(s)[0];
     expect(c).toMatchObject({ town: 'fort', route: 'road', depart: 40, arrive: 48, back: 56 });
     expect(caravanAt(c, 44)).toEqual({ leg: 'out', t: 0.5 });
@@ -52,7 +54,7 @@ describe('a caravan', () => {
     toDay(s, 48); dailyCaravans(s, NO_ROBBERS);
     toDay(s, 56); dailyCaravans(s, NO_ROBBERS);
     expect(caravans(s)).toHaveLength(0);
-    expect(s.res.gold).toBe(1000 - CARAVAN.cost - 21 + 28);
+    expect(s.res.gold).toBe(1000 - CARAVAN.cost - 27 + 28);
     expect(s.res.iron).toBe(10);
   });
   it('robbed, it brings back half', () => {

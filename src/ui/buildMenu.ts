@@ -6,6 +6,8 @@ import { atLeast, type BuildingType, type GameState, type Resource } from '../si
 import type { UiContext } from './context';
 import { h } from './dom';
 import { costNodes } from './icons';
+import { VOTED_BUILDING } from '../sim/voices';
+import { councilAllows } from './vote';
 
 /** The palisade and the stone wall are not placed: they are raised all around the land, after a confirmation. */
 const FENCES = {
@@ -52,8 +54,9 @@ export function mountBuildMenu(ctx: UiContext) {
     const tag = def.city ? 'ui.cityOnly' : def.bourg ? 'ui.bourgOnly' : def.village ? 'ui.villageOnly' : '';
     const el = h('button', {
       class: 'item', 'data-building': type,
-      onclick: () => {
+      onclick: async () => {
         if (!affordable(ctx.getState(), type)) return;
+        if ((costOf(ctx.getState(), type).gold ?? 0) >= VOTED_BUILDING && !(await councilAllows(ctx, 'building'))) return;
         if (isFence(type)) void raise(type); else ctx.startPlacement(type);
       },
     },

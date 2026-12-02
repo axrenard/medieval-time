@@ -7,6 +7,7 @@ import type { ActionResult } from './diplomacy';
 import { choiceAllowed, DEFAULT_COOLDOWN, holds, neighborsFor, resolve, trigger } from './events';
 import type { Rng } from './rng';
 import type { GameState } from './types';
+import { VOICE, voiceHigh } from './voices';
 
 /** The harvest feast: a mark for the player. Once a year, in autumn, as soon as the granaries hold 8 days of what the village eats (a season's worth: enough to face the winter). */
 export const HARVEST_FEAST = { days: 8 };
@@ -42,5 +43,7 @@ export function organise(s: GameState, rng: Rng, id: string, choiceId: string): 
   const neighbor = pool.length ? rng.pick(pool).id : null;
   s.events.pending = { id, subject: null, choice: null, outcome: null, neighbor };
   resolve(s, rng, EVENTS, choiceId);
+  // a pious town: the mass and the procession cheer everyone a little more (M4)
+  if ((id === 'mass' || id === 'rogations') && voiceHigh(s, 'church')) for (const v of s.villagers) v.happiness = Math.min(100, v.happiness + VOICE.festival);
   return { ok: true };
 }

@@ -8,6 +8,7 @@ import type { Rng } from './rng';
 import type { Goods } from './market';
 import { TOWNS, townOf, townRelation } from './kingdom';
 import { atLeast, type Caravan, type GameState, type TownKind } from './types';
+import { HANSE, inHanse } from './hanse';
 
 /** What each town makes cheap, and what it pays well for. */
 export const TOWN_TRADE: Record<TownKind, { sells: Goods[]; buys: Goods[] }> = {
@@ -29,9 +30,15 @@ type Lots = Partial<Record<Goods, number>>;
 export function townPrice(s: GameState, kind: TownKind, res: Goods, side: 'buy' | 'sell'): number | null {
   const trade = TOWN_TRADE[kind];
   if (side === 'buy' && res === 'spice' && !SPICE_AT.includes(kind)) return null;
-  const k = side === 'buy' ? (trade.sells.includes(res) ? CARAVAN.cheap : CARAVAN.plain.buy) : trade.buys.includes(res) ? CARAVAN.dear : CARAVAN.plain.sell;
+  // what a town makes it sells a little under the usual price and buys back cheap; what it lacks it pays dear and sells dearer still
+  // (never more for a lot sold than for the same lot bought: Axel, 02/12)
+  const made = trade.sells.includes(res), wanted = trade.buys.includes(res);
+  const k = side === 'buy' ? (made ? CARAVAN.plain.sell : wanted ? CARAVAN.dear * 1.1 : CARAVAN.plain.buy) : wanted ? CARAVAN.dear : made ? CARAVAN.cheap : CARAVAN.plain.sell;
   const rel = townRelation(s, townOf(s, kind)) / 1000;
-  return Math.max(1, Math.round(BASE_PRICE[res] * k * (side === 'buy' ? 1 - rel : 1 + rel)));
+  const p = Math.max(1, Math.round(BASE_PRICE[res] * k * (side === 'buy' ? 1 - rel : 1 + rel)));
+  // a friend pays well, but never more than what it would ask for the same lot
+  const asked = side === 'sell' ? townPrice(s, kind, res, 'buy') : null;
+  return asked === null ? p : Math.max(1, Math.min(p, asked - 1));
 }
 
 export const caravansOf = (s: GameState): Caravan[] => s.kingdom?.caravans ?? [];
@@ -59,6 +66,8 @@ export function sendCaravan(s: GameState, kind: TownKind, route: Route, sell: Lo
     cost += p * k;
   }
   for (const [r, k] of entries(sell)) gold += townPrice(s, kind, r, 'sell')! * k;
+  // in the hanse, no royal tolls on the way (M5)
+  if (inHanse(s)) gold = Math.round(gold * HANSE.caravan);
   if (s.res.gold < cost) return { ok: false, reason: 'gold' };
   const men = escorts(s).slice(0, escort);
   if (escort > CARAVAN.maxEscort || men.length < escort) return { ok: false, reason: 'escort' };

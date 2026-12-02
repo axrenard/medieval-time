@@ -14,6 +14,7 @@ import { ourStrength, taxAmount } from '../../src/sim/strength';
 import { enemyForce, seasonalWar, startCampaign } from '../../src/sim/war';
 import { armyStrength, soldiers } from '../../src/sim/army';
 import { charterCost, worksCost } from '../../src/sim/domain';
+import { townPrice } from '../../src/sim/caravans';
 import { legacyMood, schoolOpen, seasonalLegacy, seasonalRents } from '../../src/sim/legacy';
 import { makeVillager, newGame } from '../../src/sim/state';
 import type { BuildingType, GameState, Rank, Role } from '../../src/sim/types';
@@ -444,5 +445,20 @@ describe('M7: what was learnt', () => {
     play(u, 'steel_secret', 'king');
     expect(u.lord.relation).toBe(king + 20);
     expect(enemyForce(u, 'fort')).toBeCloseTo(foe * 1.1);
+  });
+});
+
+describe('caravans: no profit in buying and selling back at the same town', () => {
+  it('a town sells its goods dearer than it buys them back (the port\'s spices: inverted, Axel 02/12)', () => {
+    const s = at('city');
+    ensureKingdom(s);
+    for (const t of s.kingdom!.towns) t.relation = 100;
+    s.lord.relation = 100;
+    for (const kind of ['port', 'fort', 'mine', 'capital'] as const)
+      for (const r of ['spice', 'iron', 'tools', 'stone', 'ashlar', 'cloth', 'food'] as const) {
+        const buy = townPrice(s, kind, r, 'buy'), sell = townPrice(s, kind, r, 'sell')!;
+        if (buy !== null) expect(sell, `${kind} ${r}`).toBeLessThan(buy);
+      }
+    expect(townPrice(s, 'port', 'spice', 'buy')).toBeGreaterThan(townPrice(s, 'port', 'spice', 'sell')!);
   });
 });

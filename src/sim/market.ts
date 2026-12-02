@@ -4,6 +4,7 @@ import { trigger } from './events';
 import { MARKET_SHARE } from './strength';
 import { BRIDGE_SELL, bridged, builtHere } from './road';
 import { atLeast, type GameState, type Resource } from './types';
+import { inHanse } from './hanse';
 
 export type Goods = Exclude<Resource, 'gold'>;
 export const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar', 'spice'];
@@ -26,7 +27,8 @@ const market = (s: GameState) => (s.market ??= { prices: {}, sales: 0 });
 export function marketPrice(s: GameState, res: Goods, side: 'buy' | 'sell'): number {
   const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
   const k = (builtHere(s, 'hall') ? MARKET.hall[side] : MARKET[side]) * (side === 'sell' && bridged(s) ? BRIDGE_SELL : 1);
-  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * k * (res === 'spice' ? SPICE_DEAR : 1)));
+  // the hanse's ships bring the spices: no more double price (M5)
+  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * k * (res === 'spice' && !inHanse(s) ? SPICE_DEAR : 1)));
 }
 
 export function marketTrade(s: GameState, res: Goods, side: 'buy' | 'sell'): ActionResult {

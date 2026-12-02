@@ -13,12 +13,13 @@ import { hasArsenal } from '../sim/army';
 import { byRole } from '../sim/people';
 import { freeSites, villageAt, villagesOf } from '../sim/domain';
 import { dayOf } from '../sim/calendar';
+import { councilAllows } from './vote';
 
 /** "Royaume de Lotharingie", "Royaume d’Aragonne". */
 export const foreignLabel = (name: string) => t(/^[AEIOUYÉÈ]/i.test(name) ? 'kingdom.foreign.vowel' : 'kingdom.foreign', { name });
 
 export function mountKingdom(ctx: UiContext) {
-  let shown: { kind: 'town'; town: TownKind } | { kind: 'site'; site: number } | null = null;
+  let shown: { kind: 'town'; town: TownKind } | { kind: 'site'; site: number } | { kind: 'hanse'; which: 'island' | 'foreign' } | null = null;
   let signature = '';
 
   const row = (k: string, v: string) => [h('dt', {}, k), h('dd', {}, v)];
@@ -58,6 +59,7 @@ export function mountKingdom(ctx: UiContext) {
     if (kind === 'capital') lines.push(h('p', { class: 'note' }, t('war.capital')));
     const go = async () => {
       if (!(await ctx.confirm(t(kind === 'capital' ? 'war.confirm.capital' : 'war.confirm', { town: town.name, lord: s.lord.name }), t('war.go'), true))) return;
+      if (!(await councilAllows(ctx, 'campaign'))) return;
       const r = startCampaign(ctx.getState(), kind);
       ctx.toast(r.ok ? t('war.started') : t(`war.reason.${r.reason}`));
       ctx.onStateChanged();
@@ -78,7 +80,13 @@ export function mountKingdom(ctx: UiContext) {
   function render(s: GameState) {
     if (!shown || !s.kingdom) return;
     if (shown.kind === 'town') ctx.panel.open('kingdom:town', townOf(s, shown.town).name, townCard(s, shown.town));
-    else {
+    else if (shown.kind === 'hanse') {
+      // a far town of the league (M5): seen, not yet traded with
+      const name = s.kingdom.hanse?.[shown.which] ?? '';
+      ctx.panel.open('kingdom:town', name, h('div', { class: 'town', 'data-hanse': shown.which },
+        h('p', { class: 'kind' }, t('kingdom.hanse.kind')),
+        h('p', {}, t(`kingdom.hanse.${shown.which}`, { foreign: foreignLabel(s.kingdom.foreign) }))));
+    } else {
       ctx.panel.open('kingdom:site', villageAt(s, shown.site)?.name ?? t('site.free'), siteCard(s, shown.site));
     }
   }
@@ -87,6 +95,7 @@ export function mountKingdom(ctx: UiContext) {
   return {
     showTown(kind: TownKind) { shown = { kind: 'town', town: kind }; const s = ctx.getState(); signature = sig(s); render(s); },
     showSite(i: number) { shown = { kind: 'site', site: i }; const s = ctx.getState(); signature = sig(s); render(s); },
+    showHanse(which: 'island' | 'foreign') { shown = { kind: 'hanse', which }; const s = ctx.getState(); signature = sig(s); render(s); },
     update(s: GameState) {
       const open = ctx.panel.current();
       if (open !== 'kingdom:town' && open !== 'kingdom:site') { shown = null; return; }

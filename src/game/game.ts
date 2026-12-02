@@ -40,6 +40,7 @@ const mapNames = (s: GameState): MapNames => ({
   home: s.hamletName, sea: t('kingdom.sea'), title: t('kingdom.title', { lord: s.lord.name }), foreign: foreignLabel(s.kingdom!.foreign),
   towns: Object.fromEntries(s.kingdom!.towns.map((x) => [x.kind, x.name])) as Record<TownKind, string>,
   sites: Array.from({ length: 6 }, (_, i) => villageAt(s, i)?.name ?? null),
+  hanse: s.kingdom!.hanse ?? null,
 });
 
 /** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo ?marks ?ruins ?vassal ?land (a fresh game, never the saved one). */

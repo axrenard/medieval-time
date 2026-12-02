@@ -145,8 +145,8 @@ export const VILLAGE_LIFE: EventDef[] = [
   {
     id: 'priest_relic', when: [V, { alive: 'priest' }, { flag: 'relic', is: false }], weight: 2, once: true,
     choices: [
-      { id: 'buy', requires: [{ res: 'gold', gte: 25 }], effects: [{ res: 'gold', add: -25 }, { mood: 8 }, { moodOf: 'priest', add: 10 }, { flag: 'relic', set: true }], chronicle: true },
-      { id: 'refuse', effects: [{ moodOf: 'priest', add: -5 }] },
+      { id: 'buy', requires: [{ res: 'gold', gte: 25 }], effects: [{ voice: 'church', add: 10 }, { res: 'gold', add: -25 }, { mood: 8 }, { moodOf: 'priest', add: 10 }, { flag: 'relic', set: true }], chronicle: true },
+      { id: 'refuse', effects: [{ voice: 'church', add: -5 }, { moodOf: 'priest', add: -5 }] },
     ],
   },
   {

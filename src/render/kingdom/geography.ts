@@ -20,6 +20,8 @@ export interface Geography {
   roads: Record<TownKind, KPoint[]>;
   frontier: KPoint[];
   mountains: KPoint[]; hills: KPoint[]; forests: KPoint[];
+  /** the hanse's far towns (shown once in the league): on an island off the port, beyond the frontier */
+  hanse: { island: KPoint; foreign: KPoint };
 }
 
 export const KGEO = { w: 2400, h: 1600, siteDist: 280, townDist: { capital: 620, port: 700, fort: 720, mine: 580 } as Record<TownKind, number>, minGap: 90, frontierBeyond: 120 };
@@ -134,7 +136,22 @@ export function geography(seed: number, map: GameMap): Geography {
   }
 
   const inside = (p: KPoint, m = 40) => p.x >= m && p.y >= m && p.x <= w - m && p.y <= h - m;
-  const keyPoints = [home, ...Object.values(towns), ...sites];
+
+  // the hanse's far towns: an island out at sea off the port, a town over the frontier (the first spot that fits on the map)
+  const awayFrom = (p: KPoint) => [home, ...Object.values(towns)].every((q) => dist(p, q) >= 260);
+  const firstFit = (from: KPoint, out: KPoint, side: KPoint, ok: (p: KPoint) => boolean): KPoint => {
+    for (const d of [330, 260, 420, 200, 500]) for (const o of [220, -220, 0, 420, -420, 620, -620]) {
+      const p = { x: from.x + out.x * d + side.x * o, y: from.y + out.y * d + side.y * o };
+      if (inside(p, 170) && awayFrom(p) && ok(p)) return p;
+    }
+    return { x: Math.min(w - 170, Math.max(170, from.x + out.x * 200)), y: Math.min(h - 170, Math.max(170, from.y + out.y * 200)) };
+  };
+
+  const hanse = {
+    island: firstFit(towns.port, sd, perp, (p) => inSea(p) && (p.x - home.x) * sd.x + (p.y - home.y) * sd.y > coastD + 120),
+    foreign: firstFit(towns.fort, fd, fp, (p) => (p.x - home.x) * fd.x + (p.y - home.y) * fd.y > fD + 90 && !inSea(p)),
+  };
+  const keyPoints = [home, ...Object.values(towns), ...sites, hanse.island, hanse.foreign];
   const ways = [river, ...Object.values(roads)];
   const clear = (p: KPoint, fromPoints: number, fromWays: number, others: KPoint[] = [], fromOthers = 0) =>
     inside(p) && !inSea(p) && keyPoints.every((q) => dist(p, q) >= fromPoints) && ways.every((l) => toLine(p, l) >= fromWays)
@@ -160,7 +177,7 @@ export function geography(seed: number, map: GameMap): Geography {
     if (clear(p, 85, 30, [...mountains, ...hills, ...forests], 55)) forests.push(p);
   }
 
-  const g: Geography = { w, h, home, towns, sites, river, sea, coast, roads, frontier, mountains, hills, forests };
+  const g: Geography = { w, h, home, towns, sites, river, sea, coast, roads, frontier, mountains, hills, forests, hanse };
   cache.set(map, g);
   return g;
 }

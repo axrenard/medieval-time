@@ -20,6 +20,9 @@ import type { UiContext } from './context';
 import { h } from './dom';
 import { num, signed } from './format';
 import { icon, RES_ICON } from './icons';
+import { VOICES, voiceHigh, voiceLow, voiceOf, voteThreshold } from '../sim/voices';
+import { leaveHanse } from '../sim/hanse';
+import { councilAllows } from './vote';
 
 const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools'],
   ['shepherd', 'wool'], ['weaver', 'cloth'], ['brewer', 'beer'], ['miner', 'iron'], ['smith', 'tools'], ['baker', 'bread'], ['mason', 'ashlar']];
@@ -89,9 +92,13 @@ export function mountVillage(ctx: UiContext) {
     if (!atLeast(s.rank, 'bourg')) return [];
     const now = taxRateOf(s);
     return [h('h3', {}, t('tax.title')),
+      ...(s.flags.mayor_josse ? [h('p', { class: 'note', 'data-mayor': 'josse' }, t('mayor.josse'))] : []),
       h('div', { class: 'rates' }, ...TAX_RATES.map((r) => h('button', {
-        class: 'btn ghost', 'data-tax': r, 'aria-pressed': String(r === now),
-        onclick: () => { ctx.getState().taxRate = r; ctx.onStateChanged(); render(ctx.getState()); },
+        class: 'btn ghost', 'data-tax': r, 'aria-pressed': String(r === now), disabled: !!s.flags.mayor_josse,
+        onclick: async () => {
+          if (r === 'high' && now !== 'high' && !(await councilAllows(ctx, 'tax'))) return;
+          ctx.getState().taxRate = r; ctx.onStateChanged(); render(ctx.getState());
+        },
       }, h('span', { class: 'name' }, t(`tax.${r}`)), h('span', { class: 'sub' }, t('tax.rate', { gold: BOURG_TAX[r].gold, mood: signed(BOURG_TAX[r].mood) }))))),
       h('p', { class: 'note' }, t('tax.help', { gold: BOURG_TAX[now].gold * taxPayers(s), n: taxPayers(s) }))];
   }
@@ -153,7 +160,15 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.rents, s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, s.faubourg?.n, faubourgNext(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.rents, s.voices, s.flags.council_votes, s.flags.mayor_josse, s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, s.faubourg?.n, faubourgNext(s)]);
+
+  /** Out of the hanse (M5), after a confirmation. */
+  async function leave() {
+    if (!(await ctx.confirm(t('hanse.leave.confirm', { merchant: byRole(ctx.getState(), 'merchant')?.name ?? 'Lambert' }), t('hanse.leave'), true))) return;
+    if (leaveHanse(ctx.getState()).ok) ctx.toast(t('hanse.left'));
+    ctx.onStateChanged();
+    render(ctx.getState());
+  }
 
   /** What the story's choices bring or cost each season (M6): the banal mill, the pensions, a lieutenant's pay... */
   function rentSection(s: GameState): HTMLElement[] {
@@ -162,15 +177,38 @@ export function mountVillage(ctx: UiContext) {
     const names = { ambitious: byRole(s, 'ambitious')?.name ?? '', merchant: byRole(s, 'merchant')?.name ?? '' };
     const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
     return [h('h3', {}, t('rent.title')),
-      h('ul', { class: 'legacy', 'data-rents': '' }, ...rents.map(([id, r]) => h('li', { 'data-rent': id }, `${t(`rent.${id}`, names)} : `, h('strong', {}, t('rent.each', { gold: signed(r.gold) }))))),
+      h('ul', { class: 'legacy', 'data-rents': '' }, ...rents.map(([id, r]) => h('li', { 'data-rent': id }, `${t(`rent.${id}`, names)} : `, h('strong', {}, t('rent.each', { gold: signed(r.gold) })),
+        ...(id === 'hanse' ? [' ', h('button', { class: 'btn ghost small', 'data-leave-hanse': '', onclick: leave }, t('hanse.leave'))] : [])))),
       h('p', { class: 'note' }, t('rent.total', { gold: signed(rentTotal(s)) }))];
   }
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {
-    return hasCouncil(s)
-      ? [h('p', { class: 'note' }, t('council.yes')), ...taxSection(s)]
-      : [h('p', { class: 'note', 'data-council': 'none' }, t('council.no'))];
+    return [...voiceSection(s), ...(hasCouncil(s)
+      ? [h('p', { class: 'note' }, t('council.yes')), ...voteSection(s), ...taxSection(s)]
+      : [h('p', { class: 'note', 'data-council': 'none' }, t('council.no'))])];
+  }
+
+  /** The three voices of the bourg (M4): a gauge each, what they bring when high or low. */
+  function voiceSection(s: GameState): HTMLElement[] {
+    return [h('h3', {}, t('voice.title')),
+      h('ul', { class: 'voices' }, ...VOICES.map((v) => {
+        const n = Math.round(voiceOf(s, v)), mood = voiceHigh(s, v) ? 'high' : voiceLow(s, v) ? 'low' : '';
+        return h('li', { 'data-voice': v, 'data-mood': mood },
+          h('span', { class: 'label' }, t(`voice.${v}`)),
+          h('span', { class: 'gauge', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(n), 'aria-label': t(`voice.${v}`) }, h('i', { style: `width:${n}%` })),
+          h('span', { class: 'n' }, String(n)),
+          ...(mood ? [h('span', { class: 'sub' }, t(`voice.${v}.${mood}`))] : []));
+      })),
+      h('p', { class: 'note' }, t('voice.help'))];
+  }
+
+  /** What goes to the council's vote, and the mayor. */
+  function voteSection(s: GameState): HTMLElement[] {
+    const lines: HTMLElement[] = [];
+    if (s.flags.council_votes || s.flags.council_tax_vote) lines.push(h('p', { class: 'note', 'data-vote': '' }, t(s.flags.council_votes ? 'vote.all' : 'vote.tax', { n: voteThreshold(s) })));
+    if (s.flags.mayor_chief) lines.push(h('p', { class: 'note' }, t('mayor.chief')));
+    return lines.length ? [h('h3', {}, t('vote.title')), ...lines] : [];
   }
 
   /** The domain's tab: the land, and what is still missing for the next rank. */

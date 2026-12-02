@@ -1,5 +1,6 @@
 import type { Season } from '../sim/calendar';
 import type { BuildingType, Rank, Resource, Role, Temper, Trait, TownKind, Weather } from '../sim/types';
+import type { Voice } from '../sim/voices';
 
 export type Cond =
   | { season: Season[] }
@@ -40,7 +41,9 @@ export type Cond =
   /** the army marches on that town (a choice with it is hidden otherwise) */
   | { against: TownKind }
   /** the friar's school is open (its house standing, Anselme there) */
-  | { school: boolean };
+  | { school: boolean }
+  /** the mayor's election is won (the trades and the commons pleased on the whole) */
+  | { election: boolean };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -124,7 +127,11 @@ export type Effect =
   /** that building, standing, falls to ruin (the flood: a ruin to raise again at half its price) */
   | { ruin: BuildingType }
   /** the plague takes n ordinary villagers (one fewer with the hospice) */
-  | { plague: number };
+  | { plague: number }
+  /** an arbitration remembered by one of the bourg's voices (M4) */
+  | { voice: Voice; add: number }
+  /** into the hanse, in the open or in secret (M5) */
+  | { hanse: 'join' | 'secret' };
 
 export interface ChoiceDef {
   id: string;

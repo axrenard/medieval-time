@@ -8,16 +8,16 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'charter', when: [], weight: 0, forced: true,
     choices: [
-      { id: 'grant', effects: [{ flag: 'council', set: true }, { relation: 'lord', add: -25 }, { mood: 8 }], chronicle: true },
-      { id: 'buy', requires: [{ res: 'gold', gte: 200 }], effects: [{ res: 'gold', add: -200 }, { flag: 'council', set: true }, { relation: 'lord', add: 5 }, { mood: 5 }], chronicle: true },
-      { id: 'refuse', effects: [{ mood: -12 }, { relation: 'lord', add: 10 }, { later: 'burghers_riot', days: 8 }], chronicle: true },
+      { id: 'grant', effects: [{ voice: 'guilds', add: 20 }, { flag: 'council', set: true }, { relation: 'lord', add: -25 }, { mood: 8 }], chronicle: true },
+      { id: 'buy', requires: [{ res: 'gold', gte: 200 }], effects: [{ voice: 'guilds', add: 15 }, { res: 'gold', add: -200 }, { flag: 'council', set: true }, { relation: 'lord', add: 5 }, { mood: 5 }], chronicle: true },
+      { id: 'refuse', effects: [{ voice: 'guilds', add: -20 }, { mood: -12 }, { relation: 'lord', add: 10 }, { later: 'burghers_riot', days: 8 }], chronicle: true },
     ],
   },
   {
     id: 'burghers_riot', when: [], weight: 0, forced: true,
     choices: [
       // no repression without a charter (Axel, 30/11): the riot always ends with the council
-      { id: 'yield', effects: [{ flag: 'council', set: true }, { mood: 6 }, { relation: 'lord', add: -15 }], chronicle: true },
+      { id: 'yield', effects: [{ voice: 'guilds', add: 10 }, { flag: 'council', set: true }, { mood: 6 }, { relation: 'lord', add: -15 }], chronicle: true },
     ],
   },
   // ---- the yearly fair, on the first day of summer (triggered by the market)
@@ -34,7 +34,7 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'militia_call', when: [B, { flag: 'militia', is: false }, { minDay: 8 }], weight: 4, cooldown: 64,
     choices: [
-      { id: 'arm', requires: [{ res: 'iron', gte: 10 }, { res: 'tools', gte: 5 }], effects: [{ res: 'iron', add: -10 }, { res: 'tools', add: -5 }, { flag: 'militia', set: true }, { mood: 2 }], chronicle: true },
+      { id: 'arm', requires: [{ res: 'iron', gte: 10 }, { res: 'tools', gte: 5 }], effects: [{ voice: 'guilds', add: 10 }, { voice: 'commons', add: 5 }, { res: 'iron', add: -10 }, { res: 'tools', add: -5 }, { flag: 'militia', set: true }, { mood: 2 }], chronicle: true },
       { id: 'later', effects: [] },
     ],
   },
@@ -94,15 +94,15 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'guild_privilege', when: [B, { built: 'guild' }], weight: 3, once: true,
     choices: [
-      { id: 'grant', effects: [{ res: 'gold', add: 40 }, { mood: -3 }, { flag: 'guild_monopoly', set: true }], chronicle: true },
-      { id: 'refuse', effects: [{ mood: 2 }] },
+      { id: 'grant', effects: [{ voice: 'guilds', add: 15 }, { voice: 'commons', add: -10 }, { res: 'gold', add: 40 }, { mood: -3 }, { flag: 'guild_monopoly', set: true }], chronicle: true },
+      { id: 'refuse', effects: [{ voice: 'guilds', add: -15 }, { voice: 'commons', add: 5 }, { mood: 2 }] },
     ],
   },
   {
     id: 'guild_quarrel', when: [B, { built: 'guild' }, { minDay: 30 }], weight: 2, cooldown: 96,
     choices: [
-      { id: 'weavers', effects: [{ mood: -2 }, { res: 'cloth', add: 5 }] },
-      { id: 'arbitrate', requires: [{ res: 'gold', gte: 10 }], effects: [{ res: 'gold', add: -10 }, { mood: 2 }] },
+      { id: 'weavers', effects: [{ voice: 'guilds', add: 5 }, { voice: 'commons', add: -5 }, { mood: -2 }, { res: 'cloth', add: 5 }] },
+      { id: 'arbitrate', requires: [{ res: 'gold', gte: 10 }], effects: [{ voice: 'guilds', add: 5 }, { res: 'gold', add: -10 }, { mood: 2 }] },
     ],
   },
   {
@@ -170,8 +170,8 @@ export const BOURG_LIFE: EventDef[] = [
     // the hospice takes them in (Anselme's arc)
     id: 'beggars', when: [B, { built: 'hospice', is: false }], weight: 2, cooldown: 96,
     choices: [
-      { id: 'alms', requires: [{ res: 'bread', gte: 10 }], effects: [{ res: 'bread', add: -10 }, { mood: 3 }] },
-      { id: 'chase', effects: [{ mood: -2 }] },
+      { id: 'alms', requires: [{ res: 'bread', gte: 10 }], effects: [{ voice: 'church', add: 5 }, { voice: 'commons', add: 5 }, { res: 'bread', add: -10 }, { mood: 3 }] },
+      { id: 'chase', effects: [{ voice: 'church', add: -5 }, { voice: 'commons', add: -5 }, { mood: -2 }] },
     ],
   },
   {

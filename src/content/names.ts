@@ -58,5 +58,10 @@ export const TOWN_NAMES = {
   mine: ['Argentières', 'Fer-sur-Ronce', 'Mines-Saint-Éloi', 'Roche-Dorée', 'Plombières'],
   capital: ['Montroyal', 'Aurelia', 'Saint-Denys-le-Roi', 'Lutèce-la-Grande', 'Royaumont'],
 } as const;
+/** The hanse's far towns (M5): one on an island at sea, one in the realm beyond the frontier. */
+export const HANSE_TOWNS = {
+  island: ['Île-Dorée', 'Saint-Brendan-des-Flots', 'Ys-la-Neuve', 'Morgane-sur-l’Île'],
+  foreign: ['Brugemont', 'Hanstadt', 'Gandevoorde', 'Lubenbourg'],
+} as const;
 /** The realm beyond the frontier. */
 export const FOREIGN_NAMES = ['Aragonne', 'Lotharingie', 'Austrasie', 'Bourgonde', 'Navarrie', 'Frise'];

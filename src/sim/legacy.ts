@@ -2,6 +2,7 @@ import { ADULT_AGE } from './jobs';
 import { ageYears, dayOf, seasonOf } from './calendar';
 import { byRole } from './people';
 import type { GameState } from './types';
+import { VOICE, voiceHigh, voiceLow } from './voices';
 
 /**
  * What the story leaves behind: the lasting marks of choices made in events (a bell, a relic, a school, a reputation...).
@@ -27,16 +28,17 @@ export const LEGACY = {
 const standing = (s: GameState, type: string) => s.buildings.some((b) => b.type === type && b.built && !b.ruined);
 
 /** The marks in the order the Village page lists them. */
-export const LEGACY_FLAGS = ['bell', 'relic', 'glass', 'school', 'reforms', 'reconciled', 'aldric_wed', 'merciful', 'harsh', 'closed_door', 'promised_hut', 'guild_monopoly', 'greedy', 'garin_guard', 'banal', 'spire', 'statue', 'hospice', 'brigand_king', 'thibaut_advisor', 'clerk', 'steel'] as const;
+export const LEGACY_FLAGS = ['bell', 'relic', 'glass', 'school', 'reforms', 'reconciled', 'aldric_wed', 'merciful', 'harsh', 'closed_door', 'promised_hut', 'guild_monopoly', 'greedy', 'garin_guard', 'banal', 'spire', 'statue', 'hospice', 'brigand_king', 'thibaut_advisor', 'clerk', 'steel', 'hanse'] as const;
 
 /** the buildings of the story that are marks too (shown while they stand) */
 const BUILT_MARKS = ['statue', 'hospice'];
 export const activeLegacy = (s: GameState) => LEGACY_FLAGS.filter((f) => (f === 'school' ? schoolOpen(s) : BUILT_MARKS.includes(f) ? standing(s, f) : s.flags[f]));
 
-export const legacyMood = (s: GameState) => Object.entries(LEGACY.mood).reduce((n, [f, k]) => n + (s.flags[f] ? k : 0), 0) + (standing(s, 'statue') ? LEGACY.statue : 0);
+export const legacyMood = (s: GameState) => Object.entries(LEGACY.mood).reduce((n, [f, k]) => n + (s.flags[f] ? k : 0), 0) + (standing(s, 'statue') ? LEGACY.statue : 0)
+  + (voiceLow(s, 'church') ? VOICE.gloom : 0);
 
 /** The village's name in the valley: a factor on the offers to settle. */
-export const reputation = (s: GameState) => Object.entries(LEGACY.reputation).reduce((n, [f, k]) => n * (s.flags[f] ? k : 1), 1);
+export const reputation = (s: GameState) => Object.entries(LEGACY.reputation).reduce((n, [f, k]) => n * (s.flags[f] ? k : 1), 1) * (voiceHigh(s, 'commons') ? VOICE.newcomers : 1);
 
 /** Days of deep gloom before Aldric stirs up a revolt. */
 export const revoltDays = (s: GameState) => 8 + (s.flags.aldric_wed ? LEGACY.weddedRevoltDays : 0);

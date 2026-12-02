@@ -64,20 +64,20 @@ export function cityPictures(pictures) {
     pictures[name] = a;
   }
 
-  // ---------- the hôtel of the notables: four floors of dressed stone (one more than the stone house), tall slate roof, two chimneys, a gilded vane ----------
+  // ---------- the hôtel of the notables: three floors of dressed stone (a floor less since 02/12, Axel), tall slate roof, two chimneys, a gilded vane ----------
   {
     const a = new Art(2, 2, 0.16);
     a.shadow(1);
-    a.stoneWalls(0, 57, { course: 5.5, seed: 96 });
+    a.stoneWalls(0, 44, { course: 5.5, seed: 96 });
     a.quadL(0, 1, 0, 3, PAL.stoneShade); a.quadR(0, 1, 0, 3, PAL.joint);
     a.door('L', 0.5, 0, 0.16, 14, true);
-    for (const z of [17, 30, 43]) { for (const t of [0.17, 0.5, 0.83]) a.window('L', t, z, { shutters: false, height: 7 }); for (const t of [0.25, 0.75]) a.window('R', t, z, { shutters: false, height: 7 }); }
+    for (const z of [17, 30]) { for (const t of [0.17, 0.5, 0.83]) a.window('L', t, z, { shutters: false, height: 7 }); for (const t of [0.25, 0.75]) a.window('R', t, z, { shutters: false, height: 7 }); }
     a.window('L', 0.17, 4, { shutters: false, height: 6 }); a.window('L', 0.83, 4, { shutters: false, height: 6 });
     // a string course between the floors
-    for (const z of [15, 28, 41]) { a.quadL(0, 1, z, z + 1.3, PAL.stoneShade); a.quadR(0, 1, z, z + 1.3, PAL.joint); }
-    a.roof(57, 30, { o: 0.1, kind: 'slate', ridgeK: 0.55, seed: 97 });
-    a.chimney(0.6, 0.5, 77, 10); a.chimney(1.45, 1.4, 73, 10);
-    const top = P(1, 1, 87);
+    for (const z of [15, 28]) { a.quadL(0, 1, z, z + 1.3, PAL.stoneShade); a.quadR(0, 1, z, z + 1.3, PAL.joint); }
+    a.roof(44, 30, { o: 0.1, kind: 'slate', ridgeK: 0.55, seed: 97 });
+    a.chimney(0.6, 0.5, 64, 10); a.chimney(1.45, 1.4, 60, 10);
+    const top = P(1, 1, 74);
     a.line(top, [top[0], top[1] - 14], PAL.iron, 1.2);
     a.poly([[top[0], top[1] - 14], [top[0] + 8, top[1] - 11], [top[0], top[1] - 8]], PAL.gold);
     pictures.manor = a;

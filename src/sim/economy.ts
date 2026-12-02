@@ -12,6 +12,7 @@ import { layerCounts } from './layers';
 import { requisitionedBuilders } from './domain';
 import { ARMY } from './army';
 import { schoolOpen } from './legacy';
+import { VOICE, voiceHigh } from './voices';
 
 export const storageCapacity = (s: GameState) =>
   s.buildings.reduce((n, b) => n + (b.built ? BUILDINGS[b.type].storage ?? 0 : 0), 0);
@@ -53,9 +54,10 @@ function milled(s: GameState, field: Building | undefined): boolean {
 /** A staffed mill anywhere: flour for the bakers. */
 const flour = (s: GameState) => s.villagers.some((v) => v.job === 'miller' && v.work !== null && !v.sick);
 /** The guild halls standing (counted up to GUILD.max): the workshops' output goes up by GUILD.bonus each. */
-export const guildBonus = (s: GameState) => 1 + GUILD.bonus * Math.min(GUILD.max, s.buildings.filter((b) => b.type === 'guild' && b.built).length);
-/** A workshop's output (more with the guilds), and what it uses for it (negative). */
+export const guildBonus = (s: GameState) => 1 + GUILD.bonus * Math.min(GUILD.max, s.buildings.filter((b) => b.type === 'guild' && b.built).length) + (voiceHigh(s, 'guilds') ? VOICE.workshops : 0);
+/** A workshop's output (more with the guilds, and with the trades pleased), and what it uses for it (negative). */
 const convert = (s: GameState, made: Partial<Flow>, n: number, inputs: Partial<Record<Resource, number>>): Partial<Flow> => {
+  if (buffActive(s, 'strike')) return {}; // the trades on strike (M4): the workshops stand idle
   const k = guildBonus(s);
   const out: Partial<Flow> = Object.fromEntries(Object.entries(made).map(([r, x]) => [r, x * k]));
   for (const [r, k] of Object.entries(inputs) as [Resource, number][]) out[r] = (out[r] ?? 0) - k * n;

@@ -146,8 +146,8 @@ export const CITY_LIFE: EventDef[] = [
   {
     id: 'precedence', when: [CITY, { alive: 'merchant' }, { alive: 'priest' }], weight: 2,
     choices: [
-      { id: 'merchant', effects: [{ moodOf: 'merchant', add: 10 }, { moodOf: 'priest', add: -10 }] },
-      { id: 'priest', effects: [{ moodOf: 'priest', add: 10 }, { moodOf: 'merchant', add: -10 }] },
+      { id: 'merchant', effects: [{ voice: 'guilds', add: 10 }, { voice: 'church', add: -10 }, { moodOf: 'merchant', add: 10 }, { moodOf: 'priest', add: -10 }] },
+      { id: 'priest', effects: [{ voice: 'church', add: 10 }, { voice: 'guilds', add: -10 }, { moodOf: 'priest', add: 10 }, { moodOf: 'merchant', add: -10 }] },
       { id: 'laugh', effects: [{ mood: 1 }, { moodOf: 'merchant', add: -4 }, { moodOf: 'priest', add: -4 }] },
     ],
   },

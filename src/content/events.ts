@@ -143,8 +143,8 @@ const NOTABLES: EventDef[] = [
   {
     id: 'friar_strange_words', when: [{ alive: 'friar' }, { pop: { gte: 10 } }], weight: 2, once: true, subject: 'randomAdult',
     choices: [
-      { id: 'protect', effects: [{ moodOf: 'friar', add: -15 }, { mood: 3 }], chronicle: true },
-      { id: 'deliver', effects: [{ leave: 'subject' }, { mood: -5 }, { flag: 'harsh', set: true }], chronicle: true },
+      { id: 'protect', effects: [{ voice: 'church', add: -10 }, { moodOf: 'friar', add: -15 }, { mood: 3 }], chronicle: true },
+      { id: 'deliver', effects: [{ voice: 'church', add: 10 }, { voice: 'commons', add: -5 }, { leave: 'subject' }, { mood: -5 }, { flag: 'harsh', set: true }], chronicle: true },
     ],
   },
 ];
@@ -212,9 +212,9 @@ const VILLAGE: EventDef[] = [
   {
     id: 'quarrel', when: [{ pop: { gte: 10 } }], weight: 2, cooldown: 96,
     choices: [
-      { id: 'eldest', effects: [{ mood: -2 }] },
+      { id: 'eldest', effects: [{ voice: 'commons', add: -5 }, { mood: -2 }] },
       { id: 'lots', effects: [{ chance: 0.5, then: [{ mood: 1 }], otherwise: [{ mood: -3 }] }] },
-      { id: 'build', effects: [{ flag: 'promised_hut', set: true }, { later: 'promised_hut_due', days: 24 }] },
+      { id: 'build', effects: [{ voice: 'commons', add: 10 }, { flag: 'promised_hut', set: true }, { later: 'promised_hut_due', days: 24 }] },
     ],
   },
   {

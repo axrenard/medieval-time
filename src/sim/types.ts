@@ -114,6 +114,8 @@ export interface Kingdom {
   campaign?: { town: TownKind; depart: number; arrive: number; villageMen: number; bonus: number; k: number; stage: 'march' | 'battle' | 'siege' };
   /** a town beaten us back, now marching on our walls */
   besieger?: TownKind;
+  /** the hanse's two far towns, once in the league: on an island at sea, in the realm beyond the frontier (no trade yet) */
+  hanse?: { island: string; foreign: string };
   /** the day of the last town taken (the others keep quiet a while) */
   lastConquest?: number;
   /** the town just taken, that the soldiers want to sack; a town with a grudge, risen against us */
@@ -200,6 +202,8 @@ export interface GameState {
   flags: Record<string, boolean>;
   /** écus earned (+) or paid (−) each season by a choice of the story; of: only while that face is there */
   rents?: Record<string, { gold: number; of?: Role }>;
+  /** the three voices of the bourg (M4): the Church, the trades, the commons, 0..100 (none yet: 50 each) */
+  voices?: Record<'church' | 'guilds' | 'commons', number>;
   /** Aldric's hidden grudge: what he was refused, all game long (none = 0) */
   grudge?: number;
   /** the crier sent round the towns: how many times, and the day he can go again */

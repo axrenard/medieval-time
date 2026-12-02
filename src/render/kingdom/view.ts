@@ -9,7 +9,7 @@ import type { Frame } from '../view';
 import { CHIMNEYS, dashed, drawMap, FLAGS, K, ship, type MapNames } from './draw';
 import { geography, type KPoint } from './geography';
 
-export type KingdomHit = { town: TownKind } | { site: number } | 'home' | null;
+export type KingdomHit = { town: TownKind } | { site: number } | { hanse: 'island' | 'foreign' } | 'home' | null;
 export type KingdomTarget = TownKind | number | 'home';
 
 export interface KingdomView {
@@ -69,7 +69,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   const camera = new Camera(app.canvas, container, s.map.size, { l: 0, t: 0, r: g.w, b: g.h }, [0.2, 2]);
   camera.active = false;
 
-  let still: Container | null = null, key = '', frames = 0, time = 0;
+  let still: Container | null = null, key = '', frames = 0, time = 0, hanseShown = false;
   const moving = new Container();
   const water = new Graphics(), clouds = new Graphics(), smoke = new Graphics(), boat = new Graphics(), flags = new Graphics(), carts = new Graphics();
   moving.addChild(water, boat, carts, smoke, flags, clouds);
@@ -78,6 +78,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   const rebuild = (st: GameState) => {
     const season: Season = seasonOf(dayOf(st.tick));
     const n = names(st);
+    hanseShown = !!n.hanse;
     const k = JSON.stringify([season, n]);
     if (k === key) return;
     key = k;
@@ -185,6 +186,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
       const d = (q: KPoint) => Math.hypot(p.x - q.x, p.y - (q.y - 30));
       if (d(g.home) < TOWN_HIT) return 'home';
       for (const k of Object.keys(g.towns) as TownKind[]) if (d(g.towns[k]) < TOWN_HIT) return { town: k };
+      if (hanseShown) for (const k of ['island', 'foreign'] as const) if (d(g.hanse[k]) < TOWN_HIT) return { hanse: k };
       const i = g.sites.findIndex((q) => d(q) < SITE_HIT);
       return i >= 0 ? { site: i } : null;
     },

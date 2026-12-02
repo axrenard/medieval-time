@@ -11,7 +11,8 @@ export const BOURG_TAX: Record<TaxRate, { gold: number; mood: number }> = {
   none: { gold: 0, mood: 4 }, low: { gold: 1, mood: 0 }, normal: { gold: 2, mood: -4 }, high: { gold: 3, mood: -10 },
 };
 export const TAX_RATES = Object.keys(BOURG_TAX) as TaxRate[];
-export const taxRateOf = (s: GameState): TaxRate => s.taxRate ?? 'low';
+/** Josse, mayor, sets the burghers' tax himself: normal (M4). */
+export const taxRateOf = (s: GameState): TaxRate => (s.flags.mayor_josse ? 'normal' : s.taxRate ?? 'low');
 
 /** The burghers want their liberties a while after the bourg is born: the charter, bought from the lord or granted. */
 export const CHARTER = { afterDays: 16, price: 200 };

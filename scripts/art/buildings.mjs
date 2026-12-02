@@ -153,6 +153,28 @@ const church = (glass, spire = false) => {
   a.joints((t, u) => lerp(lerp(D, C, t), lerp(R1, R2, t), u), 0.05, PAL.tileLine);
   a.line(D, C, PAL.tileLine, 1.3); a.line(C, R2, PAL.tileLine, 1.6); a.line(R2, B, PAL.tileLine, 1.6); a.line(R1, R2, PAL.tileLine, 2);
 
+  if (spire) {
+    // Mahaut's spire, at the back of the nave: a little lantern of stone on the ridge, open on each face,
+    // then a slender spire of dressed stone in courses, crockets up its edges, a pinnacle at each corner, a gilded cross
+    const bx0 = 0.42, bx1 = 0.92, by0 = ym - 0.25, by1 = ym + 0.25, zb = wall + rh - 7, zt = zb + 19;
+    const S = box(bx0, bx1, by0, by1);
+    quad(S.L, 0, 1, zb, zt, PAL.stoneLight); quad(S.R, 0, 1, zb, zt, PAL.stone);
+    courses(S.L, zb, zt, 5); courses(S.R, zb, zt, 5);
+    for (const F of [S.L, S.R]) arched(F, 0.5, 0.13, zb + 6, zt - 3, '#2a2622');
+    quad(S.L, -0.04, 1.04, zt, zt + 2.5, PAL.stoneShade); quad(S.R, -0.04, 1.04, zt, zt + 2.5, PAL.joint);
+    const e = 0.04, zs = zt + 2.5, tip = P((bx0 + bx1) / 2, ym, zs + 66);
+    const pD = P(bx0 - e, by1 + e, zs), pC = P(bx1 + e, by1 + e, zs), pB = P(bx1 + e, by0 - e, zs);
+    a.poly([pD, pC, tip], PAL.stoneLight);
+    a.poly([pC, pB, tip], PAL.stone);
+    for (let k = 1; k < 10; k++) { a.line(lerp(pD, tip, k / 10), lerp(pC, tip, k / 10), PAL.joint, 0.55, ' stroke-opacity="0.55"'); a.line(lerp(pC, tip, k / 10), lerp(pB, tip, k / 10), PAL.joint, 0.55, ' stroke-opacity="0.55"'); }
+    a.line(pD, tip, PAL.joint, 0.7); a.line(pC, tip, PAL.joint, 0.9); a.line(pB, tip, PAL.joint, 0.7);
+    for (let k = 1; k < 9; k++) for (const q of [pD, pC, pB]) { const c = lerp(q, tip, k / 10); a.ellipse([c[0] + (q === pD ? -1.2 : q === pB ? 1.2 : 0), c[1]], 1.3, 0.9, PAL.stoneLight, ` stroke="${PAL.joint}" stroke-width="0.4"`); }
+    for (const [x, y] of [pD, pC, pB]) a.poly([[x - 2.2, y + 1], [x + 2.2, y + 1], [x, y - 12]], PAL.stoneLight, ` stroke="${PAL.joint}" stroke-width="0.6"`);
+    a.circle([tip[0], tip[1] - 1.5], 1.8, PAL.gold);
+    a.line([tip[0], tip[1] - 2.5], [tip[0], tip[1] - 12], PAL.gold, 1.4);
+    a.line([tip[0] - 3.2, tip[1] - 9], [tip[0] + 3.2, tip[1] - 9], PAL.gold, 1.4);
+  }
+
   // the bell tower in the middle of the front: a great rose window, a clock, the belfry, an onion dome and its cross
   const tx0 = nx1, tx1 = 2.72, ty0 = 1.1, ty1 = 1.9, top = 104;
   const T = box(tx0, tx1, ty0, ty1);
@@ -175,21 +197,11 @@ const church = (glass, spire = false) => {
   for (const F of [T.L, T.R]) arched(F, 0.5, 0.12, 88, 100, '#2a2622');
   // the cornice, a plain spire of slate (its two faces seen), the golden ball and the cross
   quad(T.L, -0.03, 1.03, top, top + 3, PAL.stoneShade); quad(T.R, -0.03, 1.03, top, top + 3, PAL.joint);
-  const so = 0.05, sz = top + 3, apex = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, sz + (spire ? 84 : 38));
+  const so = 0.05, sz = top + 3, apex = P((tx0 + tx1) / 2, (ty0 + ty1) / 2, sz + 38);
   const sD = P(tx0 - so, ty1 + so, sz), sC = P(tx1 + so, ty1 + so, sz), sB = P(tx1 + so, ty0 - so, sz);
-  if (spire) {
-    // dressed stone in courses, carved crockets up its edges, a pinnacle at each corner
-    a.poly([sD, sC, apex], PAL.stoneLight);
-    a.poly([sC, sB, apex], PAL.stone);
-    for (let k = 1; k < 9; k++) { a.line(lerp(sD, apex, k / 9), lerp(sC, apex, k / 9), PAL.joint, 0.6, ' stroke-opacity="0.6"'); a.line(lerp(sC, apex, k / 9), lerp(sB, apex, k / 9), PAL.joint, 0.6, ' stroke-opacity="0.6"'); }
-    for (let k = 1; k < 9; k++) for (const e of [sD, sC, sB]) a.circle(lerp(e, apex, k / 9), 1.3, PAL.stoneShade);
-    a.line(sD, sC, PAL.joint, 1); a.line(sC, sB, PAL.joint, 1); a.line(sC, apex, PAL.joint, 0.8);
-    for (const [x, y] of [sD, sC, sB]) a.poly([[x - 2.6, y], [x + 2.6, y], [x, y - 15]], PAL.stoneLight, ` stroke="${PAL.joint}" stroke-width="0.6"`);
-  } else {
-    a.poly([sD, sC, apex], '#7d8894');
-    a.poly([sC, sB, apex], '#5f6a76');
-    a.line(sD, sC, '#4d5660', 1); a.line(sC, sB, '#4d5660', 1); a.line(sC, apex, '#4d5660', 0.8);
-  }
+  a.poly([sD, sC, apex], '#7d8894');
+  a.poly([sC, sB, apex], '#5f6a76');
+  a.line(sD, sC, '#4d5660', 1); a.line(sC, sB, '#4d5660', 1); a.line(sC, apex, '#4d5660', 0.8);
   a.circle([apex[0], apex[1] - 1.5], 2.2, PAL.gold);
   a.line([apex[0], apex[1] - 3], [apex[0], apex[1] - 14], '#4a3a20', 1.8);
   a.line([apex[0] - 4, apex[1] - 10], [apex[0] + 4, apex[1] - 10], '#4a3a20', 1.8);

@@ -11,6 +11,7 @@ import type { Rng } from './rng';
 import { pillage } from './ruins';
 import { addRelation, ourStrength } from './strength';
 import { atLeast, type GameState, type TownKind } from './types';
+import { inHanse } from './hanse';
 
 export const WAR = {
   captain: 5, fortDominated: 10,
@@ -57,6 +58,8 @@ export function startCampaign(s: GameState, kind: TownKind): ActionResult {
   if (!hasArsenal(s)) return { ok: false, reason: 'arsenal' };
   if (campaignOf(s)) return { ok: false, reason: 'busy' };
   if (townOf(s, kind).status === 'dominated') return { ok: false, reason: 'dominated' };
+  // the league's towns do not fight one another (M5)
+  if (kind === 'port' && inHanse(s)) return { ok: false, reason: 'hanse' };
   // the faces stay: they lead their own charge, they do not march in the ranks (M2)
   const men = soldiers(s).filter((v) => !isFace(v));
   if (men.length < ARMY.war.minSoldiers) return { ok: false, reason: 'soldiers' };

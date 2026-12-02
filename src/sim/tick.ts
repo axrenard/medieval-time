@@ -29,6 +29,8 @@ import { successionCandidates } from './succession';
 import { createRng } from './rng';
 import type { GameState } from './types';
 import { drawWeather } from './weather';
+import { seasonalVoices } from './voices';
+import { seasonalHanse } from './hanse';
 
 export const REVOLT = { below: 25, days: 8 };
 
@@ -76,6 +78,8 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalRoad(s);
       seasonalDomain(s, rng);
       seasonalWar(s);
+      seasonalVoices(s, rng);
+      seasonalHanse(s, rng);
     }
     dailyStory(s);
     dailyHealer(s);
