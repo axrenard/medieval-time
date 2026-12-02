@@ -7,6 +7,7 @@ import type { Rng } from './rng';
 import { createRng } from './rng';
 import { makeVillager } from './state';
 import { gainLand } from './territory';
+import { BRIDGE_SELL, bridged } from './road';
 import { addRelation, battle } from './strength';
 import { atLeast, RESOURCES, type GameState, type Neighbor, type Resource, type Temper } from './types';
 
@@ -41,8 +42,10 @@ export function price(s: GameState, n: Neighbor, res: Exclude<Resource, 'gold'>,
   const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
   const greedy = n.temper === 'greedy' ? 0.2 : 0;
   // a margin on both sides: buying always costs more than selling brings back, whatever the friendship
-  const k = side === 'buy' ? (1.25 - n.relation / 500) * (1 + greedy) : (0.75 + n.relation / 500) * (1 - greedy);
-  return Math.max(1, Math.round(base * k));
+  // a bridge: a tenth more when selling, always an écu under what buying the same lot costs (no profit in going round)
+  const k = side === 'buy' ? (1.25 - n.relation / 500) * (1 + greedy) : (0.75 + n.relation / 500) * (1 - greedy) * (bridged(s) ? BRIDGE_SELL : 1);
+  const p = Math.max(1, Math.round(base * k));
+  return side === 'sell' ? Math.max(1, Math.min(p, price(s, n, res, 'buy') - 1)) : p;
 }
 
 /** Neighbours do not deal with a mere hamlet: only the lord does (decision of 29/11). */

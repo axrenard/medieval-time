@@ -108,7 +108,15 @@ export type Effect =
   /** Ermengarde dies of her years; Bertille, if she learnt from her, takes her place */
   | { passOn: true }
   /** how the revolt of the event's village ends (see domain.ts) */
-  | { village: 'crush' | 'concede' | 'release' };
+  | { village: 'crush' | 'concede' | 'release' }
+  /** a building of the story enters the build menu (once, with a message) */
+  | { unlock: BuildingType }
+  /** écus each season (+ a rent, − a charge; 0 ends it), while that face is there */
+  | { rent: string; gold: number; of?: Role }
+  /** that building, standing, falls to ruin (the flood: a ruin to raise again at half its price) */
+  | { ruin: BuildingType }
+  /** the plague takes n ordinary villagers (one fewer with the hospice) */
+  | { plague: number };
 
 export interface ChoiceDef {
   id: string;

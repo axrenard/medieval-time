@@ -22,7 +22,7 @@ function boundsOf(s: Sprite, t: Tex): ViewRect {
 export const depthOf = (x: number, y: number) => x + y;
 
 /** Buildings that are flat ground: drawn under the villagers who work on them. */
-const FLAT = new Set(['square', 'field', 'fertilize', 'pasture']);
+const FLAT = new Set(['square', 'field', 'fertilize', 'pasture', 'bridge', 'woodbridge']);
 
 /**
  * Another look for a building: one home in two has its door and yard on the other side (the light unchanged);
@@ -44,7 +44,7 @@ function variantOf(s: GameState, b: Building, season: Season): string {
   if (b.type === 'papermill') return millVariant(s, b);
   if ((b.type === 'hut' || b.type === 'house' || b.type === 'townhouse') && b.id % 2) return 'b';
   if (b.type === 'chapel' && s.flags.bell) return 'bell';
-  if (b.type === 'church' && s.flags.glass) return 'glass';
+  if (b.type === 'church') return [s.flags.glass ? 'glass' : '', s.flags.spire ? 'spire' : ''].filter(Boolean).join('-');
   if (b.type === 'pasture' && season === 3) return 'winter';
   return '';
 }
@@ -145,9 +145,11 @@ export class ObjectLayer {
       const tier = Math.min(4, Math.ceil((b.graves ?? 0) / 3));
       const square = b.type === 'square' && b.built && !b.ruined;
       const look = b.built && !b.ruined ? variantOf(state, b, season) : '';
-      const key = square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}:${look}`;
+      // a bridge standing: drawn from its bank across the river
+      const span = b.built && !b.ruined && b.span ? b.span : null;
+      const key = span ? `${b.type}:${span.dx},${span.dy},${span.len}:${season === 3}` : square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}:${look}`;
       // the square grows with the rank (earth, stones, cobbles, flagstones); some buildings have another look
-      const t = square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier]
+      const t = span ? this.tex.bridge(b.type === 'bridge', span, season === 3) : square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier]
         : (look && this.tex.variants[`${b.type}:${look}`]) || this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {

@@ -1,0 +1,235 @@
+// Phase B of the faces' arcs (Axel, 02/12): buildings unlocked by the story, rents, the faces at war, the sack, the knowledge.
+import { describe, expect, it } from 'vitest';
+import { EVENTS } from '../../src/content/events';
+import { bridgeSpan, canPlace, findSpot, placeBuilding } from '../../src/sim/build';
+import { price } from '../../src/sim/diplomacy';
+import { occupancy } from '../../src/sim/grid';
+import { OWNER_HAMLET } from '../../src/sim/map';
+import { marketPrice } from '../../src/sim/market';
+import { TICKS_PER_DAY } from '../../src/sim/calendar';
+import { prodBonus, workerYield } from '../../src/sim/economy';
+import { eligible, resolve, trigger } from '../../src/sim/events';
+import { legacyMood, schoolOpen, seasonalLegacy, seasonalRents } from '../../src/sim/legacy';
+import { makeVillager, newGame } from '../../src/sim/state';
+import type { BuildingType, GameState, Rank, Role } from '../../src/sim/types';
+import { fixedRng } from '../helpers';
+
+const toDay = (s: GameState, d: number) => { s.tick = d * TICKS_PER_DAY; };
+const def = (id: string) => EVENTS.find((d) => d.id === id)!;
+const at = (rank: Rank, day = 200) => { const s = newGame(1); s.rank = rank; toDay(s, day); s.res.gold = 900; s.res.food = 500; s.res.wood = 500; s.res.stone = 500; s.res.tools = 50; s.res.ashlar = 200; s.res.iron = 50; return s; };
+/** Opens the event, makes the choice, closes it. */
+const play = (s: GameState, id: string, choice: string, rng = fixedRng([0.5])) => {
+  trigger(s, id);
+  resolve(s, rng, EVENTS, choice);
+  expect(s.events.pending?.choice, `${id}.${choice}`).toBe(choice);
+  const out = s.events.pending?.outcome;
+  s.events.pending = null;
+  return out;
+};
+const add = (s: GameState, role: Role) => { const v = makeVillager(s, fixedRng([0.3]), { ageYears: 40, role }); s.villagers.push(v); return v; };
+const crowd = (s: GameState, n: number) => { for (let i = 0; i < n; i++) s.villagers.push(makeVillager(s, fixedRng([0.3]), { ageYears: 30 })); };
+/** A finished building of that type, where it fits. */
+const standing = (s: GameState, type: BuildingType) => {
+  s.flags[`unlock_${type}`] = true;
+  const p = findSpot(s, type, true)!;
+  const b = { id: s.nextId++, type, x: p.x, y: p.y, built: true, progress: 99 };
+  s.buildings.push(b);
+  return b;
+};
+
+describe('a building of the story: unlocked by its event', () => {
+  it('cannot be placed before, can after; the player is told', () => {
+    const s = at('hamlet', 60);
+    const p = findSpot(s, 'storehouse', true)!; // a free 2×2 spot
+    expect(canPlace(s, 'school', p.x, p.y)).toEqual({ ok: false, reason: 'locked' });
+    play(s, 'friar_school', 'accept');
+    expect(s.flags.unlock_school).toBe(true);
+    expect(s.alerts.some((a) => a.key === 'alert.unlock' && a.params?.building === 'school')).toBe(true);
+    expect(canPlace(s, 'school', p.x, p.y).ok).toBe(true);
+    expect(placeBuilding(s, 'school', p.x, p.y)).not.toBeNull();
+  });
+});
+
+describe('the school: open while it stands and Anselme is there', () => {
+  it('+5 % on everything the trades make', () => {
+    const s = at('hamlet', 60);
+    play(s, 'friar_school', 'accept');
+    expect(schoolOpen(s)).toBe(false); // unlocked, not built
+    const base = workerYield(s, 'quarrier', undefined).stone!;
+    standing(s, 'school');
+    expect(schoolOpen(s)).toBe(true);
+    expect(prodBonus(s)).toBeCloseTo(1.05);
+    expect(workerYield(s, 'quarrier', undefined).stone).toBeCloseTo(base * 1.05);
+    // Anselme gone: the door is shut
+    s.villagers = s.villagers.filter((v) => v.role !== 'friar');
+    expect(schoolOpen(s)).toBe(false);
+    expect(prodBonus(s)).toBe(1);
+  });
+  it('teaches the children their letters each spring, only when open', () => {
+    const s = at('hamlet', 64); // a spring day
+    const kids = () => s.villagers.filter((v) => s.tick / TICKS_PER_DAY - v.birthDay < 14 * 32);
+    seasonalLegacy(s);
+    expect(kids().some((v) => v.traits.includes('lettered'))).toBe(false);
+    play(s, 'friar_school', 'accept');
+    standing(s, 'school');
+    seasonalLegacy(s);
+    expect(kids().length).toBeGreaterThan(0);
+    expect(kids().every((v) => v.traits.includes('lettered'))).toBe(true);
+  });
+  it('an older game with the school keeps it without building it', () => {
+    const s = at('village');
+    s.flags.school = true;
+    expect(schoolOpen(s)).toBe(true);
+  });
+});
+
+describe('M6: rents and charges, each season', () => {
+  const season = (s: GameState) => seasonalRents(s);
+  it('the veterans\' pension is a charge each season, not a single payment', () => {
+    const s = at('city');
+    add(s, 'captain');
+    play(s, 'veterans', 'pay');
+    expect(s.rents?.pensions?.gold).toBe(-8);
+    const g = s.res.gold;
+    season(s);
+    expect(s.res.gold).toBe(g - 8);
+    s.res.gold = 3;
+    season(s);
+    expect(s.res.gold).toBe(0); // the treasury never goes below nothing
+  });
+  it('Aldric\'s pay as lieutenant stops when he is gone', () => {
+    const s = at('city');
+    add(s, 'captain');
+    play(s, 'sergeant_captain', 'lieutenant');
+    expect(s.rents?.lieutenant?.gold).toBe(-10);
+    s.villagers = s.villagers.filter((v) => v.role !== 'ambitious');
+    const g = s.res.gold;
+    season(s);
+    expect(s.res.gold).toBe(g);
+    expect(s.rents?.lieutenant).toBeUndefined();
+  });
+  it('the banal mill: écus each season, a lasting gloom; or a small right; or nothing', () => {
+    const s = at('bourg');
+    add(s, 'miller');
+    standing(s, 'mill');
+    const mood = legacyMood(s);
+    play(s, 'banal_mill', 'impose');
+    expect(s.rents?.banal?.gold).toBe(12);
+    expect(legacyMood(s)).toBe(mood - 2);
+    const t = at('bourg'); add(t, 'miller'); standing(t, 'mill');
+    play(t, 'banal_mill', 'small');
+    expect(t.rents?.banal?.gold).toBe(5);
+    expect(legacyMood(t)).toBe(mood);
+  });
+  it('Lambert back on his feet: a partner who brings écus each season', () => {
+    const s = at('bourg');
+    add(s, 'merchant');
+    play(s, 'lambert_rises', 'welcome');
+    expect(s.rents?.lambert?.gold).toBe(10);
+  });
+});
+
+describe('Mahaut\'s bridge: across the river, from one of our banks to the other', () => {
+  /** every tile ours (the river crosses the land), and the bridge of that kind unlocked */
+  const riverSide = (kind: 'bridge' | 'woodbridge') => {
+    const s = at('village');
+    s.map.owner.fill(OWNER_HAMLET);
+    s.flags[`unlock_${kind}`] = true;
+    const n = s.map.size;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (canPlace(s, kind, x, y).ok) return { s, x, y };
+    throw new Error('no bank');
+  };
+  it('stands on a bank and spans the water to a free bank; not elsewhere', () => {
+    const { s, x, y } = riverSide('bridge');
+    const span = bridgeSpan(s, x, y)!;
+    expect(span.len).toBeGreaterThanOrEqual(2);
+    expect(span.len).toBeLessThanOrEqual(6);
+    const p = findSpot(s, 'storehouse', true)!; // dry land, far from the river
+    expect(canPlace(s, 'bridge', p.x, p.y)).toEqual({ ok: false, reason: 'needsRiver' });
+    const b = placeBuilding(s, 'bridge', x, y)!;
+    expect(b.span).toEqual(span);
+    // the far bank is taken by the bridge: nothing else is built there
+    const occ = occupancy(s);
+    expect(occ[(y + span.dy * span.len) * s.map.size + x + span.dx * span.len]).toBe(b.id);
+  });
+  it('sells dearer to the neighbours and at the market, never above what buying costs', () => {
+    const { s, x, y } = riverSide('woodbridge');
+    s.rank = 'bourg';
+    const n = s.neighbors[0];
+    n.relation = 100; n.temper = 'fair';
+    const sell = price(s, n, 'cloth', 'sell'), market = marketPrice(s, 'cloth', 'sell');
+    const b = placeBuilding(s, 'woodbridge', x, y)!;
+    b.built = true;
+    expect(price(s, n, 'cloth', 'sell')).toBeGreaterThan(sell);
+    expect(price(s, n, 'cloth', 'sell')).toBeLessThan(price(s, n, 'cloth', 'buy'));
+    expect(marketPrice(s, 'cloth', 'sell')).toBeGreaterThan(market);
+  });
+  it('the event: a bridge of stone or of wood enters the menu; no bridge, Mahaut sulks', () => {
+    const s = at('village');
+    play(s, 'mahaut_bridge', 'stone');
+    expect(s.flags.unlock_bridge).toBe(true);
+    const t = at('village');
+    play(t, 'mahaut_bridge', 'wood');
+    expect(t.flags.unlock_woodbridge).toBe(true);
+    const u = at('village');
+    const mood = u.villagers.find((v) => v.role === 'carpenter')!.happiness;
+    play(u, 'mahaut_bridge', 'none');
+    expect(u.villagers.find((v) => v.role === 'carpenter')!.happiness).toBe(mood - 15);
+  });
+  it('the flood carries off the wooden bridge (a ruin to raise again), and a life', () => {
+    const { s, x, y } = riverSide('woodbridge');
+    s.rank = 'bourg';
+    const b = placeBuilding(s, 'woodbridge', x, y)!;
+    b.built = true;
+    const pop = s.villagers.length;
+    play(s, 'flood', 'stone');
+    expect(b.ruined).toBe(true);
+    expect(s.villagers.length).toBe(pop - 1);
+    expect(s.flags.unlock_bridge).toBe(true);
+  });
+});
+
+describe('the hospice, the spire, the statue', () => {
+  it('the hospice: paid by the burghers or by the chief; refused, Anselme is hurt', () => {
+    const s = at('bourg');
+    const g = s.res.gold;
+    play(s, 'hospice', 'tax');
+    expect(s.flags.unlock_hospice).toBe(true);
+    expect(s.res.gold).toBe(g + 60);
+    const t = at('bourg');
+    play(t, 'hospice', 'purse');
+    expect(t.flags.unlock_hospice).toBe(true);
+    const u = at('bourg');
+    const m = u.villagers.find((v) => v.role === 'friar')!.happiness;
+    play(u, 'hospice', 'refuse');
+    expect(u.flags.unlock_hospice).toBeUndefined();
+    expect(u.villagers.find((v) => v.role === 'friar')!.happiness).toBe(m - 20);
+  });
+  it('standing: no more beggars, and one death fewer when the plague comes', () => {
+    const s = at('city');
+    expect(eligible(s, def('beggars'))).toBe(true);
+    standing(s, 'hospice');
+    expect(eligible(s, def('beggars'))).toBe(false);
+    const deaths = (u: GameState) => { crowd(u, 10); const n = u.villagers.length; play(u, 'great_plague', 'wait'); return n - u.villagers.length; };
+    expect(deaths(s)).toBe(deaths(at('city')) - 1);
+  });
+  it('the spire: Mahaut climbs (half the time she falls), or her apprentice does; either way the church has its spire', () => {
+    const s = at('city');
+    standing(s, 'church');
+    play(s, 'spire', 'climb', fixedRng([0.2]));
+    expect(s.flags.spire).toBe(true);
+    expect(s.villagers.some((v) => v.role === 'carpenter')).toBe(true);
+    expect(legacyMood(s)).toBeGreaterThanOrEqual(2);
+    const t = at('city');
+    standing(t, 'church');
+    play(t, 'spire', 'climb', fixedRng([0.8]));
+    expect(t.flags.spire).toBe(true);
+    expect(t.villagers.some((v) => v.role === 'carpenter')).toBe(false);
+  });
+  it('the statue: happiness +3 for all while it stands', () => {
+    const s = at('kingdom');
+    const m = legacyMood(s);
+    standing(s, 'statue');
+    expect(legacyMood(s)).toBe(m + 3);
+  });
+});

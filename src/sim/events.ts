@@ -191,6 +191,22 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
     else if ('grudge' in e) s.grudge = Math.max(0, (s.grudge ?? 0) + e.grudge);
+    else if ('plague' in e) {
+      const n = e.plague - (s.buildings.some((b) => b.type === 'hospice' && b.built && !b.ruined) ? 1 : 0);
+      for (let k = 0; k < n; k++) { const v = target(s, rng, 'random', ev); if (v) killVillager(s, v, 'misfortune'); }
+    }
+    else if ('ruin' in e) {
+      const b = s.buildings.find((x) => x.type === e.ruin && x.built && !x.ruined);
+      if (b) { b.ruined = true; b.built = false; b.progress = 0; }
+    }
+    else if ('rent' in e) {
+      const rents = (s.rents ??= {});
+      if (e.gold) rents[e.rent] = { gold: e.gold, ...(e.of ? { of: e.of } : {}) }; else delete rents[e.rent];
+    }
+    else if ('unlock' in e) {
+      if (!s.flags[`unlock_${e.unlock}`]) s.alerts.push({ key: 'alert.unlock', params: { building: e.unlock }, day: d });
+      s.flags[`unlock_${e.unlock}`] = true;
+    }
     else if ('promote' in e) {
       if (s.rank !== 'hamlet') continue;
       s.rank = 'village';

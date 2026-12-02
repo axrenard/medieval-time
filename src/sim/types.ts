@@ -35,7 +35,9 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   // by the royal road: the old relay (an inn once restored), the market hall; on the river, the port
   | 'relay' | 'hall' | 'port'
   // the town: furrier, paper mill (by the river), the notables' hôtel, keep, prison, barracks, arsenal
-  | 'furrier' | 'papermill' | 'manor' | 'keep' | 'prison' | 'barracks' | 'arsenal';
+  | 'furrier' | 'papermill' | 'manor' | 'keep' | 'prison' | 'barracks' | 'arsenal'
+  // the story's buildings, unlocked by an event (Axel, 02/12): the friar's school, a bridge of stone or of wood, the hospice, the hero's statue
+  | 'school' | 'bridge' | 'woodbridge' | 'hospice' | 'statue';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
   | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller'
   | 'baker' | 'mason'
@@ -136,7 +138,9 @@ export interface Neighbor {
 
 export interface Building { id: number; type: BuildingType; x: number; y: number; built: boolean; progress: number; graves?: number; ruined?: boolean; rebuilt?: boolean;
   /** the work-days this site needs, when not its kind's own (the palisade: by the length of the border) */
-  work?: number }
+  work?: number;
+  /** a bridge: the way it goes from its bank (dx, dy) and how many tiles to the other bank (len) */
+  span?: { dx: number; dy: number; len: number } }
 
 export interface Villager {
   id: number; name: string; sex: 'f' | 'm'; birthDay: number; traits: Trait[];
@@ -183,6 +187,8 @@ export interface GameState {
   hamletName: string;
   rank: Rank;
   flags: Record<string, boolean>;
+  /** écus earned (+) or paid (−) each season by a choice of the story; of: only while that face is there */
+  rents?: Record<string, { gold: number; of?: Role }>;
   /** Aldric's hidden grudge: what he was refused, all game long (none = 0) */
   grudge?: number;
   /** the crier sent round the towns: how many times, and the day he can go again */

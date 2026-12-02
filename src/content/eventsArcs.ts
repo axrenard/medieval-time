@@ -6,6 +6,8 @@ const V = { rank: 'village' } as const;
 const B = { rank: 'bourg' } as const;
 const CITY = { rank: 'city' } as const;
 const dead = (n: number): Effect[] => Array.from({ length: n }, () => ({ kill: 'random' }) as Effect);
+/** the plague's dead: one fewer with Anselme's hospice */
+const plague = (n: number): Effect[] => [{ plague: n }];
 /** the miller's famine happens once, whichever way the first doubt went */
 const famine = { flag: 'famine', set: true } as const;
 
@@ -42,12 +44,12 @@ export const ARC_EVENTS: EventDef[] = [
         id: 'quarantine', requires: [{ wise: true }], chronicle: true,
         effects: [{ market: 0.8 }, {
           when: [{ flag: 'bertille_sure', is: true }, { flag: 'bertille_known', is: true }], then: [],
-          otherwise: [{ when: [{ flag: 'bertille_doubt', is: false }], then: dead(1), otherwise: dead(3) }],
+          otherwise: [{ when: [{ flag: 'bertille_doubt', is: false }], then: plague(1), otherwise: plague(3) }],
         }],
       },
-      { id: 'open', requires: [{ alive: 'merchant' }], effects: [...dead(4), { mood: -8 }, { moodOf: 'merchant', add: 10 }, { res: 'gold', add: 40 }], chronicle: true },
-      { id: 'processions', requires: [{ alive: 'priest' }], effects: [{ moodOf: 'priest', add: 10 }, { mood: -4 }, { chance: 0.5, then: dead(3), otherwise: dead(5) }], chronicle: true },
-      { id: 'wait', effects: [...dead(4), { mood: -10 }], chronicle: true },
+      { id: 'open', requires: [{ alive: 'merchant' }], effects: [...plague(4), { mood: -8 }, { moodOf: 'merchant', add: 10 }, { res: 'gold', add: 40 }], chronicle: true },
+      { id: 'processions', requires: [{ alive: 'priest' }], effects: [{ moodOf: 'priest', add: 10 }, { mood: -4 }, { chance: 0.5, then: plague(3), otherwise: plague(5) }], chronicle: true },
+      { id: 'wait', effects: [...plague(4), { mood: -10 }], chronicle: true },
     ],
   },
   // ---- Aldric: an ambition stifled turns against you, one guided carries you (his grudge: events.ts, eventsVillage, eventsBourg)
@@ -67,7 +69,8 @@ export const ARC_EVENTS: EventDef[] = [
         id: 'bertrand', chronicle: true,
         effects: [{ grudge: 1 }, { when: [{ grudge: 2 }], then: [{ leave: 'ambitious' }, { flag: 'aldric_brigand', set: true }], otherwise: [{ moodOf: 'ambitious', add: -20 }] }],
       },
-      { id: 'lieutenant', requires: [{ res: 'gold', gte: 40 }], effects: [{ res: 'gold', add: -40 }, { moodOf: 'ambitious', add: 10 }, { moodOf: 'captain', add: 5 }, { flag: 'aldric_lieutenant', set: true }] },
+      // his pay, each season while he serves (M6)
+      { id: 'lieutenant', effects: [{ rent: 'lieutenant', gold: -10, of: 'ambitious' }, { moodOf: 'ambitious', add: 10 }, { moodOf: 'captain', add: 5 }, { flag: 'aldric_lieutenant', set: true }] },
     ],
   },
   {
@@ -79,6 +82,34 @@ export const ARC_EVENTS: EventDef[] = [
     ],
   },
   // ---- Mahaut: what is built well bears your name after you
+  // her work: a bridge of stone for the grandchildren, or of wood at once (the flood takes it, at the bourg)
+  {
+    id: 'mahaut_bridge', when: [V, { alive: 'carpenter' }, { minDay: 96 }], weight: 3, once: true,
+    choices: [
+      { id: 'stone', effects: [{ unlock: 'bridge' }, { moodOf: 'carpenter', add: 15 }], chronicle: true },
+      { id: 'wood', effects: [{ unlock: 'woodbridge' }, { moodOf: 'carpenter', add: -5 }] },
+      { id: 'none', effects: [{ moodOf: 'carpenter', add: -15 }] },
+    ],
+  },
+  {
+    id: 'flood', when: [B, { built: 'woodbridge' }, { season: [0] }], weight: 4, once: true,
+    choices: [
+      { id: 'stone', effects: [{ ruin: 'woodbridge' }, ...dead(1), { unlock: 'bridge' }, { moodOf: 'carpenter', add: 10 }], chronicle: true },
+      { id: 'wood', effects: [{ ruin: 'woodbridge' }, ...dead(1)], chronicle: true },
+    ],
+  },
+  // her last work: the spire of the stone church; she wants to lay the last stone herself
+  {
+    id: 'spire', when: [CITY, { built: 'church' }, { alive: 'carpenter' }, { flag: 'spire', is: false }], weight: 3, once: true,
+    choices: [
+      {
+        id: 'climb', requires: [{ res: 'gold', gte: 100 }, { res: 'ashlar', gte: 40 }], chronicle: true,
+        effects: [{ res: 'gold', add: -100 }, { res: 'ashlar', add: -40 }, { flag: 'spire', set: true }, { chance: 0.5, then: [{ mood: 5 }, { moodOf: 'carpenter', add: 20 }], otherwise: [{ kill: 'carpenter' }, { mood: -3 }] }],
+      },
+      { id: 'apprentice', requires: [{ res: 'gold', gte: 100 }, { res: 'ashlar', gte: 40 }], effects: [{ res: 'gold', add: -100 }, { res: 'ashlar', add: -40 }, { flag: 'spire', set: true }, { moodOf: 'carpenter', add: -20 }], chronicle: true },
+      { id: 'none', effects: [{ moodOf: 'carpenter', add: -10 }] },
+    ],
+  },
   {
     id: 'mahaut_apprentice', when: [B, { alive: 'carpenter' }], weight: 2, once: true,
     choices: [
@@ -88,6 +119,15 @@ export const ARC_EVENTS: EventDef[] = [
     ],
   },
   // ---- Anselme: what is sown in the children is reaped in the grown-ups
+  // the hospice he asked for (a promise kept, if it was made at the friar's recall)
+  {
+    id: 'hospice', when: [B, { alive: 'friar' }], weight: 3, once: true,
+    choices: [
+      { id: 'tax', effects: [{ unlock: 'hospice' }, { res: 'gold', add: 60 }, { mood: -2 }, { moodOf: 'friar', add: 15 }, { flag: 'hospice_promise', set: false }], chronicle: true },
+      { id: 'purse', effects: [{ unlock: 'hospice' }, { moodOf: 'friar', add: 15 }, { flag: 'hospice_promise', set: false }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'friar', add: -20 }, { when: [{ flag: 'hospice_promise', is: true }], then: [{ mood: -2 }] }] },
+    ],
+  },
   {
     id: 'friar_recall', when: [V, { alive: 'friar' }, { alive: 'priest' }, { belowRank: 'city' }], weight: 3, once: true,
     choices: [
@@ -117,6 +157,15 @@ export const ARC_EVENTS: EventDef[] = [
     choices: [
       { id: 'neighbor', requires: [{ res: 'gold', gte: 50 }], effects: [{ res: 'gold', add: -50 }, { res: 'food', add: 40 }, famine] },
       { id: 'swallow', effects: [{ mood: -3 }, famine], chronicle: true },
+    ],
+  },
+  // the banal mill: Thibaut's idea, Guérin's temptation; écus each season against a lasting grumble (M6)
+  {
+    id: 'banal_mill', when: [B, { alive: 'miller' }, { built: 'mill' }], weight: 3, once: true,
+    choices: [
+      { id: 'impose', effects: [{ rent: 'banal', gold: 12 }, { flag: 'banal', set: true }, { moodOf: 'miller', add: 15 }], chronicle: true },
+      { id: 'small', effects: [{ rent: 'banal', gold: 5 }, { moodOf: 'miller', add: 5 }] },
+      { id: 'refuse', effects: [{ moodOf: 'miller', add: -10 }] },
     ],
   },
   {
@@ -187,7 +236,7 @@ export const ARC_EVENTS: EventDef[] = [
   },
   {
     id: 'lambert_rises', when: [{ alive: 'merchant' }], weight: 0, forced: true,
-    choices: [{ id: 'welcome', effects: [{ res: 'gold', add: 80 }, { moodOf: 'merchant', add: 20 }, { flag: 'lambert_partner', set: true }], chronicle: true }],
+    choices: [{ id: 'welcome', effects: [{ res: 'gold', add: 80 }, { moodOf: 'merchant', add: 20 }, { flag: 'lambert_partner', set: true }, { rent: 'lambert', gold: 10, of: 'merchant' }], chronicle: true }],
   },
   // ---- Garin: the rope feeds nobody (the thief: events.ts; the ford: brigands)
   {
@@ -218,7 +267,8 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'veterans', when: [CITY, { alive: 'captain' }], weight: 2, once: true,
     choices: [
-      { id: 'pay', requires: [{ res: 'gold', gte: 60 }], effects: [{ res: 'gold', add: -60 }, { mood: 3 }, { moodOf: 'captain', add: 15 }, { flag: 'pensions', set: true }], chronicle: true },
+      // a pension each season, for good (M6)
+      { id: 'pay', effects: [{ rent: 'pensions', gold: -8 }, { mood: 3 }, { moodOf: 'captain', add: 15 }, { flag: 'pensions', set: true }], chronicle: true },
       { id: 'refuse', effects: [{ moodOf: 'captain', add: -15 }, { mood: -2 }] },
     ],
   },

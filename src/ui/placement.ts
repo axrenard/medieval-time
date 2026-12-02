@@ -3,7 +3,7 @@ import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
 import { tileToScreen } from '../render/iso';
 import type { GameView } from '../render/view';
-import { canPlace, placeBuilding } from '../sim/build';
+import { bridgeSpan, canPlace, placeBuilding } from '../sim/build';
 import { forestFactor } from '../sim/economy';
 import { occupancy } from '../sim/grid';
 import { assignWorkers } from '../sim/jobs';
@@ -42,7 +42,10 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     if (!type) return;
     const s = ctx.getState();
     at = topLeft(tile, type);
-    const tex = view.textures.buildings[seasonOf(dayOf(s.tick))][type];
+    const season = seasonOf(dayOf(s.tick));
+    // a bridge: shown across the river from the bank pointed at, when it can go there
+    const span = BUILDINGS[type].placement === 'river' ? bridgeSpan(s, at.x, at.y, occ()) : null;
+    const tex = span ? view.textures.bridge(type === 'bridge', span, season === 3) : view.textures.buildings[season][type];
     ghost.texture = tex.texture;
     ghost.pivot.set(tex.pivot.x, tex.pivot.y);
     const p = tileToScreen(at.x, at.y);

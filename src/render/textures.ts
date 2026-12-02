@@ -5,6 +5,7 @@ import { T, type Terrain } from '../sim/map';
 import { createRng } from '../sim/rng';
 import { atLeast, RANKS, type BuildingType, type Job, type Point, type Rank, type Role } from '../sim/types';
 import { C } from './palette';
+import { drawBridge } from './bridge';
 import artPoints from './art/points.json';
 
 /** The buildings drawn apart (scripts/art/*.mjs) as isometric SVG pictures: <type>.svg, and <type>-<variant>.svg. */
@@ -325,6 +326,8 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
     }
     case 'wall': case 'gate': break; // drawn along the border (terrain.ts)
     case 'cemetery': cemetery(g, 0); break;
+    // a bridge is drawn from its bank across the river (bridgeTex); alone, the ramp of planks or of stone on its bank
+    case 'bridge': case 'woodbridge': diamond(g, 1, 1, type === 'bridge' ? C.stoneLight : C.wood); g.poly(poly(P(0, 0), P(1, 0), P(1, 1), P(0, 1))).stroke({ width: 1, color: type === 'bridge' ? C.stoneDark : C.woodDark }); break;
     case 'fertilize': {
       // a patch being manured: freshly turned earth in furrows, heaps of dung (it becomes fertile land when done)
       diamond(g, w, h, 0x7a5a36);
@@ -875,6 +878,8 @@ export interface Textures {
   props: { maypole: Tex; table: Tex; stall: Tex };
   /** the village square, by rank and season */
   squares: Record<Rank, Record<Season, BuildingTex>>;
+  /** a bridge building, from its bank (origin = that tile's top corner) across to the other: baked once for each way and length */
+  bridge: (stone: boolean, span: { dx: number; dy: number; len: number }, winter: boolean) => Tex;
   puff: Tex;
   flake: Tex;
   drop: Tex;
@@ -895,7 +900,15 @@ export function createTextures(r: Renderer): Textures {
   // the burghers, in two liveries
   for (const sex of ['f', 'm'] as const) { villagers[sex + ':burgher0'] = burgher(r, sex, 0x8e2f3a, 0x3a1f24); villagers[sex + ':burgher1'] = burgher(r, sex, 0x2f4f8e, 0x6b1f1f); }
   const sizes = new Set(TYPES.map((t) => BUILDINGS[t].size.join('x')));
+  const bridges = new Map<string, Tex>();
+  const bridge = (stone: boolean, { dx, dy, len }: { dx: number; dy: number; len: number }, winter: boolean) => {
+    const key = [stone, dx, dy, len, winter].join(':');
+    let t = bridges.get(key);
+    if (!t) { const g = new Graphics(); drawBridge(g, { x: 0.5, y: 0.5 }, { x: 0.5 + dx * len, y: 0.5 + dy * len }, winter, stone); t = bake(r, g); bridges.set(key, t); }
+    return t;
+  };
   return {
+    bridge,
     terrain: terrainSet(r, false),
     terrainWinter: terrainSet(r, true),
     banks: [0, 1, 2, 3].map((k) => bank(r, k, false)),

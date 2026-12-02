@@ -90,6 +90,9 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .item .sub { color: var(--ink-soft); font-size: 13px; grid-column: 1 / -1; }
 .item .cost { font-size: 13px; white-space: nowrap; }
 .item[aria-disabled='true'] { opacity: 0.45; }
+/* a building of the story, just unlocked by its event: « nouveau » on it and a dot on its group */
+.item .tag.new { margin-left: 8px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: #b8862a; color: #fff; vertical-align: 2px; }
+.build .chip-btn.has-new::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #b8862a; vertical-align: 1px; }
 
 .job { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(58, 42, 26, 0.15); }
 .job .label { font: 600 16px var(--serif); }

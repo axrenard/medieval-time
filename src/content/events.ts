@@ -135,7 +135,8 @@ const NOTABLES: EventDef[] = [
   {
     id: 'friar_school', when: [{ alive: 'friar' }, { built: 'chapel' }], weight: 3, once: true,
     choices: [
-      { id: 'accept', effects: [{ flag: 'school', set: true }, { mood: 3 }, { teachChildren: 'lettered' }], chronicle: true },
+      // the school is a building to raise now (Axel, 02/12): unlocked here, open once it stands (legacy.ts)
+      { id: 'accept', effects: [{ unlock: 'school' }, { mood: 3 }], chronicle: true },
       { id: 'refuse', effects: [{ moodOf: 'friar', add: -10 }] },
     ],
   },

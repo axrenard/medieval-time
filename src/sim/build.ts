@@ -10,13 +10,14 @@ import { atLeast, type Building, type BuildingType, type GameState, type Point, 
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' | 'locked' | 'needsRiver' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
   const { map } = state;
   const [w, h] = def.size;
   if (def.unique && state.buildings.some((b) => b.type === type)) return { ok: false, reason: 'unique' };
+  if (def.unlock && !state.flags[`unlock_${type}`]) return { ok: false, reason: 'locked' };
   if ((def.village && state.rank === 'hamlet') || (def.bourg && !atLeast(state.rank, 'bourg')) || (def.city && !atLeast(state.rank, 'city'))) return { ok: false, reason: 'rank' };
   if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
   let allFertile = true;
@@ -38,8 +39,32 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
   // the hall along the royal road, the port on the river bank
   if (def.placement === 'road' && !besides(state, x, y, w, h, (tx, ty) => isRoad(map, tx, ty))) return { ok: false, reason: 'needsRoad' };
   if (def.placement === 'water' && !besides(state, x, y, w, h, (tx, ty) => map.terrain[idx(map, tx, ty)] === T.water)) return { ok: false, reason: 'needsWater' };
+  if (def.placement === 'river' && !bridgeSpan(state, x, y, occ)) return { ok: false, reason: 'needsRiver' };
   for (const [r, n] of Object.entries(def.cost) as [Resource, number][]) if (state.res[r] < n) return { ok: false, reason: 'cost' };
   return { ok: true };
+}
+
+/** The longest bridge: from bank to bank, so at most this many tiles of water under it. */
+export const BRIDGE_MAX_WATER = 5;
+
+/**
+ * A bridge from this bank tile: straight across the river (1 to BRIDGE_MAX_WATER tiles of water) to a bank of ours,
+ * free and buildable. len: from this bank to the other (the water, plus one).
+ */
+export function bridgeSpan(state: GameState, x: number, y: number, occ = occupancy(state)): { dx: number; dy: number; len: number } | null {
+  const { map } = state;
+  const wet = (tx: number, ty: number) => inBounds(map, tx, ty) && (map.terrain[idx(map, tx, ty)] === T.water || map.terrain[idx(map, tx, ty)] === T.ford);
+  const bank = (tx: number, ty: number) => {
+    if (!inBounds(map, tx, ty) || map.owner[idx(map, tx, ty)] !== OWNER_HAMLET || occ[idx(map, tx, ty)] !== -1) return false;
+    const t = map.terrain[idx(map, tx, ty)];
+    return (t === T.grass || t === T.fertile) && !isRoad(map, tx, ty) && !isTrail(map, tx, ty);
+  };
+  for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+    let k = 1;
+    while (k <= BRIDGE_MAX_WATER && wet(x + dx * k, y + dy * k)) k++;
+    if (k > 1 && k <= BRIDGE_MAX_WATER && bank(x + dx * k, y + dy * k)) return { dx, dy, len: k };
+  }
+  return null;
 }
 
 /** A tile right next to the footprint (not a corner) answers the test. */
@@ -75,6 +100,7 @@ export function placeBuilding(state: GameState, type: BuildingType, x: number, y
   if (!canPlace(state, type, x, y).ok) return null;
   for (const [r, n] of Object.entries(BUILDINGS[type].cost) as [Resource, number][]) state.res[r] -= n;
   const b: Building = { id: state.nextId++, type, x, y, built: false, progress: 0 };
+  if (BUILDINGS[type].placement === 'river') b.span = bridgeSpan(state, x, y)!;
   state.buildings.push(b);
   return b;
 }

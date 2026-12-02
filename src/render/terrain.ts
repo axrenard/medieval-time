@@ -8,6 +8,7 @@ import { borderEdges } from './fence';
 import { workOf } from '../sim/build';
 import { gateOf } from '../sim/trail';
 import { bridgeRuns, roadLine } from './roadDecor';
+import { drawBridge } from './bridge';
 import { sprite, type Textures } from './textures';
 
 export type ViewRect = { l: number; t: number; r: number; b: number };
@@ -240,54 +241,7 @@ export class TerrainLayer {
     }
     g.stroke({ width: 1, color: w ? 0xcfd7dc : 0xb39d74, alpha: 0.85 });
     along(2, w ? 0xc0c9cf : 0x9c8862);
-    for (const [a, b] of runs) this.drawBridge(g, line[a], line[b]);
-  }
-
-  /**
-   * A wooden bridge lying on the ground plane from bank to bank (tile coordinates): ramps at its ends,
-   * stone piers in the water, a deck of planks with its edge, posts and a rail on each side.
-   */
-  private drawBridge(g: Graphics, a: Point, b: Point): void {
-    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len, half = 0.45, nx = -uy * half, ny = ux * half;
-    const H = 6;
-    /** the deck's height: it rises from the banks over half a tile */
-    const z = (s: number) => H * Math.max(0, Math.min(1, s / 0.6, (len - s) / 0.6));
-    /** a point of the bridge: s along it (tiles), t across it (-1..1), at a height above the deck (px) */
-    const at = (s: number, t: number, up = 0): [number, number] => {
-      const p = tileToScreen(a.x + ux * s + nx * t, a.y + uy * s + ny * t);
-      return [p.x, p.y - z(s) - up];
-    };
-    const steps: number[] = [];
-    for (let s = 0; s < len; s += 0.25) steps.push(s);
-    steps.push(len);
-    const edge = (t: number, up = 0) => steps.flatMap((s) => at(s, t, up));
-    const back = (t: number, up = 0) => [...steps].reverse().flatMap((s) => at(s, t, up));
-    // the piers, in the water under the deck
-    const n = Math.max(1, Math.round((len - 1) / 2));
-    for (let k = 0; k < n; k++) {
-      const s = (len * (k + 1)) / (n + 1);
-      for (const t of [-0.6, 0.6]) {
-        const p = tileToScreen(a.x + ux * s + nx * t, a.y + uy * s + ny * t);
-        g.poly([p.x - 6, p.y + 2, p.x - 6, p.y - H, p.x + 6, p.y - H, p.x + 6, p.y + 2]).fill(C.stone).stroke({ width: 0.8, color: C.stoneDark });
-        g.ellipse(p.x, p.y + 2, 6.5, 2).fill({ color: 0xffffff, alpha: 0.35 });
-      }
-    }
-    // the edge of the deck on the side facing us, then the deck and its planks
-    const front = at(len / 2, 1)[1] > at(len / 2, -1)[1] ? 1 : -1;
-    g.poly([...edge(front), ...back(front, -3)]).fill(C.woodDark);
-    g.poly([...edge(-1), ...back(1)]).fill(this.winter ? 0xd9d2c4 : C.wood).stroke({ width: 0.8, color: C.woodDark });
-    for (let s = 0.12; s < len; s += 0.16) g.moveTo(...at(s, -1)).lineTo(...at(s, 1)).stroke({ width: 0.7, color: C.woodDark, alpha: 0.5 });
-    // a lighter way down the middle, worn by the wheels
-    g.poly([...steps.flatMap((s) => at(s, -0.35)), ...[...steps].reverse().flatMap((s) => at(s, 0.35))]).fill({ color: 0xffffff, alpha: this.winter ? 0.25 : 0.1 });
-    // the railings: posts, and a rail along their tops
-    for (const t of [-1, 1]) {
-      for (let s = 0.5; s <= len - 0.45; s += 0.4) { const [x, y] = at(s, t); g.moveTo(x, y).lineTo(x, y - 6).stroke({ width: 1.3, color: C.woodDark }); }
-      const rail = steps.filter((s) => s >= 0.5 && s <= len - 0.45);
-      g.moveTo(...at(rail[0], t, 6));
-      for (const s of rail.slice(1)) g.lineTo(...at(s, t, 6));
-      g.stroke({ width: 1.4, color: C.woodDark });
-    }
+    for (const [a, b] of runs) drawBridge(g, line[a], line[b], this.winter);
   }
 
   /** Ground textures from the terrain (season, or land changed: a patch made fertile). */

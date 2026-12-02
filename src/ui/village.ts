@@ -5,7 +5,8 @@ import { dailyBalance, heatPerDay, mouths, storageCapacity } from '../sim/econom
 import { housingCapacity } from '../sim/housing';
 import { jobOpen, workforce } from '../sim/jobs';
 import { layerCounts } from '../sim/layers';
-import { activeLegacy } from '../sim/legacy';
+import { activeLegacy, rentTotal } from '../sim/legacy';
+import { byRole } from '../sim/people';
 import { relayReached, ROAD, roadGap } from '../sim/road';
 import { averageHappiness, newcomersCap } from '../sim/population';
 import { BOURG_TAX, cityGoal, hasCouncil, TAX_RATES, taxPayers, taxRateOf } from '../sim/bourg';
@@ -152,7 +153,18 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, s.faubourg?.n, faubourgNext(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.rents, s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, s.faubourg?.n, faubourgNext(s)]);
+
+  /** What the story's choices bring or cost each season (M6): the banal mill, the pensions, a lieutenant's pay... */
+  function rentSection(s: GameState): HTMLElement[] {
+    const rents = Object.entries(s.rents ?? {}).filter(([, r]) => !r.of || byRole(s, r.of));
+    if (!rents.length) return [];
+    const names = { ambitious: byRole(s, 'ambitious')?.name ?? '', merchant: byRole(s, 'merchant')?.name ?? '' };
+    const signed = (n: number) => (n >= 0 ? `+${n}` : `−${-n}`);
+    return [h('h3', {}, t('rent.title')),
+      h('ul', { class: 'legacy', 'data-rents': '' }, ...rents.map(([id, r]) => h('li', { 'data-rent': id }, `${t(`rent.${id}`, names)} : `, h('strong', {}, t('rent.each', { gold: signed(r.gold) }))))),
+      h('p', { class: 'note' }, t('rent.total', { gold: signed(rentTotal(s)) }))];
+  }
 
   /** The council's tab: the burghers' tax is theirs to vote, once the charter has given them a council. */
   function councilSection(s: GameState): HTMLElement[] {
@@ -198,6 +210,7 @@ export function mountVillage(ctx: UiContext) {
       h('p', { class: 'note' }, t('info.jobsHelp')),
       h('h3', {}, t('info.population')),
       h('dl', { class: 'stats' }, ...f.people.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v)])),
+      ...rentSection(s),
       // the lasting marks of the story (a bell, a relic, a school, a reputation...)
       ...(activeLegacy(s).length ? [h('h3', {}, t('legacy.title')), h('ul', { class: 'legacy' }, ...activeLegacy(s).map((l) => h('li', { 'data-legacy': l }, t(`legacy.${l}`))))] : []),
     );

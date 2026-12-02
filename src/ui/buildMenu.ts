@@ -33,6 +33,10 @@ const affordable = (s: GameState, type: BuildingType) =>
   && !(BUILDINGS[type].bourg && !atLeast(s.rank, 'bourg'))
   && !(BUILDINGS[type].city && !atLeast(s.rank, 'city'));
 
+/** A building of the story: on the menu once its event unlocked it; « nouveau » until one is placed. */
+const unlocked = (s: GameState, type: BuildingType) => !BUILDINGS[type].unlock || !!s.flags[`unlock_${type}`];
+const isNew = (s: GameState, type: BuildingType) => !!BUILDINGS[type].unlock && unlocked(s, type) && !s.buildings.some((b) => b.type === type);
+
 export function mountBuildMenu(ctx: UiContext) {
   const raise = async (type: Fence) => {
     const c = FENCES[type].cost(ctx.getState());
@@ -53,7 +57,8 @@ export function mountBuildMenu(ctx: UiContext) {
         if (isFence(type)) void raise(type); else ctx.startPlacement(type);
       },
     },
-    h('span', { class: 'name' }, t(`building.${type}.name`), tag ? h('span', { class: 'tag', 'data-rank': def.city ? 'city' : def.bourg ? 'bourg' : 'village' }, t(tag)) : ''),
+    h('span', { class: 'name' }, t(`building.${type}.name`), tag ? h('span', { class: 'tag', 'data-rank': def.city ? 'city' : def.bourg ? 'bourg' : 'village' }, t(tag)) : '',
+      def.unlock ? h('span', { class: 'tag new', hidden: true }, t('ui.new')) : ''),
     cost,
     h('span', { class: 'sub' }, t(`building.${type}.desc`)));
     return { type, el, cost };
@@ -63,15 +68,24 @@ export function mountBuildMenu(ctx: UiContext) {
   const list = h('ul', { class: 'list' });
   const chips = h('nav', { class: 'chips', role: 'group', 'aria-label': t('ui.build') }, ...(Object.keys(BUILD_GROUPS) as BuildGroup[]).map((g) =>
     h('button', { class: 'chip-btn', 'data-group': g, onclick: () => { group = g; show(); } }, t(`build.group.${g}`))));
+  let opened = '';
   const show = () => {
-    list.replaceChildren(...items.filter((i) => BUILD_GROUPS[group].includes(i.type)).map((i) => h('li', {}, i.el)));
-    for (const b of chips.querySelectorAll<HTMLElement>('[data-group]')) b.setAttribute('aria-pressed', String(b.dataset.group === group));
+    const s = ctx.getState();
+    list.replaceChildren(...items.filter((i) => BUILD_GROUPS[group].includes(i.type) && unlocked(s, i.type)).map((i) => h('li', {}, i.el)));
+    for (const b of chips.querySelectorAll<HTMLElement>('[data-group]')) {
+      b.setAttribute('aria-pressed', String(b.dataset.group === group));
+      b.classList.toggle('has-new', BUILD_GROUPS[b.dataset.group as BuildGroup].some((type) => isNew(s, type)));
+    }
+    opened = openKey(s);
   };
+  /** what the menu shows changes when a building is unlocked or first placed */
+  const openKey = (s: GameState) => BUILDABLE.map((type) => (unlocked(s, type) ? (isNew(s, type) ? 2 : 1) : 0)).join('');
   show();
   const body = h('div', { class: 'build' }, chips, list);
   const fenceKeys: Record<string, string> = {};
-  const refresh = (s: GameState) => items.forEach((i) => {
+  const refresh = (s: GameState) => { if (openKey(s) !== opened) show(); items.forEach((i) => {
     i.el.setAttribute('aria-disabled', String(!affordable(s, i.type)));
+    i.el.querySelector<HTMLElement>('.tag.new')?.toggleAttribute('hidden', !isNew(s, i.type));
     // the rank tag only while the rank is not reached
     const tag = i.el.querySelector<HTMLElement>('[data-rank]');
     tag?.toggleAttribute('hidden', atLeast(s.rank, tag.dataset.rank as 'village' | 'bourg' | 'city'));
@@ -80,9 +94,9 @@ export function mountBuildMenu(ctx: UiContext) {
     if (key === fenceKeys[i.type]) return;
     fenceKeys[i.type] = key;
     i.cost.replaceChildren(state ? h('span', { class: 'note' }, t(`ui.${i.type}.${state}`)) : costNodes(FENCES[i.type].cost(s)));
-  });
+  }); };
   return {
-    open() { refresh(ctx.getState()); ctx.panel.open('build', t('ui.build'), body); },
+    open() { show(); refresh(ctx.getState()); ctx.panel.open('build', t('ui.build'), body); },
     update(s: GameState) { if (ctx.panel.current() === 'build') refresh(s); },
   };
 }

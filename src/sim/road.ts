@@ -109,3 +109,6 @@ export function roadGap(s: GameState): number {
 }
 
 export const builtHere = (s: GameState, type: string) => s.buildings.some((b) => b.type === type && b.built && !b.ruined);
+/** A bridge over the river (Mahaut's, of stone or of wood): our goods sell a tenth dearer, to the neighbours and at the market. */
+export const BRIDGE_SELL = 1.1;
+export const bridged = (s: GameState) => builtHere(s, 'bridge') || builtHere(s, 'woodbridge');

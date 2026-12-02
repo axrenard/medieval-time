@@ -92,7 +92,7 @@ export function dailyPopulation(s: GameState, rng: Rng): void {
       continue;
     }
     if (v.sick) {
-      if (rng.chance(SICKNESS.recover * (s.flags.relic ? LEGACY.relicRecover : 1))) v.sick = false;
+      if (rng.chance(SICKNESS.recover * (s.flags.relic ? LEGACY.relicRecover : 1) * (s.buildings.some((b) => b.type === 'hospice' && b.built && !b.ruined) ? LEGACY.hospiceRecover : 1))) v.sick = false;
     } else {
       const p = SICKNESS.daily * (cold ? SICKNESS.coldX : 1) * (hungry ? SICKNESS.hungryX : 1) * (well ? SICKNESS.wellX : 1) * (s.flags.healer ? SICKNESS.healerX : 1);
       if (rng.chance(p)) v.sick = true;

@@ -167,7 +167,8 @@ export const BOURG_LIFE: EventDef[] = [
     ],
   },
   {
-    id: 'beggars', when: [B], weight: 2, cooldown: 96,
+    // the hospice takes them in (Anselme's arc)
+    id: 'beggars', when: [B, { built: 'hospice', is: false }], weight: 2, cooldown: 96,
     choices: [
       { id: 'alms', requires: [{ res: 'bread', gte: 10 }], effects: [{ res: 'bread', add: -10 }, { mood: 3 }] },
       { id: 'chase', effects: [{ mood: -2 }] },

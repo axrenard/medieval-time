@@ -11,6 +11,7 @@ import { WEATHER_EFFECTS } from './weather';
 import { layerCounts } from './layers';
 import { requisitionedBuilders } from './domain';
 import { ARMY } from './army';
+import { schoolOpen } from './legacy';
 
 export const storageCapacity = (s: GameState) =>
   s.buildings.reduce((n, b) => n + (b.built ? BUILDINGS[b.type].storage ?? 0 : 0), 0);
@@ -61,8 +62,18 @@ const convert = (s: GameState, made: Partial<Flow>, n: number, inputs: Partial<R
   return out;
 };
 
+/** Everything the trades make: +5 % with the friar's school open, +5 % with Ysabeau's steel kept for the town (Axel, 02/12). */
+export const PROD_BONUS = { school: 0.05, steel: 0.05 };
+export const prodBonus = (s: GameState) => 1 + (schoolOpen(s) ? PROD_BONUS.school : 0) + (s.flags.steel ? PROD_BONUS.steel : 0);
+
 /** What one worker of a job makes (+) and uses (−) in a day at full pace, at that workplace. Builders and guards make none. */
 export function workerYield(s: GameState, job: Job, place: Building | undefined): Partial<Flow> {
+  const k = prodBonus(s), out = baseYield(s, job, place);
+  if (k !== 1) for (const [r, n] of Object.entries(out) as [Resource, number][]) if (n > 0) out[r] = n * k;
+  return out;
+}
+
+function baseYield(s: GameState, job: Job, place: Building | undefined): Partial<Flow> {
   switch (job) {
     case 'farmer': return { food: PROD.farmer * FARM_SEASON[seasonOf(dayOf(s.tick))] * WEATHER_EFFECTS[s.weather].farm * (buffActive(s, 'blessedFields') ? BLESSED_FIELDS : 1) * (milled(s, place) ? MILL.bonus : 1) };
     // the hunters bring back hides with the meat (the town's furriers want them)

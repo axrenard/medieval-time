@@ -12,6 +12,8 @@ export function occupancy(state: GameState): Int32Array {
   for (const b of state.buildings) {
     const r = rectOf(b);
     for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) occ[y * state.map.size + x] = b.id;
+    // a bridge holds the water under it and the other bank
+    if (b.span) for (let k = 1; k <= b.span.len; k++) occ[(b.y + b.span.dy * k) * state.map.size + b.x + b.span.dx * k] = b.id;
   }
   return occ;
 }

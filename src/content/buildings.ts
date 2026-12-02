@@ -8,7 +8,8 @@ export interface BuildingDef {
   job?: Job;
   slots?: number;
   storage?: number;
-  placement: 'any' | 'fertile' | 'nearRock' | 'road' | 'water';
+  /** river: on a bank, spanning the river to the other bank (the bridges) */
+  placement: 'any' | 'fertile' | 'nearRock' | 'road' | 'water' | 'river';
   walkable?: boolean;
   /** placed by the game or the story (square, pillory, gallows): never built nor demolished by the player */
   mark?: boolean;
@@ -20,6 +21,8 @@ export interface BuildingDef {
   bourg?: boolean;
   /** from the rank of town only */
   city?: boolean;
+  /** a building of the story: off the build menu until its event unlocks it (flags.unlock_<type>) */
+  unlock?: true;
 }
 
 export const BUILDINGS: Record<BuildingType, BuildingDef> = {
@@ -70,15 +73,21 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   prison: { size: [4, 4], cost: { wood: 20, ashlar: 20, gold: 60 }, workDays: 8, placement: 'any', unique: true, city: true },
   barracks: { size: [4, 4], cost: { wood: 60, stone: 40, iron: 20, tools: 4, gold: 100 }, workDays: 12, job: 'soldier', slots: 6, placement: 'any', city: true },
   arsenal: { size: [3, 3], cost: { wood: 40, ashlar: 60, iron: 40, tools: 10, gold: 400 }, workDays: 20, placement: 'any', unique: true, city: true },
+  // the story's buildings (Axel, 02/12): each one unlocked by its event, once
+  school: { size: [2, 2], cost: { wood: 30, stone: 10, tools: 1 }, workDays: 4, placement: 'any', unique: true, unlock: true },
+  bridge: { size: [1, 1], cost: { stone: 80, gold: 40, tools: 4 }, workDays: 12, placement: 'river', unique: true, unlock: true },
+  woodbridge: { size: [1, 1], cost: { wood: 40, tools: 2 }, workDays: 4, placement: 'river', unique: true, unlock: true },
+  hospice: { size: [3, 2], cost: { wood: 40, stone: 30, gold: 60 }, workDays: 8, placement: 'any', unique: true, unlock: true },
+  statue: { size: [1, 1], cost: { stone: 20, ashlar: 10, gold: 40 }, workDays: 4, placement: 'any', unique: true, unlock: true },
 };
 
 /** The build menu, by use: homes, food, materials, crafts, faith and defence (in this order on the menu). */
 export const BUILD_GROUPS: Record<'homes' | 'food' | 'materials' | 'crafts' | 'faith', BuildingType[]> = {
-  homes: ['hut', 'house', 'townhouse', 'manor', 'storehouse', 'well'],
+  homes: ['hut', 'house', 'townhouse', 'manor', 'storehouse', 'well', 'statue'],
   food: ['field', 'fertilize', 'hunter', 'mill', 'bakery', 'brewery'],
   materials: ['woodcutter', 'quarry', 'mine', 'pasture', 'stonecutter'],
-  crafts: ['workshop', 'forge', 'weaver', 'guild', 'hall', 'port', 'furrier', 'papermill'],
-  faith: ['chapel', 'church', 'cemetery', 'tower', 'palisade', 'wall', 'keep', 'prison', 'barracks', 'arsenal'],
+  crafts: ['workshop', 'forge', 'weaver', 'guild', 'hall', 'port', 'woodbridge', 'bridge', 'furrier', 'papermill'],
+  faith: ['chapel', 'school', 'church', 'hospice', 'cemetery', 'tower', 'palisade', 'wall', 'keep', 'prison', 'barracks', 'arsenal'],
 };
 export type BuildGroup = keyof typeof BUILD_GROUPS;
 
@@ -86,4 +95,5 @@ export type BuildGroup = keyof typeof BUILD_GROUPS;
 export const BUILDABLE: BuildingType[] = ['hut', 'house', 'townhouse', 'workshop', 'storehouse', 'fertilize', 'field', 'hunter', 'woodcutter', 'quarry', 'well', 'chapel', 'cemetery', 'tower', 'palisade',
   'pasture', 'weaver', 'brewery', 'mine', 'forge', 'mill',
   'bakery', 'stonecutter', 'guild', 'church', 'wall', 'hall', 'port',
-  'manor', 'furrier', 'papermill', 'keep', 'prison', 'barracks', 'arsenal'];
+  'manor', 'furrier', 'papermill', 'keep', 'prison', 'barracks', 'arsenal',
+  'school', 'woodbridge', 'bridge', 'hospice', 'statue'];

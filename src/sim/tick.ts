@@ -15,7 +15,7 @@ import { dailyCaravans } from './caravans';
 import { dailyWar, seasonalWar } from './war';
 import { dailyArmy } from './army';
 import { dailyBourg, seasonalBourg } from './bourg';
-import { revoltDays, seasonalLegacy } from './legacy';
+import { revoltDays, seasonalLegacy, seasonalRents } from './legacy';
 import { seasonalRoad } from './road';
 import { dailyDiplomacy, seasonalDiplomacy } from './diplomacy';
 import { tutorialStep } from './tutorial';
@@ -72,6 +72,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalDiplomacy(s, rng);
       seasonalBourg(s);
       seasonalLegacy(s);
+      seasonalRents(s);
       seasonalRoad(s);
       seasonalDomain(s, rng);
       seasonalWar(s);
