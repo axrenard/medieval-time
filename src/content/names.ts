@@ -41,7 +41,7 @@ export const VILLAGE_NOTABLES: Record<'miller' | 'smith' | 'priest' | 'merchant'
 export const ALL_NOTABLES: Record<Exclude<Role, 'chief'>, Notable> = { ...NOTABLES, ...VILLAGE_NOTABLES };
 
 // The kingdom: its king (the "lord" of the code) and the neighbouring villages.
-export const LORD_NAMES = ['Enguerrand III', 'Foulques II', 'Thibaut IV', 'Baudouin V', 'Raoul II', 'Gautier III', 'Amaury II', 'Garnier IV'];
+export const LORD_NAMES = ['Enguerrand III', 'Foulques II', 'Baudouin V', 'Raoul II', 'Gautier III', 'Amaury II', 'Garnier IV'];
 export const VILLAGE_NAMES = [
   'Malemort', 'Saint-Ouen-des-Prés', 'Fontbrune', 'Vieux-Moulin', 'Brasparts', 'Courtenay', 'Haute-Ronce', 'Pierrefeu',
   'Essarts-le-Roi', 'Val-d’Ombre', 'Montaigu', 'Ferté-aux-Loups',
