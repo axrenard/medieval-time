@@ -14,7 +14,8 @@ export type Cond =
   | { freeBeds: number }
   /** an unfinished building site of that type ('any' = any site) */
   | { site: BuildingType | 'any' }
-  | { alive: Role }
+  /** is: false = that face is gone (dead, or left) */
+  | { alive: Role; is?: boolean }
   | { rank: Rank }
   | { chiefTrait: Trait }
   | { sickAny: boolean }
@@ -33,7 +34,9 @@ export type Cond =
   /** a captain in town */
   | { captain: true }
   /** the village's wise woman: Ermengarde, or after her Bertille if she was her apprentice */
-  | { wise: true };
+  | { wise: true }
+  /** Aldric's grudge is at least that */
+  | { grudge: number };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -88,7 +91,9 @@ export type Effect =
   /** the lord's letter: the hamlet becomes a village (and the neighbours take notice) */
   | { promote: 'village' }
   /** a notable of the village settles (miller, smith) */
-  | { settle: 'miller' | 'smith' | 'priest' | 'merchant' | 'captain' }
+  | { settle: 'miller' | 'smith' | 'priest' | 'merchant' | 'captain' | 'rogue' }
+  /** Aldric's grudge grows (or, below zero, fades: never under 0) */
+  | { grudge: number }
   /** half the soldiers (at least two) go to the king's war; their return, some dead, with booty; or écus instead */
   | { warLevy: true }
   | { warReturn: true }

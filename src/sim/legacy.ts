@@ -10,7 +10,7 @@ export const LEGACY = {
   /** happiness for everyone, for good */
   mood: { bell: 2, relic: 2, glass: 2, reforms: 2 } as Record<string, number>,
   /** offers to settle: a merciful village draws more people, a harsh one or one that shut its door, fewer */
-  reputation: { merciful: 1.25, harsh: 0.8, closed_door: 0.8 } as Record<string, number>,
+  reputation: { merciful: 1.25, harsh: 0.8, closed_door: 0.8, guild_monopoly: 0.85, greedy: 0.85 } as Record<string, number>,
   /** a relic: the sick recover sooner */
   relicRecover: 1.5,
   /** a married Aldric waits longer before stirring up a revolt */
@@ -20,7 +20,7 @@ export const LEGACY = {
 };
 
 /** The marks in the order the Village page lists them. */
-export const LEGACY_FLAGS = ['bell', 'relic', 'glass', 'school', 'reforms', 'reconciled', 'aldric_wed', 'merciful', 'harsh', 'closed_door', 'promised_hut'] as const;
+export const LEGACY_FLAGS = ['bell', 'relic', 'glass', 'school', 'reforms', 'reconciled', 'aldric_wed', 'merciful', 'harsh', 'closed_door', 'promised_hut', 'guild_monopoly', 'greedy', 'garin_guard'] as const;
 
 export const activeLegacy = (s: GameState) => LEGACY_FLAGS.filter((f) => s.flags[f]);
 

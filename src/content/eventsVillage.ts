@@ -1,6 +1,7 @@
-import type { EventDef } from './eventTypes';
+import type { Effect, EventDef } from './eventTypes';
 
 const V = { rank: 'village' } as const;
+const miller = (flag: string): Effect[] => ['miller_trusted', 'miller_weighed', 'miller_fined'].map((f) => ({ flag: f, set: f === flag }));
 
 /** Life in a village (rank of village only): its new trades, its two new notables, its goods. */
 export const VILLAGE_LIFE: EventDef[] = [
@@ -23,9 +24,10 @@ export const VILLAGE_LIFE: EventDef[] = [
   {
     id: 'miller_flour', when: [V, { alive: 'miller' }, { minDay: 40 }], weight: 3, cooldown: 128,
     choices: [
-      { id: 'trust', effects: [{ moodOf: 'miller', add: 10 }, { mood: -3 }] },
-      { id: 'weigh', effects: [{ chance: 0.5, then: [{ res: 'food', add: 25 }, { moodOf: 'miller', add: -15 }, { mood: 3 }], otherwise: [{ moodOf: 'miller', add: -20 }] }] },
-      { id: 'fine', effects: [{ res: 'gold', add: 8 }, { moodOf: 'miller', add: -25 }] },
+      // the last word on him decides how he behaves in the famine (famine_* in eventsArcs.ts)
+      { id: 'trust', effects: [{ moodOf: 'miller', add: 10 }, { mood: -3 }, ...miller('miller_trusted')] },
+      { id: 'weigh', effects: [...miller('miller_weighed'), { chance: 0.5, then: [{ res: 'food', add: 25 }, { moodOf: 'miller', add: -15 }, { mood: 3 }], otherwise: [{ moodOf: 'miller', add: -20 }] }] },
+      { id: 'fine', effects: [{ res: 'gold', add: 8 }, { moodOf: 'miller', add: -25 }, ...miller('miller_fined')] },
     ],
   },
   {
@@ -91,7 +93,7 @@ export const VILLAGE_LIFE: EventDef[] = [
   {
     id: 'aldric_clearing', when: [V, { alive: 'ambitious' }, { minDay: 50 }], weight: 2, once: true,
     choices: [
-      { id: 'allow', effects: [{ land: 20 }, { moodOf: 'ambitious', add: 15 }, { relation: 'lord', add: -5 }] },
+      { id: 'allow', effects: [{ land: 20 }, { moodOf: 'ambitious', add: 15 }, { relation: 'lord', add: -5 }, { flag: 'aldric_cleared', set: true }] },
       { id: 'forbid', effects: [{ moodOf: 'ambitious', add: -15 }] },
     ],
   },

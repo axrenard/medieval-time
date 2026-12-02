@@ -4,6 +4,7 @@ import { DIPLOMACY_EVENTS } from './eventsDiplomacy';
 import { VILLAGE_LIFE } from './eventsVillage';
 import { BOURG_LIFE } from './eventsBourg';
 import { CITY_LIFE } from './eventsCity';
+import { ARC_EVENTS } from './eventsArcs';
 
 /** Events the game itself opens: succession, regency, revolt, education, returns. */
 const FORCED: EventDef[] = [
@@ -84,12 +85,12 @@ const NOTABLES: EventDef[] = [
   {
     id: 'ambitious_challenge', when: [{ alive: 'ambitious' }, { minDay: 10 }], weight: 3, cooldown: 48,
     choices: [
-      { id: 'rebuke', effects: [{ mood: -3 }, { moodOf: 'ambitious', add: -20 }] },
+      { id: 'rebuke', effects: [{ mood: -3 }, { moodOf: 'ambitious', add: -20 }, { grudge: 1 }] },
       { id: 'listen', effects: [{ moodOf: 'ambitious', add: 10 }] },
       { id: 'works', effects: [{ buff: 'fastBuild', days: 32 }, { moodOf: 'ambitious', add: 15 }] },
       {
         id: 'duel',
-        effects: [{ chance: 0.6, then: [{ moodOf: 'ambitious', add: -10 }, { mood: 5 }], otherwise: [{ mood: -8 }, { moodOf: 'ambitious', add: 10 }] }],
+        effects: [{ chance: 0.6, then: [{ moodOf: 'ambitious', add: -10 }, { mood: 5 }, { grudge: 1 }], otherwise: [{ mood: -8 }, { moodOf: 'ambitious', add: 10 }] }],
       },
     ],
   },
@@ -97,7 +98,7 @@ const NOTABLES: EventDef[] = [
     id: 'ambitious_wedding', when: [{ alive: 'ambitious' }, { minDay: 30 }, { flag: 'aldric_wed', is: false }], weight: 2, once: true,
     choices: [
       { id: 'bless', effects: [{ mood: 5 }, { moodOf: 'ambitious', add: 15 }, { flag: 'aldric_wed', set: true }], chronicle: true },
-      { id: 'refuse', effects: [{ moodOf: 'ambitious', add: -25 }], chronicle: true },
+      { id: 'refuse', effects: [{ moodOf: 'ambitious', add: -25 }, { grudge: 1 }], chronicle: true },
     ],
   },
   {
@@ -230,11 +231,12 @@ const VILLAGE: EventDef[] = [
   {
     id: 'thief', when: [{ minDay: 16 }], weight: 3, once: true, moral: true,
     choices: [
-      { id: 'lord', effects: [{ mark: 'gallows' }, { flag: 'harsh', set: true }, { mood: -2 }], chronicle: true },
-      { id: 'pillory', effects: [{ mark: 'pillory' }, { mood: -3 }], chronicle: true },
-      { id: 'hide', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { moodOf: 'friar', add: 10 }, { flag: 'merciful', set: true }], chronicle: true },
-      { id: 'welcome', effects: [{ arrive: 1 }], chronicle: true },
-      { id: 'judge', effects: [{ mood: 4 }, { flag: 'merciful', set: true }], chronicle: true },
+      // hanged, the band at the ford gets another chief; shamed or spared, he leads it (spared, he owes you his life); kept, he lives here
+      { id: 'lord', effects: [{ mark: 'gallows' }, { flag: 'harsh', set: true }, { mood: -2 }, { flag: 'garin_dead', set: true }], chronicle: true },
+      { id: 'pillory', effects: [{ mark: 'pillory' }, { mood: -3 }, { flag: 'garin_band', set: true }], chronicle: true },
+      { id: 'hide', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { moodOf: 'friar', add: 10 }, { flag: 'merciful', set: true }, { flag: 'garin_band', set: true }, { flag: 'garin_owes', set: true }], chronicle: true },
+      { id: 'welcome', effects: [{ settle: 'rogue' }], chronicle: true },
+      { id: 'judge', effects: [{ mood: 4 }, { flag: 'merciful', set: true }, { flag: 'garin_band', set: true }, { flag: 'garin_owes', set: true }], chronicle: true },
     ],
   },
   {
@@ -252,4 +254,4 @@ const VILLAGE: EventDef[] = [
 ];
 
 /** The hamlet's events. */
-export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE, ...DIPLOMACY_EVENTS, ...VILLAGE_LIFE, ...BOURG_LIFE, ...CITY_LIFE, ...FESTIVALS];
+export const EVENTS: EventDef[] = [...FORCED, ...NOTABLES, ...VILLAGE, ...DIPLOMACY_EVENTS, ...VILLAGE_LIFE, ...BOURG_LIFE, ...CITY_LIFE, ...ARC_EVENTS, ...FESTIVALS];

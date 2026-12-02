@@ -55,7 +55,8 @@ export const CITY_LIFE: EventDef[] = [
       { id: 'ransom', requires: [{ res: 'gold', gte: 100 }], effects: [{ siegeDefense: 'ransom' }] },
     ],
   },
-  { id: 'rank_kingdom', when: [], weight: 0, forced: true, choices: [{ id: 'continue', effects: [{ mood: 10 }] }] },
+  // a relic's lie kept in the bourg comes out at the coronation: Bérenger will not crown a liar (fake_relic)
+  { id: 'rank_kingdom', when: [], weight: 0, forced: true, choices: [{ id: 'continue', effects: [{ when: [{ flag: 'relic_lie', is: false }], then: [{ mood: 10 }], otherwise: [{ mood: 3 }] }] }] },
   // ---- life in the villages of the domain
   {
     id: 'village_harvest', when: [CITY], weight: 3, village: true,

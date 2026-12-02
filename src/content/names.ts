@@ -29,7 +29,7 @@ export const NOTABLES: Record<'elder' | 'ambitious' | 'carpenter' | 'friar', Not
   friar: { name: 'Anselme', sex: 'm', age: 38 },
 };
 /** The village's notables: they settle when their workplace is built. */
-export const VILLAGE_NOTABLES: Record<'miller' | 'smith' | 'priest' | 'merchant' | 'captain', Notable> = {
+export const VILLAGE_NOTABLES: Record<'miller' | 'smith' | 'priest' | 'merchant' | 'captain' | 'rogue', Notable> = {
   miller: { name: 'Guérin', sex: 'm', age: 46 },
   smith: { name: 'Ysabeau', sex: 'f', age: 33 },
   priest: { name: 'Bérenger', sex: 'm', age: 52 },
@@ -37,6 +37,8 @@ export const VILLAGE_NOTABLES: Record<'miller' | 'smith' | 'priest' | 'merchant'
   merchant: { name: 'Lambert', sex: 'm', age: 41 },
   // the town's captain comes with the arsenal
   captain: { name: 'Bertrand', sex: 'm', age: 44 },
+  // Garin the one-eyed, the grain thief, if the chief gives him a place
+  rogue: { name: 'Garin', sex: 'm', age: 26 },
 };
 /** Bertille, a girl of the hamlet from the start: Ermengarde's apprentice if the chief agrees, then the healer (Axel, 02/12). */
 export const HEALER: Notable = { name: 'Bertille', sex: 'f', age: 12 };

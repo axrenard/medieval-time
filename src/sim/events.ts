@@ -28,7 +28,9 @@ export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
 export const DEFAULT_COOLDOWN = 64;
 export const LEVY_DAYS = 8;
-const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest', 'merchant', 'healer'];
+const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest', 'merchant', 'healer', 'rogue'];
+/** The band at the ford: Garin's, if he was shamed or spared, else another's (Garin's arc). */
+export const BAND = { garin: 'Garin le Borgne', other: 'Foulques la Balafre' };
 
 const day = (s: GameState) => dayOf(s.tick);
 const alive = (s: GameState, id: number | null) => id !== null && (s.villagers.some((v) => v.id === id) || s.away.some((v) => v.id === id));
@@ -61,7 +63,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('built' in c) return s.buildings.some((b) => b.built && b.type === c.built) === (c.is ?? true);
   if ('freeBeds' in c) return housingCapacity(s) - s.villagers.length >= c.freeBeds;
   if ('site' in c) return s.buildings.some((b) => !b.built && !b.ruined && (c.site === 'any' || b.type === c.site));
-  if ('alive' in c) return byRole(s, c.alive) !== null;
+  if ('alive' in c) return (byRole(s, c.alive) !== null) === (c.is ?? true);
   if ('rank' in c) return RANKS.indexOf(s.rank) >= RANKS.indexOf(c.rank);
   if ('chiefTrait' in c) return !!chief(s)?.traits.includes(c.chiefTrait);
   if ('sickAny' in c) return s.villagers.some((v) => v.sick) === c.sickAny;
@@ -71,6 +73,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('soldiers' in c) return soldiers(s).length >= c.soldiers.gte;
   if ('captain' in c) return !!byRole(s, 'captain');
   if ('wise' in c) return !!wiseWoman(s);
+  if ('grudge' in c) return (s.grudge ?? 0) >= c.grudge;
   if ('belowRank' in c) return RANKS.indexOf(s.rank) < RANKS.indexOf(c.belowRank);
   if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
@@ -103,7 +106,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
 /** The choices the player sees: dynamic ones, and those not reserved to another kind of chief. */
 export function choicesOf(s: GameState, def: EventDef): ChoiceDef[] {
   const all = def.dynamic ? dynamicChoices[def.dynamic]?.(s) ?? [] : def.choices;
-  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r || 'flag' in r) || holds(s, r)));
+  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r || 'flag' in r || 'wise' in r) || holds(s, r)));
 }
 
 export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) => (choice.requires ?? []).every((r) => holds(s, r));
@@ -114,6 +117,7 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   p.elder = wiseWoman(s)?.name ?? ''; // after Ermengarde, Bertille speaks in her events
   if (ev.subject !== null) p.subject = findAnywhere(s, ev.subject)?.name ?? '';
   p.lord = s.lord.name;
+  p.band = s.flags.garin_band ? BAND.garin : BAND.other;
   const n = s.neighbors.find((x) => x.id === ev.neighbor);
   p.neighbor = n?.name ?? '';
   p.neighborChief = n?.chief ?? '';
@@ -186,6 +190,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('mood' in e) s.villagers.forEach((v) => clampMood(v, e.mood));
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
+    else if ('grudge' in e) s.grudge = Math.max(0, (s.grudge ?? 0) + e.grudge);
     else if ('promote' in e) {
       if (s.rank !== 'hamlet') continue;
       s.rank = 'village';
@@ -213,7 +218,11 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       for (let i = 0; i < e.arrive; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
       s.alerts.push({ key: 'alert.arrival', params: { n: e.arrive }, day: d });
     }
-    else if ('leave' in e) { const v = target(s, rng, e.leave, ev); if (v) departVillager(s, v); }
+    else if ('leave' in e) {
+      const v = target(s, rng, e.leave, ev);
+      if (v?.role) s.flags[`left_${v.role}`] = true; // a face gone for good: loading the game must not bring them back
+      if (v) departVillager(s, v);
+    }
     else if ('traitTo' in e) { const v = target(s, rng, e.traitTo, ev); if (v && !v.traits.includes(e.trait)) v.traits.push(e.trait); }
     else if ('cure' in e) s.villagers.filter((v) => v.sick).slice(0, e.cure).forEach((v) => (v.sick = false));
     else if ('sicken' in e) {

@@ -41,13 +41,19 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'night_watch', when: [B, { flag: 'watch', is: false }], weight: 3, once: true,
     choices: [
-      { id: 'set', requires: [{ res: 'gold', gte: 20 }], effects: [{ res: 'gold', add: -20 }, { flag: 'watch', set: true }], chronicle: true },
-      { id: 'no', effects: [] },
+      // Aldric becomes the sergeant of the watch; not paying it after promising it to him counts double in his grudge
+      {
+        id: 'set', requires: [{ res: 'gold', gte: 20 }], chronicle: true,
+        effects: [{ res: 'gold', add: -20 }, { flag: 'watch', set: true }, { when: [{ alive: 'ambitious' }], then: [{ flag: 'aldric_sergeant', set: true }, { flag: 'aldric_promise', set: false }, { moodOf: 'ambitious', add: 10 }] }],
+      },
+      { id: 'no', effects: [{ when: [{ alive: 'ambitious' }, { flag: 'aldric_promise', is: true }], then: [{ grudge: 2 }, { flag: 'aldric_promise', set: false }, { moodOf: 'ambitious', add: -20 }] }] },
     ],
   },
   {
-    id: 'brigands', when: [B], weight: 3, cooldown: 64,
+    // the band's chief is Garin when he was shamed or spared in the hamlet; spared, he can be talked into guarding the ford
+    id: 'brigands', when: [B, { flag: 'garin_guard', is: false }], weight: 3, cooldown: 64,
     choices: [
+      { id: 'talk', requires: [{ flag: 'garin_owes', is: true }], effects: [{ flag: 'garin_guard', set: true }, { res: 'gold', add: -10 }, { mood: 2 }], chronicle: true },
       { id: 'escort', requires: [{ res: 'gold', gte: 20 }], effects: [{ res: 'gold', add: -20 }] },
       { id: 'hunt', effects: [{ battle: 'brigands', then: [{ res: 'gold', add: 30 }, { mood: 3 }], otherwise: [{ kill: 'random' }, { mood: -3 }] }] },
       { id: 'ignore', effects: [{ market: 0.85 }, { mood: -2 }] },
@@ -88,7 +94,7 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'guild_privilege', when: [B, { built: 'guild' }], weight: 3, once: true,
     choices: [
-      { id: 'grant', effects: [{ res: 'gold', add: 40 }, { mood: -3 }], chronicle: true },
+      { id: 'grant', effects: [{ res: 'gold', add: 40 }, { mood: -3 }, { flag: 'guild_monopoly', set: true }], chronicle: true },
       { id: 'refuse', effects: [{ mood: 2 }] },
     ],
   },
@@ -139,7 +145,9 @@ export const BOURG_LIFE: EventDef[] = [
   {
     id: 'merchant_repay', when: [], weight: 0, forced: true,
     choices: [
-      { id: 'repay', requires: [{ res: 'gold', gte: 80 }], effects: [{ res: 'gold', add: -80 }, { moodOf: 'merchant', add: 10 }] },
+      // Lambert lends without interest to the chief who took him in on a night of snow (snow_peddler)
+      { id: 'repay', requires: [{ flag: 'lambert_debt', is: false }, { res: 'gold', gte: 80 }], effects: [{ res: 'gold', add: -80 }, { moodOf: 'merchant', add: 10 }] },
+      { id: 'friend', requires: [{ flag: 'lambert_debt', is: true }, { res: 'gold', gte: 60 }], effects: [{ res: 'gold', add: -60 }, { moodOf: 'merchant', add: 15 }] },
       { id: 'default', effects: [{ moodOf: 'merchant', add: -30 }, { relation: 'lord', add: -5 }, { mood: -3 }] },
     ],
   },

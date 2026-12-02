@@ -230,6 +230,7 @@ export const frCity: Record<string, string> = {
   'event.rank_kingdom.text': 'Les portes de la capitale se sont ouvertes. Le roi {lord} a fui, et ses barons s’agenouillent devant {chief}. On couronne le chef de {hamlet} dans la grande église. La suite de son règne viendra dans une prochaine version.',
   'event.rank_kingdom.choice.continue': 'Régner',
   'event.rank_kingdom.result.continue': 'Les cloches sonnent dans tout le royaume.',
+  'event.rank_kingdom.result.continue.else': 'Au sacre, une rumeur court la nef : la relique du bourg était un os de porc. L’évêque vous sacre du bout des doigts, sans un sourire.',
   'chronicle.campaign': '{hamlet} part en guerre contre {town}.',
   'chronicle.campaign.lost': 'L’armée de {hamlet} est battue devant {town}.',
   'chronicle.town.tribute': '{town}, vaincue, paie tribut à {hamlet}.',

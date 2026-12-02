@@ -55,7 +55,9 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   // the town's captain, who comes with the arsenal
   | 'captain'
   // Bertille: a girl of the hamlet, Ermengarde's apprentice, the healer after her
-  | 'healer';
+  | 'healer'
+  // Garin the one-eyed, the grain thief, when he was given a place in the village
+  | 'rogue';
 export type Rank = 'hamlet' | 'village' | 'bourg' | 'city' | 'kingdom';
 /** Ranks in order: a condition "village" also holds for a bourg. */
 export const RANKS: Rank[] = ['hamlet', 'village', 'bourg', 'city', 'kingdom'];
@@ -181,6 +183,8 @@ export interface GameState {
   hamletName: string;
   rank: Rank;
   flags: Record<string, boolean>;
+  /** Aldric's hidden grudge: what he was refused, all game long (none = 0) */
+  grudge?: number;
   /** the crier sent round the towns: how many times, and the day he can go again */
   crier?: { calls: number; next: number };
   /** the faubourg along the royal road: since when, its houses, the plot of land it gave; n: the second one (none = the first) */

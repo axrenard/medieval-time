@@ -659,6 +659,16 @@ const NOTABLE_LOOKS: Record<Exclude<Role, 'chief'>, (g: Graphics) => void> = {
     g.roundRect(-2.8, -24.6, 5.6, 3.8, 1.2).fill(0x8e2f3a);
   },
   // Bertrand, the captain, as a knight: a red cloak, a mail coat, an azure surcoat with a gold chevron, a helm and its plume, a sword
+  // Garin the one-eyed: a patched brown cloak over a grey tunic, a black patch over his right eye, a bundle on a stick
+  rogue: (g) => {
+    haft(g, 5.2, -7.6, 7.4, -17.2, 1);
+    g.circle(7.6, -17.6, 1.8).fill(0x9a8a6a).stroke({ width: 0.4, color: 0x5a4a32 });
+    figure(g, 'm', 0x6e6a5e, HAIR[2]);
+    g.poly([-4.2, -15.6, 4.2, -15.6, 4.8, -7.4, 2.4, -8.6, 0, -7.2, -2.4, -8.6, -4.8, -7.4]).fill(0x6a4a2e).stroke({ width: 0.4, color: 0x3f2a18 });
+    g.rect(-3, -12.6, 1.8, 1.6).fill(0x8a6a3e).rect(1.6, -10.4, 1.6, 1.4).fill(0x4f5a3a);
+    g.moveTo(-3.2, -20.4).lineTo(3.3, -17.6).stroke({ width: 0.5, color: 0x1a1410 });
+    g.ellipse(1.15, -18.9, 0.95, 0.8).fill(0x1a1410);
+  },
   captain: (g) => {
     g.poly([-4, -15.4, 4, -15.4, 6, -1, -6, -1]).fill(0x8e2f2f).stroke({ width: 0.4, color: 0x5a1a1a });
     figure(g, 'm', 0x8a9098, HAIR[1]);

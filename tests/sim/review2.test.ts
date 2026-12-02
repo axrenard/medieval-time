@@ -63,15 +63,17 @@ describe('review fixes', () => {
   it('never names someone the event cannot count on', () => {
     // a {role} in a text needs that role alive: in the event's conditions, or in the choice's own requirements
     const fr = Object.entries(FR);
-    const roles = ['elder', 'ambitious', 'carpenter', 'friar'];
+    const roles = ['elder', 'ambitious', 'carpenter', 'friar', 'healer', 'miller', 'smith', 'priest', 'merchant', 'rogue'];
     for (const d of EVENTS) {
       // { wise: true }: Ermengarde, or Bertille after her, answers to {elder}
-      const sure = new Set(d.when.flatMap((c) => ('alive' in c ? [c.alive] : 'wise' in c ? ['elder'] : [])));
+      const sure = new Set(d.when.flatMap((c) => ('alive' in c && c.is !== false ? [c.alive] : 'wise' in c ? ['elder'] : [])));
       for (const [key, text] of fr) {
         if (!key.startsWith(`event.${d.id}.`)) continue;
         const choiceId = key.split('.')[3];
         const choice = d.choices.find((c) => c.id === choiceId);
-        const local = new Set(choice?.requires?.flatMap((r) => ('alive' in r ? [r.alive] : [])) ?? []);
+        const local = new Set(choice?.requires?.flatMap((r) => ('alive' in r && r.is !== false ? [r.alive] : 'wise' in r ? ['elder'] : [])) ?? []);
+        // Ermengarde's farewell names Bertille only in the outcome where she takes her place
+        if (key.startsWith('event.elder_farewell.result.') && !key.endsWith('.else')) continue;
         for (const r of roles) if (text.includes(`{${r}}`)) expect(sure.has(r as never) || local.has(r as never), `${key} uses {${r}}`).toBe(true);
       }
     }

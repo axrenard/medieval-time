@@ -86,14 +86,14 @@ function migrate(s: GameState): GameState {
     if (p) { s.buildings.push({ id: s.nextId++, type: 'hut', x: p.x, y: p.y, built: true, progress: 3 }); for (const v of atHall) v.home = s.nextId - 1; }
   }
   // a village saved before the priest existed gets him
-  if (s.rank !== 'hamlet' && s.rank && !s.villagers.some((v) => v.role === 'priest')) {
+  if (s.rank !== 'hamlet' && s.rank && !s.flags.left_priest && !s.villagers.some((v) => v.role === 'priest')) {
     const n = VILLAGE_NOTABLES.priest;
     const priest = makeVillager(s, createRng(s.seed), { ageYears: n.age, sex: n.sex, name: n.name, role: 'priest' });
     s.villagers.push(priest);
     const p = findSpot(s, 'hut', true);
     if (p) { s.buildings.push({ id: s.nextId++, type: 'hut', x: p.x, y: p.y, built: true, progress: 3 }); priest.home = s.nextId - 1; }
   }
-  if (s.rank === 'bourg' && !s.villagers.some((v) => v.role === 'merchant')) {
+  if (s.rank === 'bourg' && !s.flags.left_merchant && !s.villagers.some((v) => v.role === 'merchant')) {
     const n = VILLAGE_NOTABLES.merchant;
     s.villagers.push(makeVillager(s, createRng(s.seed + 1), { ageYears: n.age, sex: n.sex, name: n.name, role: 'merchant' }));
   }

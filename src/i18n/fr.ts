@@ -6,6 +6,7 @@ import { frCity } from './fr-city';
 import { frGuide } from './fr-guide';
 import { frAchievements } from './fr-achievements';
 import { frVillage } from './fr-village';
+import { frArcs } from './fr-arcs';
 
 export const fr: Record<string, string> = {
   ...frEvents,
@@ -13,6 +14,7 @@ export const fr: Record<string, string> = {
   ...frVillage,
   ...frBourg,
   ...frCity,
+  ...frArcs,
   ...frGuide,
   ...frAchievements,
   'game.title': 'Medieval Time',
@@ -557,6 +559,7 @@ export const fr: Record<string, string> = {
   'role.smith': 'la forgeronne',
   'role.priest': 'le curé',
   'role.merchant': 'le marchand',
+  'role.rogue': 'l’ancien voleur',
   'ui.villager.role': 'Rôle',
   'found.title': 'Fonder un hameau',
   'found.intro': 'Une poignée de familles, quelques cabanes, un feu de conseil sur les terres du roi. Tout reste à faire.',
