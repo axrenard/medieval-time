@@ -28,7 +28,7 @@ export function createPanel(root: HTMLElement): PanelApi {
   const pageOf = (view: string | null) => pages.find((p) => p.tabs.some((x) => x.id === view));
   let id: string | null = null, text = '';
   let kept: { id: string; text: string; content: HTMLElement } | null = null;
-  const close = () => { el.hidden = true; id = null; body.replaceChildren(); };
+  const close = () => { el.hidden = true; id = null; body.replaceChildren(); root.classList.remove('has-panel'); };
   const el = h('section', { class: 'panel frame', role: 'dialog', 'aria-labelledby': 'panel-title', hidden: true },
     h('header', {}, title, h('button', { class: 'close', 'aria-label': t('ui.close'), onclick: close }, icon('close'))), tabBar, body);
   root.append(el);
@@ -45,6 +45,7 @@ export function createPanel(root: HTMLElement): PanelApi {
         h('button', { class: 'tab', role: 'tab', 'data-tab': x.id, 'aria-selected': String(x.id === newId), onclick: () => { if (x.id !== id) x.open(); } }, x.label)));
       body.replaceChildren(content);
       el.hidden = false;
+      root.classList.add('has-panel');
     },
     close,
     current: () => id,

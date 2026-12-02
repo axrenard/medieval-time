@@ -40,10 +40,13 @@
 /* the goods (village, bourg): their own line under the main resources */
 .hud .goods { flex-basis: 100%; padding-top: 4px; border-top: 1px solid var(--parchment-deep); font-size: 14px; }
 .hud .goods[hidden], .hud .chip[hidden] { display: none; }
+.hud .res[role=button] { cursor: pointer; padding-block: 4px; }
+.bar .btn .short { display: none; }
+.menu-place { margin: 0 0 4px; font: 600 18px var(--serif); }
 .chip { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; white-space: nowrap; }
 .chip .ico { font-size: 18px; }
 .chip.low { color: var(--red); }
-.chip .rate { font-size: 0.8em; font-weight: 500; opacity: 0.75; }
+.chip .rate { font-size: max(12px, 0.8em); font-weight: 500; opacity: 0.75; }
 .chip .rate.down { color: var(--red); opacity: 1; }
 @media (max-width: 700px) { .chip .rate.minor { display: none; } }
 .village h3 { margin: 14px 0 6px; font: 600 17px var(--serif); }
@@ -91,9 +94,9 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .item .cost { font-size: 13px; white-space: nowrap; }
 .item[aria-disabled='true'] { opacity: 0.45; }
 /* the rank a building needs, while it is not reached */
-.item .tag[data-rank] { margin-left: 8px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--parchment-deep); color: var(--ink-soft); vertical-align: 2px; }
+.item .tag[data-rank] { margin-left: 8px; font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--parchment-deep); color: var(--ink-soft); vertical-align: 2px; }
 /* a building of the story, just unlocked by its event: « nouveau » on it and a dot on its group */
-.item .tag.new { margin-left: 8px; font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: #b8862a; color: #fff; vertical-align: 2px; }
+.item .tag.new { margin-left: 8px; font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: #b8862a; color: #fff; vertical-align: 2px; }
 .build .chip-btn.has-new::after { content: ''; display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: #b8862a; vertical-align: 1px; }
 
 .job { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgba(58, 42, 26, 0.15); }
@@ -153,13 +156,20 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
   .chip .ico { font-size: 15px; }
   .hud .date { font-size: 14px; }
   .bar { bottom: 6px; left: 6px; right: 6px; transform: none; justify-content: space-between; padding: 6px; }
-  .bar .btn { flex: 1; justify-content: center; padding: 0 6px; }
+  .bar { gap: 4px; }
+  .bar .btn { flex: 1; justify-content: center; padding: 2px 2px; flex-direction: column; gap: 1px; min-height: 50px; }
   .bar .btn .txt { display: none; }
-  .panel { top: auto; bottom: 68px; left: 4px; right: 4px; width: auto; max-height: calc(100% - var(--hud-bottom, 130px) - 76px); }
-  .placing, .placing-path { top: auto; bottom: 74px; left: 6px; right: 6px; transform: none; max-width: none; gap: 8px; }
+  .bar .btn .short { display: block; font-size: 12px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+  .hud .res.main { flex-basis: 100%; }
+  .hud .place, .hud .mood .val { display: none; }
+  .hud .goods { flex-basis: auto; order: 1; border-top: 0; padding-top: 0; font-size: 13px; gap: 2px 9px; }
+  .hud .time { order: 2; flex-basis: 100%; }
+  .has-panel .hud .time { display: none; }
+  .panel { top: auto; bottom: 80px; left: 4px; right: 4px; width: auto; max-height: calc(100% - var(--hud-bottom, 130px) - 88px); }
+  .placing, .placing-path { top: auto; bottom: 80px; left: 6px; right: 6px; transform: none; max-width: none; gap: 8px; }
   .toasts { top: calc(var(--hud-bottom, 130px) + 8px); bottom: auto; }
   .banner { top: calc(var(--hud-bottom, 130px) + 8px); left: 8px; right: 8px; max-width: none; }
-  .has-banner .panel { max-height: calc(100% - var(--hud-bottom, 130px) - 76px - 78px); }
+  .has-banner .panel { max-height: calc(100% - var(--hud-bottom, 130px) - 88px - 78px); }
 }
 
 /* story: event window */
@@ -195,7 +205,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .hud .place { font: 600 15px var(--serif); white-space: nowrap; }
 
 @media (max-width: 700px) {
-  .tutorial { top: auto; bottom: 74px; left: 6px; right: 6px; width: auto; }
+  .tutorial { top: auto; bottom: 80px; left: 6px; right: 6px; width: auto; }
   .tutorial .btn { min-height: var(--tap); }
   .hud .time { flex-wrap: wrap; row-gap: 2px; }
   .hud .place { font-size: 12px; width: 100%; order: -1; }
@@ -206,7 +216,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .dip .card { border-bottom: 1px solid rgba(58, 42, 26, 0.2); padding: 8px 0 10px; }
 .dip h3 { margin: 0; font: 600 17px var(--serif); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .village h3 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.dip .tag, .village .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--green); color: #f6efd9; }
+.dip .tag, .village .tag { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--green); color: #f6efd9; }
 .dip .vassal { background: rgba(142, 47, 47, 0.1); padding: 8px; border-radius: 6px; }
 .village ul.goal { list-style: none; margin: 4px 0; padding: 0; }
 .village ul.legacy { margin: 4px 0; padding-left: 18px; font-size: 14px; }
@@ -291,7 +301,7 @@ dl.stats dd.total { font-size: 16px; }
 .dvillage .actions { margin: 6px 0; }
 .dvillage .done { color: var(--green); font-weight: 600; align-self: center; }
 .dvillage .provost { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.dvillage h3 .tag { font: 600 11px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: #a8322a; color: #fff; }
+.dvillage h3 .tag { font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; background: #a8322a; color: #fff; }
 .town .kind { font-style: italic; color: var(--ink-soft); margin: 0; }
 
 /* a caravan in a town's card */
@@ -300,6 +310,7 @@ dl.stats dd.total { font-size: 16px; }
 .caravan .seg .btn[aria-pressed="true"] { border-color: var(--ink); background: var(--parchment-deep); box-shadow: inset 0 0 0 2px var(--ink); font-weight: 700; }
 .stepper { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; }
 .stepper .btn { min-width: 32px; min-height: 32px; padding: 0 8px; }
+@media (pointer: coarse) { .stepper .btn { min-width: var(--tap); min-height: var(--tap); } }
 .stepper .n { min-width: 1.4em; text-align: center; font-weight: 600; }
 .trade .good { border-top: 1px solid rgba(58, 42, 26, 0.15); padding: 6px 0; }
 .trade .name { font-weight: 600; }
@@ -307,7 +318,7 @@ dl.stats dd.total { font-size: 16px; }
 .trade .side { display: inline-flex; align-items: center; gap: 4px; }
 .trade .what { color: var(--ink-soft); font-size: 13px; }
 .trade .price { font-weight: 600; min-width: 2em; text-align: right; }
-.trade .want, .trade .cheap { font: 600 10px var(--sans); text-transform: uppercase; padding: 1px 4px; border-radius: 3px; }
+.trade .want, .trade .cheap { font: 600 12px var(--sans); text-transform: uppercase; padding: 1px 4px; border-radius: 3px; }
 .trade .want { background: #e7c98a; }
 .trade .cheap { background: #bcd3a8; }
 .trade .have { color: var(--ink-soft); font: 12px var(--sans); margin-left: 6px; }

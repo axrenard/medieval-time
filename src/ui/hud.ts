@@ -22,7 +22,7 @@ function swapIcon(holder: HTMLElement, name: IconName) {
   holder.replaceChildren(icon(name));
 }
 
-export function mountHud(root: HTMLElement, ctx: UiContext) {
+export function mountHud(root: HTMLElement, ctx: UiContext, openFigures: () => void) {
   const chip = (name: IconName, label: string) => {
     const ico = h('span', { class: 'ico-holder' });
     swapIcon(ico, name);
@@ -39,16 +39,19 @@ export function mountHud(root: HTMLElement, ctx: UiContext) {
   for (const r of FLOWS) res[r].el.append(rates[r]);
   const pop = chip('population', t('res.population'));
   const mood = chip('happy', t('res.happiness'));
+  mood.el.classList.add('mood');
   const place = h('span', { class: 'place' });
   const date = h('span', { class: 'date' });
   const weather = h('span', { class: 'chip weather', role: 'img' });
   const speedBtns = SPEED_ICONS.map((name, i) =>
     h('button', { 'aria-label': t(`ui.speed.${i}`), title: t(`ui.speed.${i}`), onclick: () => ctx.setSpeed(i as Speed) }, icon(name)));
   // the goods on a second line, the town's luxuries on a third
-  const goodsRow = h('div', { class: 'res goods', hidden: true }, ...GOODS.filter((r) => !CITY_GOODS.includes(r)).map((r) => res[r].el));
-  const luxuryRow = h('div', { class: 'res goods luxury', hidden: true }, ...CITY_GOODS.map((r) => res[r].el));
+  // touching the resources opens the figures: their names, stocks and flows (a phone has no hover, 02/12)
+  const opens = { role: 'button', tabindex: '0', 'aria-label': t('ui.hud.figures'), onclick: () => openFigures(), onkeydown: (e: Event) => { if ((e as KeyboardEvent).key === 'Enter') openFigures(); } };
+  const goodsRow = h('div', { class: 'res goods', hidden: true, ...opens }, ...GOODS.filter((r) => !CITY_GOODS.includes(r)).map((r) => res[r].el));
+  const luxuryRow = h('div', { class: 'res goods luxury', hidden: true, ...opens }, ...CITY_GOODS.map((r) => res[r].el));
   const bar = h('div', { class: 'hud frame' },
-    h('div', { class: 'res' }, ...RESOURCES.map((r) => res[r].el), pop.el, mood.el),
+    h('div', { class: 'res main', ...opens }, ...RESOURCES.map((r) => res[r].el), pop.el, mood.el),
     h('div', { class: 'time' }, place, date, weather, h('div', { class: 'speed', role: 'group' }, ...speedBtns)),
     goodsRow, luxuryRow);
   root.append(bar);

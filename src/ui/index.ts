@@ -54,7 +54,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     cancelPlacement: () => placement.cancel(),
     startPathTool: (mode) => pathTool.start(mode),
   };
-  const hud = mountHud(root, ctx);
+  const hud = mountHud(root, ctx, () => village.open());
   const build = mountBuildMenu(ctx);
   const jobs = mountJobsPanel(ctx);
   const villagers = mountVillagers(ctx);
@@ -100,10 +100,11 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   panel.definePage('village', t('ui.village'), [...village.tabs, domain.tab, army.tab, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
   // the kingdom map, from the rank of town: the button swaps the views (and says where it leads back)
   const kingdomTxt = h('span', { class: 'txt' }, t('ui.kingdom'));
-  const kingdomBtn = h('button', { class: 'btn', 'data-panel': 'kingdom', 'aria-label': t('ui.kingdom'), 'aria-pressed': 'false', hidden: true, onclick: () => { ctx.cancelPlacement(); ctx.toggleKingdom(); } }, icon('kingdom'), kingdomTxt);
+  const kingdomShort = h('span', { class: 'short' }, t('ui.short.kingdom'));
+  const kingdomBtn = h('button', { class: 'btn', 'data-panel': 'kingdom', 'aria-label': t('ui.kingdom'), 'aria-pressed': 'false', hidden: true, onclick: () => { ctx.cancelPlacement(); ctx.toggleKingdom(); } }, icon('kingdom'), kingdomTxt, kingdomShort);
   const toggle = (id: string, open: () => void) => () => (panel.page() === id ? panel.close() : open());
   const btn = (id: IconName, label: string, open: () => void) =>
-    h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) }, icon(id), h('span', { class: 'txt' }, label));
+    h('button', { class: 'btn', 'data-panel': id, 'aria-label': label, onclick: toggle(id, open) }, icon(id), h('span', { class: 'txt' }, label), h('span', { class: 'short' }, t(`ui.short.${id}`)));
   root.append(h('nav', { class: 'bar frame' },
     btn('build', t('ui.build'), build.open),
     btn('villagers', t('ui.villagers'), jobs.open),

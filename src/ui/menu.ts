@@ -4,7 +4,10 @@ import { h } from './dom';
 
 export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievements: () => void, grid: { shown(): boolean; toggle(): boolean }) {
   const gridLabel = () => t(grid.shown() ? 'ui.grid.hide' : 'ui.grid.show');
+  // the village's name (the top bar has no room for it on a phone)
+  const place = h('h3', { class: 'menu-place' });
   const body = h('div', { class: 'card' },
+    place,
     h('p', { class: 'note' }, t('ui.menu.about')),
     ...(ctx.storageAvailable ? [] : [h('p', { class: 'note' }, t('ui.noStorage'))]),
     h('div', { class: 'actions' },
@@ -18,5 +21,11 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
         class: 'btn ghost', 'data-action': 'home',
         onclick: async () => { if (ctx.storageAvailable || (await ctx.confirm(t('ui.newGameConfirm'), t('ui.home'), true))) { ctx.panel.close(); ctx.toHome(); } },
       }, t('ui.home'))));
-  return { open: () => ctx.panel.open('menu', t('ui.menu'), body) };
+  return {
+    open: () => {
+      const s = ctx.getState();
+      place.textContent = t(s.rank === 'hamlet' ? 'ui.place' : `ui.place.${s.rank}`, { name: s.hamletName });
+      ctx.panel.open('menu', t('ui.menu'), body);
+    },
+  };
 }

@@ -6,6 +6,7 @@ import { clampZoom, isTap } from '../../src/render/gesture';
 describe('gestures', () => {
   it('tells a tap from a drag or a long press', () => {
     expect(isTap({ x: 0, y: 0, t: 0 }, { x: 3, y: 0, t: 100 })).toBe(true);
+    expect(isTap({ x: 0, y: 0, t: 0 }, { x: 10, y: 0, t: 450 })).toBe(true); // a finger wavers (02/12)
     expect(isTap({ x: 0, y: 0, t: 0 }, { x: 20, y: 0, t: 100 })).toBe(false);
     expect(isTap({ x: 0, y: 0, t: 0 }, { x: 3, y: 0, t: 600 })).toBe(false);
   });
