@@ -190,12 +190,16 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     let changed = false;
     // An open event (or the end) stops time: the player has to choose first.
     if (state.events.pending && pausedBy === null) { pausedBy = speed; speed = 0; }
+    // a site finished (or gone) in the middle of a day shows at once, with its alert (Axel, 02/12)
+    const sites = () => state.buildings.length * 10000 + state.buildings.reduce((n, b) => n + (b.built ? 1 : 0), 0);
+    const before = sites();
     for (let i = 0; i < r.ticks && !state.events.pending && !state.ended; i++) {
       const res = step(state);
       if (res.newDay) changed = true;
       if (res.newSeason) autosave();
     }
-    if (changed) { view.sync(state); checkAchievements(); }
+    if (changed) checkAchievements();
+    if (changed || sites() !== before) view.sync(state);
     const frame = { dtMs: tk.deltaMS, dayFraction: dayFraction(state.tick + acc) };
     if (kingdom?.shown()) kingdom.update(state, frame); else view.update(state, frame);
     sinceUi += tk.deltaMS;
