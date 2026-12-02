@@ -70,6 +70,9 @@ export class Camera {
   }
 
   /** Keep the screen centre over the map. */
+  /** Where the screen's centre may go, from now on (the kingdom map grows when the hanse's town is known). */
+  setBounds(b: { l: number; t: number; r: number; b: number }): void { this.bounds = b; this.clamp(); }
+
   private clamp() {
     const half = (this.mapSize * TILE_W) / 2;
     const { l, t, r, b } = this.bounds ?? { l: -half, t: 0, r: half, b: this.mapSize * TILE_H };

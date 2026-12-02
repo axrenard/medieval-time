@@ -20,11 +20,9 @@ export interface Geography {
   roads: Record<TownKind, KPoint[]>;
   frontier: KPoint[];
   mountains: KPoint[]; hills: KPoint[]; forests: KPoint[];
-  /** the hanse, a league of the sea (shown once in it): a town of another kingdom on the shore, past the border that runs down to
-   * the sea; an island out at sea between it and our port; the league's sea route from our port by the island to that town */
-  hanse: { island: KPoint; foreign: KPoint; border: KPoint[]; route: KPoint[];
-    /** that town is past the fort's frontier: it belongs to the realm beyond it (no border of its own then) */
-    beyond: boolean };
+  /** the hanse, a league of the sea (shown once in it): a town of another kingdom on the shore beyond the map (out of the kingdom),
+   * on its strip of land (land: a polygon); an island out at sea on the map; the league's sea route from our port by the island to it */
+  hanse: { island: KPoint; foreign: KPoint; land: KPoint[]; route: KPoint[] };
 }
 
 export const KGEO = { w: 2400, h: 1600, siteDist: 280, townDist: { capital: 620, port: 700, fort: 720, mine: 580 } as Record<TownKind, number>, minGap: 90, frontierBeyond: 120 };
@@ -140,22 +138,22 @@ export function geography(seed: number, map: GameMap): Geography {
 
   const inside = (p: KPoint, m = 40) => p.x >= m && p.y >= m && p.x <= w - m && p.y <= h - m;
 
-  // the hanse, a league of the sea (Axel, 02/12): the coast point furthest from our port that stays on the map, clear of our towns
-  // and sites, is the harbour of a town of another kingdom; its border runs down to the shore between it and our port; an island
-  // lies out at sea between the two harbours; the league's ships sail from our port by the island to that town
+  // the hanse, a league of the sea (Axel, 02/12): its town stands out of the map, out of the kingdom, on the shore where the coast
+  // leaves the map nearest our port (250 to 400 px past the edge); its strip of land around it; an island lies out at sea, on the map,
+  // between the two harbours; the league's ships sail from our port by the island to that town
   const along = (p: KPoint) => (p.x - home.x) * perp.x + (p.y - home.y) * perp.y;
   const seaAt = (a: number, d: number): KPoint => ({ x: home.x + sd.x * d + perp.x * a, y: home.y + sd.y * d + perp.y * a });
-  const clearOf = (p: KPoint, n: number) => [home, ...Object.values(towns), ...sites].every((q) => dist(p, q) >= n);
-  const shore = coast.filter((p) => inside(p, 130) && dist(p, towns.port) >= 420 && clearOf(p, 260) && toLine(p, frontier) >= 110);
-  const harbour = (shore.length ? shore : coast.filter((p) => inside(p, 100))).reduce((a, b) => (dist(b, towns.port) > dist(a, towns.port) ? b : a), coast[coast.length >> 1]);
+  const outside = (p: KPoint) => Math.max(-p.x, p.x - w, -p.y, p.y - h);
+  const offMap = coast.filter((p) => outside(p) >= 250 && outside(p) <= 400);
+  const harbour = offMap.length ? offMap.reduce((a, b) => (dist(b, towns.port) < dist(a, towns.port) ? b : a))
+    : coast.reduce((a, b) => (Math.abs(outside(b) - 300) < Math.abs(outside(a) - 300) ? b : a));
   const foreignTown = { x: harbour.x - sd.x * 30, y: harbour.y - sd.y * 30 };
+  const strip = coast.filter((p) => Math.abs(along(p) - along(harbour)) <= 480).sort((p, q) => along(p) - along(q));
+  const land = [...strip, ...[...strip].reverse().map((p) => ({ x: p.x - sd.x * 460, y: p.y - sd.y * 460 }))];
   const nearestCoast = (a: number) => coast.reduce((p, q) => (Math.abs(along(q) - a) < Math.abs(along(p) - a) ? q : p));
-  const beyond = (harbour.x - home.x) * fd.x + (harbour.y - home.y) * fd.y > fD;
-  const borderFoot = nearestCoast(along(towns.port) + 0.55 * (along(harbour) - along(towns.port)));
-  const border = beyond ? [] : bent(borderFoot, { x: borderFoot.x - sd.x * 260, y: borderFoot.y - sd.y * 260 }, 25, 2, phase, 12);
   // the island: out at sea, off the middle of the two harbours if there is room on the map, else wherever the sea is
   const offshore = (p: KPoint) => { const c = nearestCoast(along(p)); return (p.x - c.x) * sd.x + (p.y - c.y) * sd.y; };
-  const mid = (along(towns.port) + along(harbour)) / 2;
+  const mid = along(towns.port) + Math.sign(along(harbour) - along(towns.port)) * 320;
   const tries: KPoint[] = [];
   for (const d of [240, 200, 280, 170, 320, 150]) for (const o of [0, -120, 120, -240, 240, -360, 360]) tries.push(seaAt(mid + o, coastD + d));
   for (let a2 = -1500; a2 <= 1500; a2 += 60) for (const d of [150, 200, 250]) tries.push(seaAt(a2, coastD + d));
@@ -165,8 +163,8 @@ export function geography(seed: number, map: GameMap): Geography {
   // the sea route: out of our port, round the island on its landward side, into the harbour
   const route = [...bent(towns.port, island, 30, 1, phase, 10), ...bent(island, foreignTown, 30, 1, phase + 1, 10).slice(1)]
     .map((p, i, all) => (i === 0 || i === all.length - 1 ? p : offshore(p) < 40 ? { x: p.x + sd.x * (40 - offshore(p)), y: p.y + sd.y * (40 - offshore(p)) } : p));
-  const hanse = { island, foreign: foreignTown, border, route, beyond };
-  const keyPoints = [home, ...Object.values(towns), ...sites, hanse.island, hanse.foreign];
+  const hanse = { island, foreign: foreignTown, land, route };
+  const keyPoints = [home, ...Object.values(towns), ...sites, hanse.island];
   const ways = [river, ...Object.values(roads)];
   const clear = (p: KPoint, fromPoints: number, fromWays: number, others: KPoint[] = [], fromOthers = 0) =>
     inside(p) && !inSea(p) && keyPoints.every((q) => dist(p, q) >= fromPoints) && ways.every((l) => toLine(p, l) >= fromWays)

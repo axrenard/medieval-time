@@ -417,7 +417,7 @@ export const frArcs: Record<string, string> = {
   'legacy.hanse': 'La hanse : caravanes sans péage (+25 %), épices au prix ordinaire, la ville portuaire alliée.',
   'kingdom.hanse.kind': 'Ville de la hanse',
   'kingdom.hanse.island': 'Une ville marchande sur une île, au large, membre de la ligue : ses navires font escale entre nos ports. On ne commerce pas encore avec elle.',
-  'kingdom.hanse.foreign': 'Un port marchand du {realm}, sur la même mer, membre de la ligue. On ne commerce pas encore avec lui.',
+  'kingdom.hanse.foreign': 'Un port marchand du {realm}, au-delà des frontières du royaume, sur la même mer : membre de la ligue. On ne commerce pas encore avec lui.',
   'war.reason.hanse': 'La ville portuaire est de la hanse : on ne fait pas la guerre à ses alliés.',
   // ---- M4: the three voices, the vote, the mayor
   'voice.title': 'Les voix du bourg',

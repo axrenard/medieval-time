@@ -78,7 +78,12 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   const rebuild = (st: GameState) => {
     const season: Season = seasonOf(dayOf(st.tick));
     const n = names(st);
-    hanseShown = !!n.hanse;
+    // the hanse's town lies off the map: the view may now go that far
+    if (!!n.hanse !== hanseShown) {
+      hanseShown = !!n.hanse;
+      const f = g.hanse.foreign, m = 200;
+      camera.setBounds(hanseShown ? { l: Math.min(0, f.x - m), t: Math.min(0, f.y - m), r: Math.max(g.w, f.x + m), b: Math.max(g.h, f.y + m) } : { l: 0, t: 0, r: g.w, b: g.h });
+    }
     const k = JSON.stringify([season, n]);
     if (k === key) return;
     key = k;

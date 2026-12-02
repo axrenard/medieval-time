@@ -15,13 +15,12 @@ import { freeSites, villageAt, villagesOf } from '../sim/domain';
 import { dayOf } from '../sim/calendar';
 import { councilAllows } from './vote';
 import { hanseRealm } from '../sim/hanse';
-import { geography } from '../render/kingdom/geography';
 
 /** "Royaume de Lotharingie", "Royaume d’Aragonne". */
 export const foreignLabel = (name: string) => t(/^[AEIOUYÉÈ]/i.test(name) ? 'kingdom.foreign.vowel' : 'kingdom.foreign', { name });
 
-/** The realm of the league's coastal town: the one beyond the fort's frontier if it stands past it, else another by the sea. */
-export const hanseRealmLabel = (s: GameState) => foreignLabel(geography(s.seed, s.map).hanse.beyond ? s.kingdom!.foreign : hanseRealm(s));
+/** The realm of the league's coastal town, out of the map: another than the one beyond the fort's frontier. */
+export const hanseRealmLabel = (s: GameState) => foreignLabel(hanseRealm(s));
 
 export function mountKingdom(ctx: UiContext) {
   let shown: { kind: 'town'; town: TownKind } | { kind: 'site'; site: number } | { kind: 'hanse'; which: 'island' | 'foreign' } | null = null;

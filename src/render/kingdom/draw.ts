@@ -244,6 +244,12 @@ function compass(gr: Graphics, x: number, y: number) {
 export function drawMap(g: Geography, season: Season, names: MapNames, seed: number): Container {
   const rng = createRng((seed ^ 0x5eaf00d) >>> 0);
   const c = new Container();
+  // the league's land beyond the map (under the sheet: only what lies off it shows), its edge left ragged, unknown
+  if (names.hanse) {
+    const ld = new Graphics().poly(flat(g.hanse.land)).fill({ color: K.parchmentDeep, alpha: 0.95 });
+    dashed(ld, [...g.hanse.land.slice(g.hanse.land.length >> 1), g.hanse.land[0]], 10, 10).stroke({ width: 2, color: K.ink, alpha: 0.45 });
+    c.addChild(ld);
+  }
   c.addChild(parchment(g, rng, season));
   const relief = new Graphics();
   for (const p of g.hills) hill(relief, p, 1);
@@ -251,7 +257,6 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   // the league's sea: the border of its kingdom down to the shore, the route of its ships from our port by the island
   if (names.hanse) {
     const lg = new Graphics();
-    if (g.hanse.border.length) dashed(lg, g.hanse.border, 4, 14).stroke({ width: 7, color: K.frontier, alpha: 0.85, cap: 'round' });
     dashed(lg, g.hanse.route, 16, 14).stroke({ width: 4, color: 0xb8323a, alpha: 0.75, cap: 'round' });
     c.addChild(lg);
   }
@@ -281,9 +286,8 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   if (names.hanse) {
     for (const k of ['island', 'foreign'] as const) put(label(names.hanse[k], 30, { italic: true, color: 0x8a2a2a }), g.hanse[k].x, g.hanse[k].y + 44);
     // the kingdom by the sea, inland behind its harbour
-    // (past the fort's frontier, the realm's name is already written along it)
-    const sd = seaDir(g), rx = g.hanse.foreign.x - sd.x * 250, ry = g.hanse.foreign.y - sd.y * 250 - 40;
-    if (!g.hanse.beyond) put(label(names.hanse.realm, 30, { italic: true, color: K.frontier, spacing: 6 }), Math.min(g.w - 160, Math.max(160, rx)), Math.min(g.h - 80, Math.max(80, ry)));
+    // its kingdom, under its name, out of the map
+    put(label(names.hanse.realm, 28, { italic: true, color: K.frontier, spacing: 6 }), g.hanse.foreign.x, g.hanse.foreign.y + 82);
   }
   // the realm beyond the frontier, along it, on its far side
   const f = g.frontier, mid = f[f.length >> 1], a = Math.atan2(f.at(-1)!.y - f[0].y, f.at(-1)!.x - f[0].x);

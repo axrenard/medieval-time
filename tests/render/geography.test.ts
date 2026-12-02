@@ -55,27 +55,24 @@ describe('the kingdom map', () => {
   });
 });
 
-describe('the hanse on the kingdom map (Axel, 02/12): a league of the sea', () => {
+describe('the hanse on the kingdom map (Axel, 02/12): a league of the sea, its town beyond the kingdom', () => {
   for (let seed = 1; seed <= 40; seed++) {
-    it(`seed ${seed}: a town on the shore of another kingdom, an island at sea, the sea route between the harbours`, () => {
+    it(`seed ${seed}: a town on the shore off the map, an island at sea on it, the sea route between the harbours`, () => {
       const { map } = newGame(seed);
-      const g = geography(seed, map), { island, foreign, border, route } = g.hanse;
+      const g = geography(seed, map), { island, foreign, land, route } = g.hanse;
       const sd = { x: g.towns.port.x - g.home.x, y: g.towns.port.y - g.home.y }, l = Math.hypot(sd.x, sd.y);
       const depth = (p: KPoint) => ((p.x - g.home.x) * sd.x + (p.y - g.home.y) * sd.y) / l;
-      // the town of the league stands on the shore, on the map, clear of ours
+      const outside = (p: KPoint) => Math.max(-p.x, p.x - KGEO.w, -p.y, p.y - KGEO.h);
+      // the town of the league stands on the shore, out of the map (out of the kingdom), not too far to be seen
       expect(toPoly(foreign, g.coast), 'on the shore').toBeLessThanOrEqual(60);
-      for (const p of [foreign, island]) { expect(p.x).toBeGreaterThanOrEqual(90); expect(p.x).toBeLessThanOrEqual(KGEO.w - 90); expect(p.y).toBeGreaterThanOrEqual(90); expect(p.y).toBeLessThanOrEqual(KGEO.h - 90); }
-      for (const q of [g.home, ...Object.values(g.towns), ...g.sites]) expect(dist(foreign, q)).toBeGreaterThanOrEqual(200);
-      // the island is out at sea, off the coast
+      expect(outside(foreign), 'off the map').toBeGreaterThanOrEqual(150);
+      expect(outside(foreign), 'not too far').toBeLessThanOrEqual(500);
+      expect(land.length).toBeGreaterThan(4);
+      // the island is out at sea, off the coast, on the map
+      expect(island.x).toBeGreaterThanOrEqual(90); expect(island.x).toBeLessThanOrEqual(KGEO.w - 90);
+      expect(island.y).toBeGreaterThanOrEqual(90); expect(island.y).toBeLessThanOrEqual(KGEO.h - 90);
       expect(toPoly(island, g.coast), 'off the coast').toBeGreaterThanOrEqual(70);
       expect(depth(island)).toBeGreaterThan(depth(g.coast[g.coast.length >> 1]));
-      // the border of that kingdom runs down to the sea between our port and that town (none if it stands past the fort's frontier)
-      expect(toPoly(foreign, g.frontier), 'clear of the frontier').toBeGreaterThanOrEqual(60);
-      if (g.hanse.beyond) expect(border).toHaveLength(0);
-      else {
-        expect(toPoly(border[0], g.coast)).toBeLessThanOrEqual(5);
-        expect(dist(border[0], g.towns.port)).toBeLessThan(dist(foreign, g.towns.port));
-      }
       // the league's sea route: from our port, by the island, to that town
       expect(dist(route[0], g.towns.port)).toBeLessThanOrEqual(80);
       expect(Math.min(...route.map((p) => dist(p, island)))).toBeLessThanOrEqual(90);
