@@ -23,6 +23,8 @@ export interface GameMap {
   roadWidth?: number;
   /** the trail from the royal road to the village square, its tiles in order from the road (see trail.ts) */
   trail?: { x: number; y: number }[];
+  /** the village's own paths, laid and erased by the player (tile indices, see paths.ts) */
+  paths?: number[];
 }
 
 export const idx = (m: { size: number }, x: number, y: number) => y * m.size + x;

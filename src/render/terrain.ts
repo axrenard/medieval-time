@@ -256,7 +256,7 @@ export class TerrainLayer {
    * and where many ways meet, the bands pile up into a well-trodden track.
    * From the rank of bourg, the ways are paved: stone roads with a kerb and cobbles.
    */
-  setPaths(ways: Point[][], paved = false): void {
+  setPaths(ways: Point[][], paved = false, own: Point[][] = []): void {
     const g = this.paths.clear();
     if (!paved) {
       for (const way of ways) {
@@ -266,9 +266,16 @@ export class TerrainLayer {
         for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
         g.stroke({ width: 10, color: C.path, alpha: this.winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
       }
+      // the village's own paths (Axel, 02/12): a beaten earth track, its edges darker
+      const track = (width: number, color: number) => {
+        for (const [p, q] of own) { const a = tileToScreen(p.x, p.y), b = tileToScreen(q.x, q.y); g.moveTo(a.x, a.y).lineTo(b.x, b.y); }
+        g.stroke({ width, color, cap: 'round', join: 'round' });
+      };
+      if (own.length) { track(15, this.winter ? 0xb7c0c7 : 0x7d6238); track(12, this.winter ? 0xe3e8ec : 0xb59a6a); }
       this.footbridges(g, ways);
       return;
     }
+    ways = [...ways, ...own];
     // each stretch of road once, however many ways share it
     const segs = new Map<string, [Point, Point]>();
     for (const way of ways)

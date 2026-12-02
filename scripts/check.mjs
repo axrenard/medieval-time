@@ -125,6 +125,13 @@ try {
   await page.waitForTimeout(150);
   check(/rendement ici : \d+ %/.test(await page.locator('.placing .reason').textContent()), 'pose d’un bûcheron : le rendement selon la forêt est affiché');
   await page.click('.placing .btn');
+  // shaping the land (Axel, 02/12): the paths' two tools, then the clearings and the wooden bridge
+  await page.click('[data-panel=build]');
+  await page.click('[data-group=land]');
+  check(await page.locator('.panel [data-tool=path]').isVisible() && await page.locator('.panel [data-tool=erase]').isVisible() && await page.locator('.panel [data-building=clear4]').isVisible(), 'Aménagement : chemin, gomme et dégagements');
+  await page.click('[data-tool=path]');
+  check(await page.locator('[data-path-tool]').isVisible(), 'le chemin attend son départ et son arrivée');
+  await page.click('[data-path-tool] .btn');
 
   // jobs: the Villagers page opens on its Trades tab
   await page.click('[data-panel=villagers]');

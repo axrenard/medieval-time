@@ -26,10 +26,11 @@ import { mountGuide } from './guide';
 import { mountAchievements } from './achievements';
 import { confirmDialog, createPanel } from './panel';
 import { mountPlacement } from './placement';
+import { mountPathTool } from './pathTool';
 import { mountToasts } from './toasts';
 import { mountVillagers } from './villagers';
 
-export type UiBase = Omit<UiContext, 'panel' | 'toast' | 'confirm' | 'startPlacement' | 'cancelPlacement'>;
+export type UiBase = Omit<UiContext, 'panel' | 'toast' | 'confirm' | 'startPlacement' | 'cancelPlacement' | 'startPathTool'>;
 
 export interface Ui {
   update(state: GameState): void;
@@ -49,8 +50,9 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     panel,
     toast: toasts.push,
     confirm: (m, ok, danger) => confirmDialog(root, m, ok, danger),
-    startPlacement: (type) => placement.start(type),
+    startPlacement: (type) => { pathTool.cancel(); placement.start(type); },
     cancelPlacement: () => placement.cancel(),
+    startPathTool: (mode) => pathTool.start(mode),
   };
   const hud = mountHud(root, ctx);
   const build = mountBuildMenu(ctx);
@@ -60,6 +62,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const achievements = mountAchievements(ctx);
   const menu = mountMenu(ctx, guide.open, achievements.open);
   const placement = mountPlacement(root, ctx, view);
+  const pathTool = mountPathTool(root, ctx, view);
   const chronicle = mountChronicle(ctx);
   const diplomacy = mountDiplomacy(ctx);
   const festivals = mountFestivals(ctx);
@@ -144,6 +147,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     },
     handleTap(tile, world) {
       if (events.isOpen() || ctx.getState().ended) return;
+      if (pathTool.handleTap(tile)) return;
       if (placement.handleTap(tile)) return;
       const villager = view.pickVillager(world);
       if (villager !== null) return villagers.showVillager(villager);

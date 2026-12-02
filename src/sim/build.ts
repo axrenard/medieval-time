@@ -2,6 +2,7 @@ import { CLEARING, HOUSE_COST, MANOR_COST, TOWNHOUSE_COST, WAREHOUSE_COST } from
 import { homeFinished } from './legacy';
 import { isRoad } from './road';
 import { isTrail } from './trail';
+import { isPath } from './paths';
 import { BUILDINGS } from '../content/buildings';
 import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
@@ -10,7 +11,7 @@ import { atLeast, type Building, type BuildingType, type GameState, type Point, 
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' | 'locked' | 'needsRiver' | 'nothingToClear' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' | 'locked' | 'needsRiver' | 'nothingToClear' | 'path' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
@@ -29,6 +30,7 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
     for (let tx = x; tx < x + w; tx++) {
       if (isRoad(map, tx, ty)) return { ok: false, reason: 'road' };
       if (isTrail(map, tx, ty)) return { ok: false, reason: 'trail' };
+      if (isPath(map, tx, ty)) return { ok: false, reason: 'path' };
       const t = map.terrain[idx(map, tx, ty)];
       // a clearing goes over trees and rocks; everything else only on open ground
       if (def.placement === 'clear' && (t === T.forest || t === T.rock)) toClear++;

@@ -1,6 +1,7 @@
 import { Container, type Application } from 'pixi.js';
 import { dayOf, isNight, seasonOf, type Season } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
+import { pathStretches } from '../sim/paths';
 import { atLeast, type GameState, type Point } from '../sim/types';
 import { Camera } from './camera';
 import { Effects } from './effects';
@@ -63,7 +64,7 @@ export function createView(app: Application, state: GameState): GameView {
     const relay = s.buildings.find((b) => b.type === 'relay');
     const way = wayToSquare(s, occ);
     const trail = way ? Array<Point[]>(relay?.built && !relay.ruined ? 4 : 3).fill(way) : [];
-    terrain.setPaths([...walkers.ways(), ...trail], atLeast(s.rank, 'bourg'));
+    terrain.setPaths([...walkers.ways(), ...trail], atLeast(s.rank, 'bourg'), pathStretches(s));
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

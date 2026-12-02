@@ -66,6 +66,9 @@ export function mountBuildMenu(ctx: UiContext) {
     h('span', { class: 'sub' }, t(`building.${type}.desc`)));
     return { type, el, cost };
   });
+  // shaping the land: the village's own paths, laid or erased in two taps (Axel, 02/12)
+  const tools = (['path', 'erase'] as const).map((m) => h('li', {}, h('button', { class: 'item', 'data-tool': m, onclick: () => ctx.startPathTool(m) },
+    h('span', { class: 'name' }, t(`land.${m}.name`)), h('span', { class: 'cost-holder' }), h('span', { class: 'sub' }, t(`land.${m}.desc`)))));
   // the buildings by use: a row of groups, then the buildings of the chosen group
   let group: BuildGroup = 'homes';
   const list = h('ul', { class: 'list' });
@@ -74,7 +77,7 @@ export function mountBuildMenu(ctx: UiContext) {
   let opened = '';
   const show = () => {
     const s = ctx.getState();
-    list.replaceChildren(...items.filter((i) => BUILD_GROUPS[group].includes(i.type) && unlocked(s, i.type)).map((i) => h('li', {}, i.el)));
+    list.replaceChildren(...(group === 'land' ? tools : []), ...items.filter((i) => BUILD_GROUPS[group].includes(i.type) && unlocked(s, i.type)).map((i) => h('li', {}, i.el)));
     for (const b of chips.querySelectorAll<HTMLElement>('[data-group]')) {
       b.setAttribute('aria-pressed', String(b.dataset.group === group));
       b.classList.toggle('has-new', BUILD_GROUPS[b.dataset.group as BuildGroup].some((type) => isNew(s, type)));
