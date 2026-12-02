@@ -83,6 +83,37 @@ export function cityPictures(pictures) {
     pictures.manor = a;
   }
 
+  // ---------- the great storehouse (Axel, 02/12): a ground floor of stone with two cart doors, a timber loft with its
+  // loft doors, a tall roof of tiles; the hoist beam out of the gable, a crate on its rope; bales, barrels and crates along the side ----------
+  {
+    const a = new Art(2, 2, 0.12);
+    a.shadow(1);
+    a.stoneWalls(0, 16, { course: 4, seed: 98 });
+    a.quadL(0, 1, 16, 17.5, PAL.timberDark); a.quadR(0, 1, 16, 17.5, PAL.timberDark);
+    a.plankWalls(17.5, 32, { boards: 20 });
+    for (const t of [0.15, 0.35, 0.65, 0.85]) a.quadL(t - 0.02, t + 0.02, 23, 27, PAL.doorDark);
+    a.gableRoof(32, 26, { o: 0.1, kind: 'tiles', wall: PAL.wood, seed: 99 });
+    // two cart doors in the gable end, under a stone arch's lintel
+    for (const [t0, t1] of [[0.1, 0.45], [0.55, 0.9]]) {
+      a.quadR(t0, t1, 0, 13, PAL.door);
+      a.line(a.R((t0 + t1) / 2, 0), a.R((t0 + t1) / 2, 13), PAL.doorDark, 1);
+      a.line(a.R(t0, 2), a.R(t1, 11), PAL.doorDark, 0.9);
+      a.quadR(t0 - 0.02, t1 + 0.02, 13, 15, PAL.stoneShade);
+    }
+    // the loft door and the hoist
+    a.quadR(0.4, 0.6, 21, 30, PAL.doorDark);
+    a.quadR(0.42, 0.58, 36, 44, PAL.doorDark);
+    const beam = P(a.w - a.i, a.h / 2, 48), tip = P(a.w - a.i + 0.45, a.h / 2, 48);
+    a.line(beam, tip, PAL.timberDark, 2.4);
+    a.line(tip, P(a.w - a.i + 0.45, a.h / 2, 24), '#5a4a32', 0.8);
+    a.crate(a.w - a.i + 0.45, a.h / 2, 3.6, 17);
+    // goods along the long side
+    a.crate(0.4, 1.95, 4.5); a.crate(0.7, 1.95, 4.5); a.crate(0.55, 1.95, 4, 9);
+    a.barrel(1.05, 1.97); a.barrel(1.3, 1.97); a.barrel(1.18, 1.9);
+    a.sack(1.6, 1.97); a.sack(1.75, 1.9); a.sack(1.88, 1.97);
+    pictures.warehouse = a;
+  }
+
 
 
 }

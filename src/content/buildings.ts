@@ -68,6 +68,8 @@ export const BUILDINGS: Record<BuildingType, BuildingDef> = {
   // the town: its luxuries, its notables, its defence
   furrier: { size: [2, 2], cost: { wood: 25, stone: 10, tools: 2 }, workDays: 4, job: 'furrier', slots: 2, placement: 'any', city: true },
   papermill: { size: [2, 2], cost: { wood: 40, stone: 20, ashlar: 15, tools: 4 }, workDays: 8, job: 'papermaker', slots: 2, placement: 'water', city: true },
+  // a storehouse enlarged in a town (its cost: the storehouse's and the enlarging's, for what a demolition gives back)
+  warehouse: { size: [2, 2], cost: { wood: 60, stone: 10, ashlar: 20, tools: 5 }, workDays: 5, storage: 500, placement: 'any', city: true },
   manor: { size: [2, 2], cost: { wood: 40, ashlar: 30, gold: 40, tools: 4 }, workDays: 10, housing: 8, placement: 'any', city: true },
   keep: { size: [4, 4], cost: { wood: 40, ashlar: 80, gold: 150, tools: 6 }, workDays: 18, placement: 'any', unique: true, city: true },
   prison: { size: [4, 4], cost: { wood: 20, ashlar: 20, gold: 60 }, workDays: 8, placement: 'any', unique: true, city: true },

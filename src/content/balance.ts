@@ -27,6 +27,8 @@ export const NEEDS = { cloth: 0.05, beer: 0.1, happy: 5, bread: 0.1 };
 export const HOUSE_COST = { wood: 20, stone: 15, tools: 1 };
 /** Enlarging a house into a burgher's stone house (8 beds), in a bourg with cloth, beer and bread in store. */
 export const TOWNHOUSE_COST = { stone: 30, ashlar: 15, tools: 2 };
+/** Enlarging a storehouse into a great storehouse, in a town (Axel, 02/12). */
+export const WAREHOUSE_COST = { wood: 30, ashlar: 20, tools: 3 };
 /** What one tool takes at the workshop. */
 export const TOOL_COST = { wood: 2, stone: 1 };
 /** Fields blessed by the spring procession yield more for a year. */

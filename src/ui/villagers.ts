@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
-import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST } from '../content/balance';
-import { demolish, workOf, upgradeHouse, upgradeHut, upgradeTownhouse } from '../sim/build';
+import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST, WAREHOUSE_COST } from '../content/balance';
+import { demolish, workOf, upgradeHouse, upgradeHut, upgradeStorehouse, upgradeTownhouse } from '../sim/build';
 import { LAYERS, layerBeds, layerCounts } from '../sim/layers';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
@@ -140,6 +140,16 @@ export function mountVillagers(ctx: UiContext) {
                 if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
               },
             }, t('ui.building.upgradeManor', MANOR_COST))));
+          // a town's storehouse can become a great storehouse
+          if (b.type === 'storehouse' && b.built && atLeast(ctx.getState().rank, 'city'))
+            card.append(h('div', { class: 'actions' }, h('button', {
+              class: 'btn', 'data-upgrade': 'warehouse',
+              onclick: () => {
+                const r = upgradeStorehouse(ctx.getState(), b.id);
+                ctx.toast(r.ok ? t('ui.building.upgradedStore') : t(`ui.building.upgrade.${r.reason}`));
+                if (r.ok) { ctx.onStateChanged(); ctx.panel.close(); }
+              },
+            }, t('ui.building.upgradeStore', { ...WAREHOUSE_COST, n: BUILDINGS.warehouse.storage ?? 0, was: BUILDINGS.storehouse.storage ?? 0 }))));
           card.append(h('div', { class: 'actions' }, h('button', {
             class: 'btn danger',
             onclick: async () => {

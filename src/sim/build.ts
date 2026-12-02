@@ -1,4 +1,4 @@
-import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST } from '../content/balance';
+import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST, WAREHOUSE_COST } from '../content/balance';
 import { homeFinished } from './legacy';
 import { isRoad } from './road';
 import { isTrail } from './trail';
@@ -179,6 +179,17 @@ export function upgradeTownhouse(state: GameState, id: number): { ok: boolean; r
   if ((Object.entries(MANOR_COST) as [Resource, number][]).some(([r, n]) => state.res[r] < n)) return { ok: false, reason: 'cost' };
   for (const [r, n] of Object.entries(MANOR_COST) as [Resource, number][]) state.res[r] -= n;
   b.type = 'manor';
+  return { ok: true };
+}
+
+/** A town's storehouse becomes a great storehouse: much more room for the reserves. */
+export function upgradeStorehouse(state: GameState, id: number): { ok: boolean; reason?: string } {
+  const b = state.buildings.find((x) => x.id === id);
+  if (!b || b.type !== 'storehouse' || !b.built) return { ok: false, reason: 'notStore' };
+  if (!atLeast(state.rank, 'city')) return { ok: false, reason: 'rank' };
+  if ((Object.entries(WAREHOUSE_COST) as [Resource, number][]).some(([r, n]) => state.res[r] < n)) return { ok: false, reason: 'cost' };
+  for (const [r, n] of Object.entries(WAREHOUSE_COST) as [Resource, number][]) state.res[r] -= n;
+  b.type = 'warehouse';
   return { ok: true };
 }
 

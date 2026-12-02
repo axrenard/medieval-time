@@ -36,6 +36,8 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   | 'relay' | 'hall' | 'port'
   // the town: furrier, paper mill (by the river), the notables' hôtel, keep, prison, barracks, arsenal
   | 'furrier' | 'papermill' | 'manor' | 'keep' | 'prison' | 'barracks' | 'arsenal'
+  // a town's storehouse enlarged (never placed directly)
+  | 'warehouse'
   // the story's buildings, unlocked by an event (Axel, 02/12): the friar's school, a bridge of stone or of wood, the hospice, the hero's statue
   | 'school' | 'bridge' | 'woodbridge' | 'hospice' | 'statue';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
