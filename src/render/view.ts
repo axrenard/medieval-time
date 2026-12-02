@@ -80,7 +80,7 @@ export function createView(app: Application, state: GameState): GameView {
       time += frame.dtMs;
       if (seasonOf(dayOf(s.tick)) !== season) applySeason(s);
       if (s.territoryRev !== territoryRev) { territoryRev = s.territoryRev; terrain.redrawTerritory(); }
-      if (s.terrainRev !== terrainRev) { terrainRev = s.terrainRev; terrain.redrawGround(); }
+      if (s.terrainRev !== terrainRev) { terrainRev = s.terrainRev; terrain.redrawGround(); objects.clearNature(s); }
       if (camera.changed) {
         const v = camera.viewRect();
         terrain.cull(v);

@@ -5,7 +5,7 @@ import { demolish, workOf, upgradeHouse, upgradeHut, upgradeStorehouse, upgradeT
 import { LAYERS, layerBeds, layerCounts } from '../sim/layers';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
-import { ADULT_AGE, assignWorkers } from '../sim/jobs';
+import { ADULT_AGE, assignWorkers, cutOffNow } from '../sim/jobs';
 import { byRole, chief, isFamily } from '../sim/people';
 import { rebuild, rebuildCost } from '../sim/ruins';
 import { relayReached } from '../sim/road';
@@ -87,11 +87,14 @@ export function mountVillagers(ctx: UiContext) {
       // its numbers at work: production, beds, room, what it gives everyone
       rows.push(...buildingInfo(s, b));
       // the progress of a site changes all the time: it is not part of the signature, it is updated in place
-      const sig = JSON.stringify([site ? 'site' : state, ...rows.slice(1)]);
+      // nobody can walk there any more, or out of it (Axel, 02/12)
+      const cut = cutOffNow(s).has(b.id);
+      const sig = JSON.stringify([site ? 'site' : state, ...rows.slice(1), cut]);
       const body = () => {
         const list = dl(rows);
         list.querySelector('dd')?.setAttribute('data-live', '');
         const card = h('div', { class: 'card' }, h('p', { class: 'note' }, t(`building.${b.type}.desc`)), list);
+        if (cut) card.prepend(h('p', { class: 'note warn', 'data-cut': '' }, t(def.housing ? 'ui.building.walledIn' : 'ui.building.cutOff')));
         if (b.type === 'relay' && b.ruined) {
           // the old relay: raised again once the village's land reaches it
           const reached = relayReached(ctx.getState());

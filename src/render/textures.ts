@@ -328,6 +328,13 @@ function building(r: Renderer, type: BuildingType, season: Season): BuildingTex 
     case 'cemetery': cemetery(g, 0); break;
     // a bridge is drawn from its bank across the river (bridgeTex); alone, the ramp of planks or of stone on its bank
     case 'bridge': case 'woodbridge': diamond(g, 1, 1, type === 'bridge' ? C.stoneLight : C.wood); g.poly(poly(P(0, 0), P(1, 0), P(1, 1), P(0, 1))).stroke({ width: 1, color: type === 'bridge' ? C.stoneDark : C.woodDark }); break;
+    case 'clear1': case 'clear2': case 'clear3': case 'clear4': {
+      // a square marked out for clearing (Axel, 02/12): pale ground under the trees and rocks, stakes at the corners
+      diamond(g, w, h, 0xd9c48a, 0.35);
+      g.poly(poly(P(0, 0), P(w, 0), P(w, h), P(0, h))).stroke({ width: 1.6, color: 0x7a4a1a, alpha: 0.9 });
+      for (const [ix, iy] of [[0.1, 0.1], [w - 0.1, 0.1], [w - 0.1, h - 0.1], [0.1, h - 0.1]] as const) { const [x, y] = P(ix, iy); g.rect(x - 1, y - 8, 2, 8).fill(0x6b4a2a); }
+      break;
+    }
     case 'fertilize': {
       // a patch being manured: freshly turned earth in furrows, heaps of dung (it becomes fertile land when done)
       diamond(g, w, h, 0x7a5a36);

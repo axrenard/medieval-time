@@ -1,7 +1,7 @@
 import { BUILDINGS } from '../content/buildings';
 import { ageYears, dayOf } from './calendar';
-import { rectOf } from './grid';
-import { findPath } from './path';
+import { occupancy, rectOf } from './grid';
+import { findPath, meet, regionsAround, walkRegions } from './path';
 import { atLeast, type Building, type GameState, type Job, type Villager } from './types';
 
 export const JOBS: readonly Job[] = ['builder', 'farmer', 'hunter', 'woodcutter', 'quarrier', 'artisan', 'guard', 'shepherd', 'weaver', 'brewer', 'miner', 'smith', 'miller', 'baker', 'mason', 'furrier', 'papermaker', 'soldier'];
@@ -28,6 +28,30 @@ export function jobCapacity(s: GameState, job: Job): number {
 
 /** Adults who can be given a trade (the chief holds council and never works a trade). */
 export const workforce = (s: GameState) => s.villagers.filter((v) => v.role !== 'chief' && v.role !== 'priest' && v.role !== 'captain' && ageYears(v.birthDay, dayOf(s.tick)) >= ADULT_AGE);
+
+/**
+ * The buildings villagers can no longer walk to (Axel, 02/12): a workplace no home opens on the same ground as,
+ * a home walled in on every side. Shown on the map and on their card.
+ */
+export function cutOff(s: GameState, occ = occupancy(s)): Set<number> {
+  const reg = walkRegions(s, occ), out = new Set<number>(), reach = new Set<number>();
+  const homes = s.buildings.filter((b) => b.built && BUILDINGS[b.type].housing);
+  for (const h of homes) {
+    const around = regionsAround(s, reg, rectOf(h));
+    if (!around.size) out.add(h.id);
+    for (const g of around) reach.add(g);
+  }
+  if (reach.size) for (const b of s.buildings) if (b.built && BUILDINGS[b.type].job && !meet(regionsAround(s, reg, rectOf(b)), reach)) out.add(b.id);
+  return out;
+}
+
+let memo = { key: '', set: new Set<number>() };
+/** The same, kept until a building, the ground or the game changes (the map and the cards ask for it often). */
+export function cutOffNow(s: GameState): Set<number> {
+  const key = `${s.seed}|${s.terrainRev ?? 0}|${s.buildings.map((b) => `${b.id}${b.built ? '' : 's'}${b.ruined ? 'r' : ''}`).join(',')}`;
+  if (key !== memo.key) memo = { key, set: cutOff(s) };
+  return memo.set;
+}
 
 export function setJobTarget(s: GameState, job: Job, n: number): number {
   if (job === 'builder') return (s.jobTargets.builder = 0);
@@ -59,29 +83,34 @@ export function assignWorkers(s: GameState, occ: Int32Array): void {
     for (let i = 0; i < workers.length - s.jobTargets[job]; i++) clear(workers[i]);
   }
 
+  // who can walk where: a home walled in, or across the river, does not shut the others out of a workplace (Axel, 02/12)
+  // (worked out only when someone is to be placed: most days nobody is)
+  let reg: Int32Array | null = null;
+  const around = new Map<number, Set<number>>();
+  const opens = (b: Building) => around.get(b.id) ?? around.set(b.id, regionsAround(s, (reg ??= walkRegions(s, occ)), rectOf(b))).get(b.id)!;
   for (const job of TRADES) {
     let missing = s.jobTargets[job] - s.villagers.filter((v) => v.job === job).length;
-    const unreachable = new Set<number>();
+    const failed = new Set<string>();
     while (missing > 0) {
       const idle = s.villagers.filter((v) => adults.has(v) && v.job === null);
       if (!idle.length) break;
-      const open = workplaces(s, job).filter(
-        (b) => !unreachable.has(b.id) && s.villagers.filter((v) => v.work === b.id).length < BUILDINGS[b.type].slots!,
-      );
+      const open = workplaces(s, job).filter((b) => s.villagers.filter((v) => v.work === b.id).length < BUILDINGS[b.type].slots!);
       if (!open.length) break;
-      // Closest pair by straight distance, then the real walking path.
+      // Closest pair that can walk to each other by straight distance, then the real walking path.
       let best: { v: Villager; b: Building; d: number } | null = null;
       for (const v of idle) {
         const home = v.home === null ? undefined : byId.get(v.home);
         for (const b of open) {
+          if (failed.has(`${v.id}:${b.id}`) || (home && !meet(opens(home), opens(b)))) continue;
           const d = home ? Math.abs(home.x - b.x) + Math.abs(home.y - b.y) : 0;
           if (!best || d < best.d) best = { v, b, d };
         }
       }
-      const { v, b } = best!;
+      if (!best) break;
+      const { v, b } = best;
       const home = v.home === null ? undefined : byId.get(v.home);
       const path = home ? findPath(s, occ, rectOf(home), rectOf(b)) : [];
-      if (!path) { unreachable.add(b.id); continue; }
+      if (!path) { failed.add(`${v.id}:${b.id}`); continue; }
       v.job = job; v.work = b.id; v.workDist = path.length;
       missing--;
     }

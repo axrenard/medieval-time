@@ -121,6 +121,6 @@ describe('the build menu, by use', () => {
     const all = Object.values(BUILD_GROUPS).flat();
     expect([...all].sort()).toEqual([...BUILDABLE].sort());
     expect(new Set(all).size).toBe(all.length);
-    expect(Object.keys(BUILD_GROUPS)).toEqual(['homes', 'food', 'materials', 'crafts', 'faith']);
+    expect(Object.keys(BUILD_GROUPS)).toEqual(['homes', 'food', 'materials', 'crafts', 'faith', 'land']);
   });
 });

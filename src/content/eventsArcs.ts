@@ -87,7 +87,7 @@ export const ARC_EVENTS: EventDef[] = [
     id: 'mahaut_bridge', when: [V, { alive: 'carpenter' }, { minDay: 96 }], weight: 3, once: true,
     choices: [
       { id: 'stone', effects: [{ unlock: 'bridge' }, { moodOf: 'carpenter', add: 15 }], chronicle: true },
-      { id: 'wood', effects: [{ unlock: 'woodbridge' }, { moodOf: 'carpenter', add: -5 }] },
+      { id: 'wood', effects: [{ moodOf: 'carpenter', add: -5 }] }, // the wooden bridge needs no story (Axel, 02/12)
       { id: 'none', effects: [{ moodOf: 'carpenter', add: -15 }] },
     ],
   },

@@ -66,6 +66,7 @@ export function mountJobsPanel(ctx: UiContext) {
       n.parentElement!.setAttribute('aria-pressed', String(g === group));
       setText(n, ` ${s.villagers.filter((v) => mine.some((r) => r.job === v.job)).length}`);
     }
+    const idleNow = workforce(s).filter((v) => v.job === null || v.job === 'builder').length;
     for (const r of rows) {
       r.el.hidden = !jobOpen(s, r.job) || (grouped && r.group !== group);
       const assigned = s.villagers.filter((v) => v.job === r.job).length;
@@ -75,7 +76,11 @@ export function mountJobsPanel(ctx: UiContext) {
       const each = res && j?.workers ? ` · ${t('ui.jobs.each', { n: num(j.made / j.workers), res: t(`res.${res}`).toLowerCase() })}` : '';
       const where = Object.entries(BUILDINGS).find(([, d]) => d.job === r.job)?.[0];
       r.el.classList.toggle('none', cap === 0);
-      setText(r.max, cap === 0 && where ? t('ui.jobs.build', { building: t(`building.${where}.name`) }) : (Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax')) + each);
+      // asked for, hands free, and still short: those free cannot walk there (Axel, 02/12)
+      const short = idleNow ? Math.min(s.jobTargets[r.job] - assigned, idleNow) : 0;
+      r.max.classList.toggle('warn', short > 0);
+      setText(r.max, cap === 0 && where ? t('ui.jobs.build', { building: t(`building.${where}.name`) })
+        : short > 0 ? t('ui.jobs.unreachable', { n: short }) : (Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax')) + each);
     }
     setText(idle, String(workforce(s).filter((v) => v.job === null).length));
     setText(builders, String(s.villagers.filter((v) => v.job === 'builder').length));

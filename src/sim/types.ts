@@ -39,7 +39,9 @@ export type BuildingType = 'council' | 'hut' | 'storehouse' | 'field' | 'hunter'
   // a town's storehouse enlarged (never placed directly)
   | 'warehouse'
   // the story's buildings, unlocked by an event (Axel, 02/12): the friar's school, a bridge of stone or of wood, the hospice, the hero's statue
-  | 'school' | 'bridge' | 'woodbridge' | 'hospice' | 'statue';
+  | 'school' | 'bridge' | 'woodbridge' | 'hospice' | 'statue'
+  // clearing a square of land of its trees and rocks (Axel, 02/12): a site that leaves grass behind
+  | 'clear1' | 'clear2' | 'clear3' | 'clear4';
 export type Job = 'builder' | 'farmer' | 'hunter' | 'woodcutter' | 'quarrier' | 'artisan' | 'guard'
   | 'shepherd' | 'weaver' | 'brewer' | 'miner' | 'smith' | 'miller'
   | 'baker' | 'mason'

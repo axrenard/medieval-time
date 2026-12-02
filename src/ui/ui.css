@@ -303,6 +303,7 @@ dl.stats dd.total { font-size: 16px; }
 .trade .cheap { background: #bcd3a8; }
 .trade .have { color: var(--ink-soft); font: 12px var(--sans); margin-left: 6px; }
 .caravan .warn { color: #8a2a1f; }
+.note.warn { color: #8a2a1f; font-weight: 600; }
 
 /* the home page */
 /* a dawn sky behind the town of the backdrop; the card a little transparent over it */

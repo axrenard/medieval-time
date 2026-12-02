@@ -3,9 +3,10 @@ import { demolish, findSpot, placeBuilding } from '../../src/sim/build';
 import { ageYears, dayOf } from '../../src/sim/calendar';
 import { occupancy } from '../../src/sim/grid';
 import { assignHomes, housingCapacity } from '../../src/sim/housing';
-import { assignWorkers, setJobTarget, workforce } from '../../src/sim/jobs';
+import { assignWorkers, cutOff, setJobTarget, workforce } from '../../src/sim/jobs';
 import { createRng } from '../../src/sim/rng';
 import { makeVillager, newGame } from '../../src/sim/state';
+import { T } from '../../src/sim/map';
 import type { BuildingType, GameState } from '../../src/sim/types';
 
 function build(s: GameState, type: BuildingType) {
@@ -90,5 +91,37 @@ describe('jobs', () => {
     assignWorkers(s, occupancy(s));
     expect(s.jobTargets.woodcutter).toBe(4);
     expect(s.jobTargets.builder).toBe(0);
+  });
+  it('a home walled in does not keep the others from a workplace they can reach (Axel, 02/12)', () => {
+    const s = newGame(1);
+    const wc = build(s, 'woodcutter');
+    const d = (b: { x: number; y: number }) => Math.abs(b.x - wc.x) + Math.abs(b.y - wc.y);
+    const near = s.buildings.filter((b) => b.type === 'hut').sort((a, b) => d(a) - d(b))[0];
+    const occ = occupancy(s);
+    for (let y = near.y - 1; y <= near.y + 2; y++)
+      for (let x = near.x - 1; x <= near.x + 2; x++) if (occ[y * s.map.size + x] === -1) s.map.terrain[y * s.map.size + x] = T.rock;
+    const adults = workforce(s);
+    expect(adults.some((v) => v.home === near.id)).toBe(true);
+    expect(adults.some((v) => v.home !== near.id && v.home !== null)).toBe(true);
+    setJobTarget(s, 'woodcutter', 1);
+    assignWorkers(s, occupancy(s));
+    const cutters = s.villagers.filter((v) => v.job === 'woodcutter');
+    expect(cutters).toHaveLength(1);
+    expect(cutters[0].home).not.toBe(near.id);
+  });
+  it('tells which workplace no home can reach, and which home is walled in (Axel, 02/12)', () => {
+    const s = newGame(1);
+    const wc = build(s, 'woodcutter');
+    expect(cutOff(s).size).toBe(0);
+    // rock all around, even under the square one crosses
+    const wall = (b: { id: number; x: number; y: number }, w: number) => {
+      const occ = occupancy(s);
+      for (let y = b.y - 1; y <= b.y + w; y++) for (let x = b.x - 1; x <= b.x + w; x++) if (occ[y * s.map.size + x] !== b.id) s.map.terrain[y * s.map.size + x] = T.rock;
+    };
+    wall(wc, 2);
+    expect([...cutOff(s)]).toEqual([wc.id]);
+    const hut = s.buildings.find((b) => b.type === 'hut')!;
+    wall(hut, 2);
+    expect(cutOff(s).has(hut.id)).toBe(true);
   });
 });

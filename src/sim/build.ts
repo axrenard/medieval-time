@@ -1,4 +1,4 @@
-import { HOUSE_COST, MANOR_COST, TOWNHOUSE_COST, WAREHOUSE_COST } from '../content/balance';
+import { CLEARING, HOUSE_COST, MANOR_COST, TOWNHOUSE_COST, WAREHOUSE_COST } from '../content/balance';
 import { homeFinished } from './legacy';
 import { isRoad } from './road';
 import { isTrail } from './trail';
@@ -10,7 +10,7 @@ import { atLeast, type Building, type BuildingType, type GameState, type Point, 
 
 export type PlaceCheck =
   | { ok: true }
-  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' | 'locked' | 'needsRiver' };
+  | { ok: false; reason: 'bounds' | 'territory' | 'terrain' | 'occupied' | 'cost' | 'needsRock' | 'needsFertile' | 'unique' | 'rank' | 'road' | 'trail' | 'needsRoad' | 'needsWater' | 'locked' | 'needsRiver' | 'nothingToClear' };
 
 export function canPlace(state: GameState, type: BuildingType, x: number, y: number, occ = occupancy(state)): PlaceCheck {
   const def = BUILDINGS[type];
@@ -20,7 +20,7 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
   if (def.unlock && !state.flags[`unlock_${type}`]) return { ok: false, reason: 'locked' };
   if ((def.village && state.rank === 'hamlet') || (def.bourg && !atLeast(state.rank, 'bourg')) || (def.city && !atLeast(state.rank, 'city'))) return { ok: false, reason: 'rank' };
   if (!inBounds(map, x, y) || !inBounds(map, x + w - 1, y + h - 1)) return { ok: false, reason: 'bounds' };
-  let allFertile = true;
+  let allFertile = true, toClear = 0;
   for (let ty = y; ty < y + h; ty++)
     for (let tx = x; tx < x + w; tx++) {
       if (map.owner[idx(map, tx, ty)] !== OWNER_HAMLET) return { ok: false, reason: 'territory' };
@@ -30,10 +30,13 @@ export function canPlace(state: GameState, type: BuildingType, x: number, y: num
       if (isRoad(map, tx, ty)) return { ok: false, reason: 'road' };
       if (isTrail(map, tx, ty)) return { ok: false, reason: 'trail' };
       const t = map.terrain[idx(map, tx, ty)];
-      if (t !== T.grass && t !== T.fertile) return { ok: false, reason: 'terrain' };
+      // a clearing goes over trees and rocks; everything else only on open ground
+      if (def.placement === 'clear' && (t === T.forest || t === T.rock)) toClear++;
+      else if (t !== T.grass && t !== T.fertile) return { ok: false, reason: 'terrain' };
       if (t !== T.fertile) allFertile = false;
       if (occ[idx(map, tx, ty)] !== -1) return { ok: false, reason: 'occupied' };
     }
+  if (def.placement === 'clear' && !toClear) return { ok: false, reason: 'nothingToClear' };
   if (def.placement === 'fertile' && !allFertile) return { ok: false, reason: 'needsFertile' };
   if (def.placement === 'nearRock' && !rockNear(state, x, y, w, h)) return { ok: false, reason: 'needsRock' };
   // the hall along the royal road, the port on the river bank
@@ -101,8 +104,35 @@ export function placeBuilding(state: GameState, type: BuildingType, x: number, y
   for (const [r, n] of Object.entries(BUILDINGS[type].cost) as [Resource, number][]) state.res[r] -= n;
   const b: Building = { id: state.nextId++, type, x, y, built: false, progress: 0 };
   if (BUILDINGS[type].placement === 'river') b.span = bridgeSpan(state, x, y)!;
+  if (BUILDINGS[type].placement === 'clear') b.work = clearingWork(state, b);
   state.buildings.push(b);
   return b;
+}
+
+/** The tiles of a clearing's square: trees and rocks. */
+function clearingTiles(state: GameState, b: Building): number[] {
+  const [w, h] = BUILDINGS[b.type].size, out: number[] = [];
+  for (let y = b.y; y < b.y + h; y++) for (let x = b.x; x < b.x + w; x++) out.push(idx(state.map, x, y));
+  return out;
+}
+/** A quarter of a day a tree, half a day a rock: never less than a day. */
+const clearingWork = (state: GameState, b: Building) => Math.max(1, clearingTiles(state, b).reduce((n, i) =>
+  n + (state.map.terrain[i] === T.forest ? CLEARING.treeDays : state.map.terrain[i] === T.rock ? CLEARING.rockDays : 0), 0));
+
+/** The trees felled, the rocks broken: grass, their wood and their stone in store, and the site is gone. */
+function clearLand(state: GameState, b: Building): void {
+  let wood = 0, stone = 0;
+  for (const i of clearingTiles(state, b)) {
+    if (state.map.terrain[i] === T.forest) wood += CLEARING.wood;
+    else if (state.map.terrain[i] === T.rock) stone += CLEARING.stone;
+    else continue;
+    state.map.terrain[i] = T.grass;
+  }
+  state.res.wood += wood;
+  state.res.stone += stone;
+  state.buildings.splice(state.buildings.indexOf(b), 1);
+  state.terrainRev = (state.terrainRev ?? 0) + 1;
+  state.alerts.push({ key: 'alert.cleared', params: { wood, stone }, day: dayOf(state.tick) });
 }
 
 /** The work-days a site needs. */
@@ -122,6 +152,7 @@ export function progressConstruction(state: GameState, workDays: number): void {
       b.built = true;
       b.progress = workOf(b);
       if (b.type === 'fertilize') { fertilise(state, b); continue; }
+      if (BUILDINGS[b.type].placement === 'clear') { clearLand(state, b); continue; }
       // the gate done, the palisade stands all around
       if (b.type === 'gate' && !state.flags.palisade) { state.flags.palisade = true; state.territoryRev++; }
       state.alerts.push({ key: 'alert.built', params: { building: b.type === 'gate' ? 'palisade' : b.type }, day: dayOf(state.tick) });

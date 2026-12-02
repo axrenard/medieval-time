@@ -177,8 +177,10 @@ describe('Mahaut\'s bridge: across the river, from one of our banks to the other
     play(s, 'mahaut_bridge', 'stone');
     expect(s.flags.unlock_bridge).toBe(true);
     const t = at('village');
+    // the wooden bridge needs no story any more (Axel, 02/12): Mahaut only sighs
+    const sigh = t.villagers.find((v) => v.role === 'carpenter')!.happiness;
     play(t, 'mahaut_bridge', 'wood');
-    expect(t.flags.unlock_woodbridge).toBe(true);
+    expect(t.villagers.find((v) => v.role === 'carpenter')!.happiness).toBe(sigh - 5);
     const u = at('village');
     const mood = u.villagers.find((v) => v.role === 'carpenter')!.happiness;
     play(u, 'mahaut_bridge', 'none');

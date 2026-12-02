@@ -1,9 +1,10 @@
-import { Container, type Sprite } from 'pixi.js';
+import { Container, Graphics, type Sprite } from 'pixi.js';
 import { BUILDINGS } from '../content/buildings';
 import type { Season } from '../sim/calendar';
 import { idx, inBounds, neighborOwner, T } from '../sim/map';
 import { createRng } from '../sim/rng';
 import { buffActive } from '../sim/buffs';
+import { cutOffNow } from '../sim/jobs';
 import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { roadDecor, underBuilding } from './roadDecor';
@@ -22,7 +23,7 @@ function boundsOf(s: Sprite, t: Tex): ViewRect {
 export const depthOf = (x: number, y: number) => x + y;
 
 /** Buildings that are flat ground: drawn under the villagers who work on them. */
-const FLAT = new Set(['square', 'field', 'fertilize', 'pasture', 'bridge', 'woodbridge']);
+const FLAT = new Set(['square', 'field', 'fertilize', 'pasture', 'bridge', 'woodbridge', 'clear1', 'clear2', 'clear3', 'clear4']);
 
 /**
  * Another look for a building: one home in two has its door and yard on the other side (the light unchanged);
@@ -52,7 +53,7 @@ function variantOf(s: GameState, b: Building, season: Season): string {
 /** Trees, rocks, buildings and neighbours' decor, depth-sorted together (villagers join later). */
 export class ObjectLayer {
   readonly container = new Container({ sortableChildren: true });
-  private nature: { s: Sprite; kind: 'trees' | 'rocks'; v: number; bounds: ViewRect }[] = [];
+  private nature: { s: Sprite; kind: 'trees' | 'rocks'; v: number; bounds: ViewRect; at: number }[] = [];
   private decor: { s: Sprite; bounds: ViewRect; field: boolean }[] = [];
   /** the royal road's poplars and marks; hidden where a building now stands */
   private roadside: { s: Sprite; poplar: boolean; at: Point; hidden: boolean; bounds: ViewRect }[] = [];
@@ -79,7 +80,7 @@ export class ObjectLayer {
         s.position.set(p.x, p.y);
         s.zIndex = depthOf(x + 0.5 + jx, y + 0.5 + jy);
         this.container.addChild(s);
-        this.nature.push({ s, kind, v, bounds: boundsOf(s, list[v]) });
+        this.nature.push({ s, kind, v, bounds: boundsOf(s, list[v]), at: idx(map, x, y) });
       }
     this.placeNeighborDecor();
     for (const d of roadDecor(map)) {
@@ -147,9 +148,11 @@ export class ObjectLayer {
       const look = b.built && !b.ruined ? variantOf(state, b, season) : '';
       // a bridge standing: drawn from its bank across the river
       const span = b.built && !b.ruined && b.span ? b.span : null;
-      const key = span ? `${b.type}:${span.dx},${span.dy},${span.len}:${season === 3}` : square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : !b.built ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}:${look}`;
+      // a clearing shows its marked square, not a scaffold
+      const scaffold = !b.built && BUILDINGS[b.type].placement !== 'clear';
+      const key = span ? `${b.type}:${span.dx},${span.dy},${span.len}:${season === 3}` : square ? `square:${state.rank}:${season}` : b.ruined ? `ruins:${w}x${h}` : scaffold ? `scaffold:${w}x${h}` : b.type === 'cemetery' ? `cemetery:${tier}` : `${b.type}:${b.type === 'field' ? season : 0}:${look}`;
       // the square grows with the rank (earth, stones, cobbles, flagstones); some buildings have another look
-      const t = span ? this.tex.bridge(b.type === 'bridge', span, season === 3) : square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : !b.built ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier]
+      const t = span ? this.tex.bridge(b.type === 'bridge', span, season === 3) : square ? this.tex.squares[state.rank][season] : b.ruined ? this.tex.ruins[`${w}x${h}`] : scaffold ? this.tex.scaffold[`${w}x${h}`] : b.type === 'cemetery' ? this.tex.cemetery[tier]
         : (look && this.tex.variants[`${b.type}:${look}`]) || this.tex.buildings[season][b.type];
       let e = this.buildings.get(b.id);
       if (!e) {
@@ -178,6 +181,25 @@ export class ObjectLayer {
     this.syncBanner(state);
     this.syncSquare(state, season);
     this.syncRoadside(state);
+    this.syncCutOff(state);
+  }
+
+  /** A red sign over each building nobody can walk to any more (Axel, 02/12). */
+  private cutSigns = new Map<number, Graphics>();
+  private syncCutOff(state: GameState): void {
+    const cut = cutOffNow(state);
+    for (const [id, g] of this.cutSigns) if (!cut.has(id)) { g.destroy(); this.cutSigns.delete(id); }
+    for (const id of cut) {
+      const b = state.buildings.find((x) => x.id === id), e = this.buildings.get(id);
+      if (!b || !e || this.cutSigns.has(id)) continue;
+      const [w, h] = BUILDINGS[b.type].size;
+      const g = new Graphics().circle(0, 0, 11).fill(0xb3261e).stroke({ width: 2, color: 0xfff3d6 })
+        .roundRect(-1.6, -7, 3.2, 8.5, 1.4).fill(0xffffff).circle(0, 4.6, 1.8).fill(0xffffff);
+      g.position.set(tileToScreen(b.x + w / 2, b.y + h / 2).x, e.s.y - e.s.pivot.y + 4);
+      g.zIndex = 1e6;
+      this.container.addChild(g);
+      this.cutSigns.set(id, g);
+    }
   }
 
   private props: Sprite[] = [];
@@ -217,6 +239,13 @@ export class ObjectLayer {
     this.banner.position.set(p.x, p.y - 14);
     this.banner.zIndex = depthOf(council.x + 1.7, council.y + 0.3) + 2;
     this.banner.tint = OVERLORD_COLOURS[state.vassalOf % OVERLORD_COLOURS.length];
+  }
+
+  /** The trees felled and the rocks broken (a clearing, Axel 02/12) leave the map. */
+  clearNature(state: GameState): void {
+    const gone = (n: (typeof this.nature)[number]) => state.map.terrain[n.at] !== (n.kind === 'trees' ? T.forest : T.rock);
+    for (const n of this.nature) if (gone(n)) n.s.destroy();
+    this.nature = this.nature.filter((n) => !n.s.destroyed);
   }
 
   setWinter(winter: boolean): void {
