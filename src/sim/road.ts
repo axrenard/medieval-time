@@ -4,7 +4,7 @@ import { createRng } from './rng';
 import type { GameState } from './types';
 
 /**
- * The royal road: it crosses the whole map a little outside the village's first land (a bridge where it meets the river).
+ * The royal road: it crosses the whole map in a straight line, a little outside the village's first land (a ford where it meets the river).
  * By it stands the ruin of an old relay, to raise again once the village's land reaches it: an inn for travellers.
  * Along it, from the rank of bourg, a market hall; on the river, a port.
  */
@@ -27,8 +27,9 @@ export function addRoyalRoad(m: GameMap, seed: number): void {
     if (next - a > widest) { widest = next - a; normal = (a + next) / 2; }
   });
   if (!dirs.length) normal = rng.next() * 2 * Math.PI;
-  const nx = Math.cos(normal), ny = Math.sin(normal), ux = -ny, uy = nx;
-  const phase = rng.next() * 6.283;
+  // straight along the grid, on the side of the widest gap squared to the nearest axis: no zigzag on screen (Axel, 02/12)
+  const q = Math.round(normal / (Math.PI / 2)) * (Math.PI / 2);
+  const nx = Math.round(Math.cos(q)), ny = Math.round(Math.sin(q)), ux = -ny, uy = nx;
   const road: { x: number; y: number }[] = [];
   const push = (x: number, y: number) => {
     const last = road[road.length - 1];
@@ -43,8 +44,7 @@ export function addRoyalRoad(m: GameMap, seed: number): void {
     } else road.push({ x, y });
   };
   for (let t = -2 * m.size; t <= 2 * m.size; t += 0.5) {
-    const d = ROAD.dist + 1.5 * Math.sin(t / 12 + phase);
-    const x = Math.floor(c + nx * d + ux * t), y = Math.floor(c + ny * d + uy * t);
+    const x = Math.floor(c + nx * ROAD.dist + ux * t), y = Math.floor(c + ny * ROAD.dist + uy * t);
     if (inBounds(m, x, y)) push(x, y);
   }
   for (const p of road) {

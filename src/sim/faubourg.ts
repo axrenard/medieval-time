@@ -13,7 +13,7 @@ import { makeVillager } from './state';
 import { atLeast, type GameState } from './types';
 
 // a second one, dearer, once the first has its six houses (Axel, 01/12)
-export const FAUBOURG = { prices: [350, 600], houses: 6, everyDays: DAYS_PER_SEASON, family: 3, land: { w: 5, h: 4 }, reach: 40 };
+export const FAUBOURG = { prices: [350, 600], houses: 6, everyDays: DAYS_PER_SEASON, family: 3, land: { w: 5, h: 4 }, reach: 28 }; // reach: steps along the road (28 since it runs straight, 02/12: the stretch 40 steps of the old zigzag covered)
 
 /**
  * A w×h rectangle touching the road, its tiles open (grass, fertile, or wood to clear), free, and nobody's land yet;

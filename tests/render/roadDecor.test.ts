@@ -31,8 +31,10 @@ describe('the royal road’s marks', () => {
     for (const p of of('milestone')) expect(distToLine(line, p)).toBeLessThan(1.42);
     expect(of('cross')).toHaveLength(1);
     expect(of('signpost')).toHaveLength(1);
-    const near = roadNearest(m), dNear = Math.hypot(near.x + 0.5 - c, near.y + 0.5 - c);
-    for (const p of [...of('cross'), ...of('signpost')]) expect(Math.hypot(p.x - c, p.y - c)).toBeLessThan(dNear);
+    // on the village's side of the road: the side of the map's centre (the road runs straight since 02/12)
+    const a = m.road![0], z = m.road![m.road!.length - 1];
+    const side = (x: number, y: number) => Math.sign((z.x - a.x) * (y - a.y - 0.5) - (z.y - a.y) * (x - a.x - 0.5));
+    for (const p of [...of('cross'), ...of('signpost')]) expect(side(p.x, p.y)).toBe(side(c, c));
     expect(of('banner').length).toBeGreaterThan(0);
     expect(of('banner').length).toBeLessThanOrEqual(4 * bridgeRuns(m).length);
     // never two on the same tile

@@ -39,6 +39,13 @@ describe('the royal road', () => {
       }
     }
   });
+  it('runs straight, along the grid, without a zigzag (Axel, 02/12)', () => {
+    for (const seed of [1, 2, 3, 7, 11, 13, 42]) {
+      const road = generateMap(seed).road!;
+      const xs = new Set(road.map((p) => p.x)), ys = new Set(road.map((p) => p.y));
+      expect(Math.min(xs.size, ys.size), `seed ${seed}`).toBe(1);
+    }
+  });
   it('nothing is built on the road', () => {
     const s = newGame(1);
     const p = s.map.road![Math.floor(s.map.road!.length / 2)];
