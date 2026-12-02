@@ -2,8 +2,28 @@ import { t } from '../i18n/t';
 import type { UiContext } from './context';
 import { h } from './dom';
 
+/** Turns the screen the other way: in full screen (a phone's browser locks it only there), or as it is when installed. */
+async function turnScreen(): Promise<boolean> {
+  const o = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+  if (!o?.lock) return false;
+  const to = o.type.startsWith('portrait') ? 'landscape' : 'portrait';
+  let entered = false;
+  try {
+    if (!matchMedia('(display-mode: standalone)').matches && !document.fullscreenElement && document.documentElement.requestFullscreen) { await document.documentElement.requestFullscreen(); entered = true; }
+    await o.lock(to);
+    return true;
+  } catch {
+    // refused: leave the full screen it was put in for nothing
+    if (entered && document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    return false;
+  }
+}
+
+const touch = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+
 export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievements: () => void, grid: { shown(): boolean; toggle(): boolean }) {
   const gridLabel = () => t(grid.shown() ? 'ui.grid.hide' : 'ui.grid.show');
+  const turn = async () => { if (await turnScreen()) ctx.panel.close(); else ctx.toast(t('ui.rotate.no')); };
   // the village's name (the top bar has no room for it on a phone)
   const place = h('h3', { class: 'menu-place' });
   const body = h('div', { class: 'card' },
@@ -13,6 +33,8 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
     h('div', { class: 'actions' },
       h('button', { class: 'btn ghost', 'data-action': 'guide', onclick: openGuide }, t('guide.open')),
       h('button', { class: 'btn ghost', 'data-action': 'achievements', onclick: openAchievements }, t('ach.title')),
+      // a phone: turn the screen the other way (Axel, 02/12); where the phone will not, say how
+      h('button', { class: 'btn ghost', 'data-action': 'rotate', hidden: !touch, onclick: () => void turn() }, t('ui.rotate')),
       // the tiles' grid, for whoever has trouble seeing them (Axel, 02/12)
       h('button', { class: 'btn ghost', 'data-action': 'grid', 'aria-pressed': String(grid.shown()), onclick: (e: Event) => { const b = e.currentTarget as HTMLElement; b.setAttribute('aria-pressed', String(grid.toggle())); b.textContent = gridLabel(); } }, gridLabel()),
       h('button', { class: 'btn', 'data-action': 'save', disabled: !ctx.storageAvailable, onclick: () => ctx.toast(ctx.saveNow() ? t('ui.saved') : t('ui.saveFailed')) }, ctx.slot ? t('ui.saveSlot', { n: ctx.slot }) : t('ui.save')),

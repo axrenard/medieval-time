@@ -48,7 +48,7 @@
 .chip.low { color: var(--red); }
 .chip .rate { font-size: max(12px, 0.8em); font-weight: 500; opacity: 0.75; }
 .chip .rate.down { color: var(--red); opacity: 1; }
-@media (max-width: 700px) { .chip .rate.minor { display: none; } }
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) { .chip .rate.minor { display: none; } }
 .village h3 { margin: 14px 0 6px; font: 600 17px var(--serif); }
 .village h3:first-child { margin-top: 0; }
 table.stats { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
@@ -73,7 +73,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 /* panel: side on desktop, bottom sheet on phones */
 .panel { position: absolute; top: calc(var(--hud-bottom, 62px) + 8px); right: 8px; width: 360px; max-height: calc(100% - var(--hud-bottom, 62px) - 100px); display: flex; flex-direction: column; }
 .panel[hidden] { display: none; }
-.bar .btn[hidden] { display: none; }
+.bar .btn[hidden], .btn[hidden] { display: none; }
 .panel header { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 8px 10px 6px 14px; border-bottom: 2px solid var(--parchment-deep); }
 .panel h2 { margin: 0; font: 600 20px var(--serif); }
 .panel .close { min-width: var(--tap); min-height: var(--tap); border: 0; background: transparent; font-size: 20px; }
@@ -149,7 +149,8 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .modal p { margin: 0 0 14px; font-size: 16px; }
 .modal .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
-@media (max-width: 700px) {
+/* phones, and a phone turned sideways (short and touched): the compact bars */
+@media (max-width: 700px), (max-height: 500px) and (pointer: coarse) {
   #ui { font-size: 14px; }
   .hud { top: 4px; left: 4px; right: 4px; padding: 4px 8px; gap: 2px 8px; }
   .hud .res { gap: 2px 10px; }
@@ -170,6 +171,15 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
   .toasts { top: calc(var(--hud-bottom, 130px) + 8px); bottom: auto; }
   .banner { top: calc(var(--hud-bottom, 130px) + 8px); left: 8px; right: 8px; max-width: none; }
   .has-banner .panel { max-height: calc(100% - var(--hud-bottom, 130px) - 88px - 78px); }
+}
+/* a phone sideways (Axel, 02/12): an open panel takes the right half from top to bottom, the top bar the left half */
+@media (max-height: 500px) and (min-width: 701px) and (pointer: coarse) {
+  .bar .btn { flex-direction: row; gap: 6px; min-height: var(--tap); }
+  .panel { top: 4px; bottom: 68px; left: auto; right: 4px; width: min(440px, 52%); max-height: none; }
+  .placing, .placing-path { bottom: 68px; }
+  .has-banner .panel { max-height: none; }
+  .has-panel .hud { right: calc(min(440px, 52%) + 8px); }
+  .has-panel .banner { right: calc(min(440px, 52%) + 8px); }
 }
 
 /* story: event window */

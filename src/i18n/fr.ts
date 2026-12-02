@@ -446,6 +446,8 @@ export const fr: Record<string, string> = {
   'ui.jobs.max': 'max {n}',
   'ui.jobs.blocked': '{n} bloquées',
   'ui.grid.show': 'Rendre visible la grille',
+  'ui.rotate': 'Changer de sens',
+  'ui.rotate.no': 'Ce téléphone ne laisse pas le jeu tourner l’écran : tournez-le vous-même (rotation automatique activée).',
   'ui.hud.figures': 'Réserves et bilan',
   'town.tab.info': 'La ville',
   'town.tab.caravan': 'Caravane',
