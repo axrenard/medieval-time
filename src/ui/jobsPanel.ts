@@ -2,7 +2,7 @@ import { BUILDINGS } from '../content/buildings';
 import { t } from '../i18n/t';
 import { dailyBalance } from '../sim/economy';
 import { occupancy } from '../sim/grid';
-import { assignWorkers, jobCapacity, setJobTarget, jobOpen, workforce } from '../sim/jobs';
+import { assignWorkers, blockedPlaces, jobCapacity, setJobTarget, jobOpen, workforce } from '../sim/jobs';
 import type { GameState, Job } from '../sim/types';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
@@ -28,7 +28,10 @@ export function mountJobsPanel(ctx: UiContext) {
   };
   const groupOf = (job: Job) => (Object.keys(JOB_GROUPS) as JobGroup[]).find((g) => (JOB_GROUPS[g] as Job[]).includes(job))!;
   const rows = (Object.values(JOB_GROUPS).flat() as Job[]).map((job) => {
-    const count = h('span', { class: 'count', 'data-count': job });
+    // at work / asked for; beside, the places nobody can walk to (Axel, 02/12), not in the count
+    const num = h('span', { 'data-count': job });
+    const blocked = h('span', { class: 'blocked', 'data-blocked': job, title: t('ui.jobs.blocked.why'), hidden: true });
+    const count = h('span', { class: 'count' }, num, blocked);
     const max = h('span', { class: 'note' });
     const label = t(`job.${job}`);
     const el = h('div', { class: 'job' },
@@ -36,7 +39,7 @@ export function mountJobsPanel(ctx: UiContext) {
       h('button', { 'aria-label': `${label} −1`, 'data-job': job, 'data-delta': -1, onclick: () => change(job, -1) }, '−'),
       count,
       h('button', { 'aria-label': `${label} +1`, 'data-job': job, 'data-delta': 1, onclick: () => change(job, 1) }, '+'));
-    return { job, group: groupOf(job), el, count, max };
+    return { job, group: groupOf(job), el, num, blocked, max };
   });
   // at the top: who has no trade, and who builds (adults without a trade, while there is a site)
   const idle = h('strong', { 'data-count': 'idle' }), builders = h('strong', { 'data-count': 'builder' });
@@ -70,16 +73,18 @@ export function mountJobsPanel(ctx: UiContext) {
     for (const r of rows) {
       r.el.hidden = !jobOpen(s, r.job) || (grouped && r.group !== group);
       const assigned = s.villagers.filter((v) => v.job === r.job).length;
-      setText(r.count, t('ui.jobs.count', { assigned, target: s.jobTargets[r.job] }));
-      const cap = jobCapacity(s, r.job);
+      setText(r.num, t('ui.jobs.count', { assigned, target: s.jobTargets[r.job] }));
+      const shut = blockedPlaces(s, r.job), cap = jobCapacity(s, r.job) - shut;
+      r.blocked.hidden = !shut;
+      setText(r.blocked, t(shut === 1 ? 'ui.jobs.blocked.one' : 'ui.jobs.blocked', { n: shut }));
       const j = byJob[r.job], res = MAKES[r.job];
       const each = res && j?.workers ? ` · ${t('ui.jobs.each', { n: num(j.made / j.workers), res: t(`res.${res}`).toLowerCase() })}` : '';
       const where = Object.entries(BUILDINGS).find(([, d]) => d.job === r.job)?.[0];
-      r.el.classList.toggle('none', cap === 0);
+      r.el.classList.toggle('none', cap + shut === 0);
       // asked for, hands free, and still short: those free cannot walk there (Axel, 02/12)
       const short = idleNow ? Math.min(s.jobTargets[r.job] - assigned, idleNow) : 0;
       r.max.classList.toggle('warn', short > 0);
-      setText(r.max, cap === 0 && where ? t('ui.jobs.build', { building: t(`building.${where}.name`) })
+      setText(r.max, cap + shut === 0 && where ? t('ui.jobs.build', { building: t(`building.${where}.name`) })
         : short > 0 ? t('ui.jobs.unreachable', { n: short }) : (Number.isFinite(cap) ? t('ui.jobs.max', { n: cap }) : t('ui.jobs.noMax')) + each);
     }
     setText(idle, String(workforce(s).filter((v) => v.job === null).length));

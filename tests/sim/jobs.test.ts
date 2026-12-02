@@ -3,7 +3,7 @@ import { demolish, findSpot, placeBuilding } from '../../src/sim/build';
 import { ageYears, dayOf } from '../../src/sim/calendar';
 import { occupancy } from '../../src/sim/grid';
 import { assignHomes, housingCapacity } from '../../src/sim/housing';
-import { assignWorkers, cutOff, setJobTarget, workforce } from '../../src/sim/jobs';
+import { assignWorkers, blockedPlaces, cutOff, jobCapacity, setJobTarget, workforce } from '../../src/sim/jobs';
 import { createRng } from '../../src/sim/rng';
 import { makeVillager, newGame } from '../../src/sim/state';
 import { T } from '../../src/sim/map';
@@ -123,5 +123,18 @@ describe('jobs', () => {
     const hut = s.buildings.find((b) => b.type === 'hut')!;
     wall(hut, 2);
     expect(cutOff(s).has(hut.id)).toBe(true);
+  });
+  it('places nobody can walk to are blocked: never asked for (Axel, 02/12)', () => {
+    const s = newGame(1);
+    const wc = build(s, 'woodcutter');
+    setJobTarget(s, 'woodcutter', 3);
+    expect(blockedPlaces(s, 'woodcutter')).toBe(0);
+    const occ = occupancy(s);
+    for (let y = wc.y - 1; y <= wc.y + 2; y++) for (let x = wc.x - 1; x <= wc.x + 2; x++) if (occ[y * s.map.size + x] !== wc.id) s.map.terrain[y * s.map.size + x] = T.rock;
+    s.terrainRev = (s.terrainRev ?? 0) + 1;
+    expect(blockedPlaces(s, 'woodcutter')).toBe(jobCapacity(s, 'woodcutter'));
+    expect(setJobTarget(s, 'woodcutter', 3)).toBe(0);
+    assignWorkers(s, occupancy(s));
+    expect(s.jobTargets.woodcutter).toBe(0);
   });
 });

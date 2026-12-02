@@ -45,18 +45,25 @@ export function cutOff(s: GameState, occ = occupancy(s)): Set<number> {
   return out;
 }
 
-let memo = { key: '', set: new Set<number>() };
-/** The same, kept until a building, the ground or the game changes (the map and the cards ask for it often). */
+const memo = new WeakMap<object, { key: string; set: Set<number> }>();
+/** The same, kept for each game until a building or the ground changes (the map, the cards and the jobs ask for it often). */
 export function cutOffNow(s: GameState): Set<number> {
-  const key = `${s.seed}|${s.terrainRev ?? 0}|${s.buildings.map((b) => `${b.id}${b.built ? '' : 's'}${b.ruined ? 'r' : ''}`).join(',')}`;
-  if (key !== memo.key) memo = { key, set: cutOff(s) };
-  return memo.set;
+  const key = `${s.terrainRev ?? 0}|${s.buildings.map((b) => `${b.id}${b.built ? '' : 's'}${b.ruined ? 'r' : ''}`).join(',')}`;
+  let m = memo.get(s.map);
+  if (m?.key !== key) memo.set(s.map, (m = { key, set: cutOff(s) }));
+  return m.set;
 }
+
+/** The places of a trade nobody can walk to, their building cut off (Axel, 02/12): shown as blocked, never asked for. */
+export const blockedPlaces = (s: GameState, job: Job) => {
+  const cut = cutOffNow(s);
+  return workplaces(s, job).reduce((n, b) => n + (cut.has(b.id) ? BUILDINGS[b.type].slots! : 0), 0);
+};
 
 export function setJobTarget(s: GameState, job: Job, n: number): number {
   if (job === 'builder') return (s.jobTargets.builder = 0);
   const others = TRADES.reduce((sum, j) => (j === job ? sum : sum + s.jobTargets[j]), 0);
-  const max = Math.max(0, Math.min(jobCapacity(s, job), workforce(s).length - others));
+  const max = Math.max(0, Math.min(jobCapacity(s, job) - blockedPlaces(s, job), workforce(s).length - others));
   s.jobTargets[job] = Math.max(0, Math.min(Math.round(n), max));
   return s.jobTargets[job];
 }
