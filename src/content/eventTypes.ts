@@ -1,5 +1,5 @@
 import type { Season } from '../sim/calendar';
-import type { BuildingType, Rank, Resource, Role, Temper, Trait, Weather } from '../sim/types';
+import type { BuildingType, Rank, Resource, Role, Temper, Trait, TownKind, Weather } from '../sim/types';
 
 export type Cond =
   | { season: Season[] }
@@ -36,7 +36,11 @@ export type Cond =
   /** the village's wise woman: Ermengarde, or after her Bertille if she was her apprentice */
   | { wise: true }
   /** Aldric's grudge is at least that */
-  | { grudge: number };
+  | { grudge: number }
+  /** the army marches on that town (a choice with it is hidden otherwise) */
+  | { against: TownKind }
+  /** the friar's school is open (its house standing, Anselme there) */
+  | { school: boolean };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -99,9 +103,13 @@ export type Effect =
   | { warReturn: true }
   | { warFee: true }
   /** a stage of the campaign (see war.ts): its outcome decides the text */
-  | { campaign: 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate' }
+  | { campaign: 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate' | 'garin' | 'keys' | 'hero' }
   /** the enemy at our walls: held, or bought off */
-  | { siegeDefense: 'hold' | 'ransom' }
+  | { siegeDefense: 'hold' | 'ransom' | 'bell' }
+  /** the town just taken: sacked, spared, or the soldiers paid a bonus (M3) */
+  | { sack: 'pillage' | 'forbid' | 'bonus' }
+  /** a town with a grudge risen against us: crushed (a battle), appeased, or let go */
+  | { townRevolt: 'crush' | 'appease' | 'release' }
   /** the event's village: its happiness, its people */
   | { villageMood: number }
   | { villagePop: number }

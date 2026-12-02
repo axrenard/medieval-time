@@ -45,7 +45,9 @@ export function mountKingdom(ctx: UiContext) {
   function warSection(s: GameState, kind: TownKind): HTMLElement {
     const town = townOf(s, kind), c = campaignOf(s), d = dayOf(s.tick);
     const lines: HTMLElement[] = [h('h3', {}, t('war.title'))];
-    if (town.status !== 'free') lines.push(h('p', { class: 'note' }, t(`war.status.${town.status}`, { gold: WAR.tribute[town.status as 'tribute' | 'dominated'] ?? 0 })));
+    if (town.status !== 'free') lines.push(h('p', { class: 'note' }, t(`war.status.${town.status}`, { gold: Math.round((WAR.tribute[town.status as 'tribute' | 'dominated'] ?? 0) * (town.tributeK ?? 1)) })));
+    // its grudge (M3): it will rise if held down too long without a new conquest
+    if (town.status !== 'free' && town.resent) lines.push(h('p', { class: 'note', 'data-resent': String(town.resent) }, t(`war.resent.${Math.min(2, town.resent)}`, { n: WAR.revoltYears[Math.min(2, town.resent)] })));
     if (c?.town === kind) lines.push(h('p', { class: 'note enroute' }, c.stage === 'march' ? t('war.march', { n: Math.max(0, c.arrive - d) }) : t('war.field')));
     if (!hasArsenal(s)) return h('section', { class: 'war' }, ...lines, h('p', { class: 'note' }, t('army.arsenal.no')));
     if (town.status === 'dominated' || c) return h('section', { class: 'war' }, ...lines);

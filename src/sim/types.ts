@@ -74,6 +74,12 @@ export interface Town {
   kind: TownKind; name: string; relation: number; strength: number; wealth: number; status: TownStatus;
   /** the day it began to pay tribute */
   tributeSince?: number;
+  /** its grudge (M3): 1 taken by force, 2 sacked; it rises when held down too long without a new conquest */
+  resent?: number;
+  /** its tribute, more or less than usual: x0.75 sacked, x1.25 spared */
+  tributeK?: number;
+  /** the day it was last appeased (the wait for its revolt starts again) */
+  calmed?: number;
   /** action -> day it becomes possible again */
   cooldowns: Record<string, number>;
 }
@@ -108,6 +114,11 @@ export interface Kingdom {
   campaign?: { town: TownKind; depart: number; arrive: number; villageMen: number; bonus: number; k: number; stage: 'march' | 'battle' | 'siege' };
   /** a town beaten us back, now marching on our walls */
   besieger?: TownKind;
+  /** the day of the last town taken (the others keep quiet a while) */
+  lastConquest?: number;
+  /** the town just taken, that the soldiers want to sack; a town with a grudge, risen against us */
+  sack?: TownKind;
+  rebel?: TownKind;
 }
 /** A caravan to a town (lots of each good to sell and to buy; gold: what the sales will bring; escort: the men at arms riding with it). */
 export interface Caravan {

@@ -128,6 +128,14 @@ export const ARC_EVENTS: EventDef[] = [
       { id: 'refuse', effects: [{ moodOf: 'friar', add: -20 }, { when: [{ flag: 'hospice_promise', is: true }], then: [{ mood: -2 }] }] },
     ],
   },
+  // the school's children grown: one of them, a clerk, keeps the town's parchments (M7)
+  {
+    id: 'school_children', when: [CITY, { school: true }, { alive: 'friar' }], weight: 3, once: true,
+    choices: [
+      { id: 'hire', effects: [{ flag: 'clerk', set: true }, { moodOf: 'friar', add: 15 }], chronicle: true },
+      { id: 'decline', effects: [{ moodOf: 'friar', add: -5 }] },
+    ],
+  },
   {
     id: 'friar_recall', when: [V, { alive: 'friar' }, { alive: 'priest' }, { belowRank: 'city' }], weight: 3, once: true,
     choices: [
@@ -166,6 +174,15 @@ export const ARC_EVENTS: EventDef[] = [
       { id: 'impose', effects: [{ rent: 'banal', gold: 12 }, { flag: 'banal', set: true }, { moodOf: 'miller', add: 15 }], chronicle: true },
       { id: 'small', effects: [{ rent: 'banal', gold: 5 }, { moodOf: 'miller', add: 5 }] },
       { id: 'refuse', effects: [{ moodOf: 'miller', add: -10 }] },
+    ],
+  },
+  // her secret: a steel that does not break (M7)
+  {
+    id: 'steel_secret', when: [B, { alive: 'smith' }, { built: 'forge' }], weight: 2, once: true,
+    choices: [
+      { id: 'keep', effects: [{ flag: 'steel', set: true }, { moodOf: 'smith', add: 10 }], chronicle: true },
+      { id: 'guild', effects: [{ res: 'gold', add: 120 }, { flag: 'guild_monopoly', set: true }, { moodOf: 'smith', add: -10 }] },
+      { id: 'king', effects: [{ relation: 'lord', add: 20 }, { flag: 'steel_shared', set: true }], chronicle: true },
     ],
   },
   {
@@ -242,7 +259,7 @@ export const ARC_EVENTS: EventDef[] = [
   {
     id: 'old_companions', when: [V, { alive: 'rogue' }], weight: 3, once: true,
     choices: [
-      { id: 'trust', effects: [{ flag: 'garin_loyal', set: true }, { moodOf: 'rogue', add: 15 }, { mood: 2 }], chronicle: true },
+      { id: 'trust', effects: [{ flag: 'garin_loyal', set: true }, { flag: 'garin_ally', set: true }, { moodOf: 'rogue', add: 15 }, { mood: 2 }], chronicle: true },
       { id: 'watch', effects: [{ leave: 'rogue' }, { flag: 'garin_band', set: true }], chronicle: true },
       { id: 'fight', effects: [{ battle: 'brigands', then: [{ mood: 3 }, { moodOf: 'rogue', add: 5 }], otherwise: [...dead(1), { mood: -3 }] }] },
     ],
@@ -253,6 +270,26 @@ export const ARC_EVENTS: EventDef[] = [
       { id: 'join', effects: [{ res: 'gold', add: 150 }, { chance: 0.3, then: [{ relation: 'lord', add: -30 }, { later: 'lord_punitive', days: 8 }] }], chronicle: true },
       { id: 'warn', effects: [{ flag: 'garin_band', set: false }, { flag: 'garin_dead', set: true }, { relation: 'lord', add: 15 }], chronicle: true },
       { id: 'silent', effects: [{ relation: 'lord', add: -10 }] },
+    ],
+  },
+  // ---- Thibaut: the king's servants are men; what you make of them, they give back (the envoy: lord_envoy)
+  {
+    id: 'bailiff_deal', when: [V, { belowRank: 'city' }], weight: 3, once: true,
+    choices: [
+      { id: 'pay', requires: [{ res: 'gold', gte: 30 }], effects: [{ res: 'gold', add: -30 }, { flag: 'thibaut_deal', set: true }, { later: 'deal_found', days: 96 }], chronicle: true },
+      { id: 'refuse', effects: [{ flag: 'thibaut_friend', set: true }] },
+      { id: 'denounce', effects: [{ relation: 'lord', add: 15 }, { flag: 'thibaut_disgraced', set: true }], chronicle: true },
+    ],
+  },
+  {
+    id: 'deal_found', when: [{ flag: 'thibaut_deal', is: true }], weight: 0, forced: true,
+    choices: [{ id: 'endure', effects: [{ relation: 'lord', add: -30 }, { flag: 'thibaut_deal', set: false }, { flag: 'thibaut_disgraced', set: true }], chronicle: true }],
+  },
+  {
+    id: 'bailiff_flees', when: [B, { flag: 'thibaut_disgraced', is: true }, { flag: 'thibaut_fled', is: false }], weight: 4, once: true,
+    choices: [
+      { id: 'shelter', effects: [{ relation: 'lord', add: -20 }, { flag: 'thibaut_friend', set: true }, { flag: 'thibaut_advisor', set: true }, { flag: 'thibaut_fled', set: true }], chronicle: true },
+      { id: 'deliver', effects: [{ relation: 'lord', add: 10 }, { flag: 'thibaut_fled', set: true }], chronicle: true },
     ],
   },
   // ---- Josse: a freedom granted becomes a right (the monopoly: guild_privilege)

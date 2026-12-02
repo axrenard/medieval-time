@@ -30,6 +30,8 @@ export const CITY_LIFE: EventDef[] = [
       { id: 'fast', effects: [{ campaign: 'fast' }] },
       { id: 'engines', requires: [{ res: 'wood', gte: 40 }, { res: 'tools', gte: 10 }], effects: [{ campaign: 'engines' }] },
       { id: 'mercenaries', requires: [{ res: 'gold', gte: 150 }], effects: [{ campaign: 'mercenaries' }] },
+      // Garin's band, if he is our friend: stronger, and a brigand's name (M2)
+      { id: 'garin', requires: [{ flag: 'garin_ally', is: true }], effects: [{ campaign: 'garin' }, { relation: 'lord', add: -10 }, { flag: 'brigand_king', set: true }], chronicle: true },
     ],
   },
   {
@@ -38,6 +40,8 @@ export const CITY_LIFE: EventDef[] = [
       { id: 'charge', effects: [{ campaign: 'charge' }] },
       { id: 'hold', effects: [{ campaign: 'hold' }] },
       { id: 'ruse', requires: [{ captain: true }], effects: [{ campaign: 'ruse' }] },
+      // Thibaut knows a postern the king forgot (sheltered, or he esteems you): the capital falls without a siege
+      { id: 'keys', requires: [{ against: 'capital' }, { flag: 'thibaut_friend', is: true }], effects: [{ campaign: 'keys' }], chronicle: true },
     ],
   },
   {
@@ -46,6 +50,9 @@ export const CITY_LIFE: EventDef[] = [
       { id: 'assault', effects: [{ campaign: 'assault' }] },
       { id: 'starve', effects: [{ campaign: 'starve' }] },
       { id: 'negotiate', effects: [{ campaign: 'negotiate' }] },
+      // the capital's gate: Aldric (loyal) or Bertrand leads the charge and dies a hero; a statue to raise
+      { id: 'oath', requires: [{ against: 'capital' }, { alive: 'ambitious' }, { flag: 'aldric_loyal', is: true }], effects: [{ campaign: 'hero' }, { kill: 'ambitious' }, { unlock: 'statue' }, { flag: 'hero_aldric', set: true }], chronicle: true },
+      { id: 'breach', requires: [{ against: 'capital' }, { alive: 'captain' }], effects: [{ campaign: 'hero' }, { kill: 'captain' }, { unlock: 'statue' }, { flag: 'hero_bertrand', set: true }], chronicle: true },
     ],
   },
   {
@@ -53,6 +60,26 @@ export const CITY_LIFE: EventDef[] = [
     choices: [
       { id: 'hold', effects: [{ siegeDefense: 'hold' }] },
       { id: 'ransom', requires: [{ res: 'gold', gte: 100 }], effects: [{ siegeDefense: 'ransom' }] },
+      // Ysabeau melts the bell she cast: arms for the walls, Bérenger furious
+      { id: 'bell', requires: [{ flag: 'bell', is: true }, { alive: 'smith' }], effects: [{ siegeDefense: 'bell' }, { flag: 'bell', set: false }, { moodOf: 'priest', add: -20 }], chronicle: true },
+    ],
+  },
+  // the town just taken: the soldiers want to sack it (Bertrand's arc, M3)
+  {
+    id: 'town_sack', when: [], weight: 0, forced: true,
+    choices: [
+      { id: 'pillage', effects: [{ sack: 'pillage' }, { moodOf: 'captain', add: -10 }], chronicle: true },
+      { id: 'forbid', effects: [{ sack: 'forbid' }, { mood: -2 }, { moodOf: 'captain', add: 10 }], chronicle: true },
+      { id: 'bonus', requires: [{ res: 'gold', gte: 60 }], effects: [{ sack: 'bonus' }, { mood: 2 }] },
+    ],
+  },
+  // a town held down with a grudge rises (M3)
+  {
+    id: 'town_revolt', when: [], weight: 0, forced: true,
+    choices: [
+      { id: 'crush', requires: [{ soldiers: { gte: 2 } }], effects: [{ townRevolt: 'crush' }], chronicle: true },
+      { id: 'appease', requires: [{ res: 'gold', gte: 100 }], effects: [{ townRevolt: 'appease' }] },
+      { id: 'release', effects: [{ townRevolt: 'release' }] },
     ],
   },
   // a relic's lie kept in the bourg comes out at the coronation: Bérenger will not crown a liar (fake_relic)

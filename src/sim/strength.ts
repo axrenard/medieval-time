@@ -48,5 +48,7 @@ export function taxAmount(s: GameState): { gold: number; food: number } {
   const perHead = s.rank === 'hamlet' ? 1 : 2;
   // a bourg: the lord also takes a share of the market's sales
   const share = Math.round((s.market?.sales ?? 0) * MARKET_SHARE);
-  return { gold: Math.round(perHead * s.villagers.length * k) + share, food: Math.round(3 * s.villagers.length * k) };
+  // Thibaut's arrangement: a third off, until the king finds out
+  const deal = s.flags.thibaut_deal ? 2 / 3 : 1;
+  return { gold: Math.round(perHead * s.villagers.length * k * deal) + share, food: Math.round(3 * s.villagers.length * k * deal) };
 }

@@ -11,7 +11,7 @@ import type { Rng } from './rng';
 import { housingCapacity } from './housing';
 import { placeMark } from './marks';
 import { burnHomes, pillage } from './ruins';
-import { reputation } from './legacy';
+import { reputation, schoolOpen } from './legacy';
 import { innOpen, ROAD } from './road';
 import { MARKET, MARKET_GOODS } from './market';
 import { addRelation, battle, BRIGANDS, LORD_STRENGTH, ourStrength, taxAmount } from './strength';
@@ -20,7 +20,7 @@ import { settleRevolt, villageStrength, villagesOf } from './domain';
 
 const calmVillages = (s: GameState) => villagesOf(s).filter((v) => !v.revolt);
 import { ARMY, soldiers, warAsked } from './army';
-import { campaignStep, siegeDefense } from './war';
+import { campaignStep, sackTown, settleTownRevolt, siegeDefense } from './war';
 import { makeVillager } from './state';
 import { RANKS, type GameState, type PendingEvent, type Role, type Villager } from './types';
 
@@ -74,6 +74,8 @@ function holds(s: GameState, c: Cond): boolean {
   if ('captain' in c) return !!byRole(s, 'captain');
   if ('wise' in c) return !!wiseWoman(s);
   if ('grudge' in c) return (s.grudge ?? 0) >= c.grudge;
+  if ('against' in c) return s.kingdom?.campaign?.town === c.against;
+  if ('school' in c) return schoolOpen(s) === c.school;
   if ('belowRank' in c) return RANKS.indexOf(s.rank) < RANKS.indexOf(c.belowRank);
   if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
@@ -106,7 +108,7 @@ export function eligible(s: GameState, def: EventDef): boolean {
 /** The choices the player sees: dynamic ones, and those not reserved to another kind of chief. */
 export function choicesOf(s: GameState, def: EventDef): ChoiceDef[] {
   const all = def.dynamic ? dynamicChoices[def.dynamic]?.(s) ?? [] : def.choices;
-  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r || 'flag' in r || 'wise' in r) || holds(s, r)));
+  return all.filter((c) => (c.requires ?? []).every((r) => !('chiefTrait' in r || 'alive' in r || 'built' in r || 'flag' in r || 'wise' in r || 'against' in r) || holds(s, r)));
 }
 
 export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) => (choice.requires ?? []).every((r) => holds(s, r));
@@ -124,7 +126,7 @@ export function textParams(s: GameState, ev: PendingEvent): Record<string, strin
   p.tax = String(taxAmount(s).gold);
   p.village = s.kingdom?.villages.find((v) => v.id === ev.village)?.name ?? '';
   // the town at war with us: the one we march on, or the one at our walls
-  const foe = s.kingdom?.campaign?.town ?? s.kingdom?.besieger;
+  const foe = s.kingdom?.campaign?.town ?? s.kingdom?.besieger ?? s.kingdom?.sack ?? s.kingdom?.rebel;
   p.town = (foe && s.kingdom?.towns.find((t) => t.kind === foe)?.name) ?? '';
   return p;
 }
@@ -336,6 +338,8 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       if (v && 'villagePop' in e) v.pop = Math.max(3, Math.min(30, v.pop + e.villagePop));
     }
     else if ('siegeDefense' in e) outcome = siegeDefense(s, rng, e.siegeDefense) ? 'then' : 'else';
+    else if ('sack' in e) sackTown(s, e.sack);
+    else if ('townRevolt' in e) { const won = settleTownRevolt(s, rng, e.townRevolt); if (won !== null) outcome = won ? 'then' : 'else'; }
     else if ('warFee' in e) s.res.gold = Math.max(0, s.res.gold - ARMY.war.fee * warAsked(s));
     else if ('teachChildren' in e) {
       for (const v of s.villagers) if (ageYears(v.birthDay, d) < ADULT_AGE && !v.traits.includes(e.teachChildren)) v.traits.push(e.teachChildren);

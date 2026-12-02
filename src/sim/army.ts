@@ -9,6 +9,8 @@ import type { GameState } from './types';
 export const ARMY = {
   /** strength of a soldier, what the arsenal adds to each (its arms and its drill: the soldiers reformed), of one without iron, of a village man */
   soldier: 4, arms: 2, unarmed: 2, villageMan: 2,
+  /** Ysabeau's steel kept for the town (M7): each armed soldier is worth one more */
+  steel: 1,
   /** iron a soldier wears out a day */
   iron: 0.05,
   /** the king's war: away two seasons, 1 in 6 do not come back, écus of booty each for the others, or écus per soldier asked */
@@ -22,7 +24,7 @@ export const villageMen = (s: GameState) => villagesOf(s).reduce((n, v) => n + (
 
 /** What the soldiers and the village men add to the town's strength. */
 export function armyStrength(s: GameState): number {
-  const each = s.today.unarmed ? ARMY.unarmed : ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0);
+  const each = s.today.unarmed ? ARMY.unarmed : ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0) + (s.flags.steel ? ARMY.steel : 0);
   return soldiers(s).length * each + villageMen(s) * ARMY.villageMan;
 }
 

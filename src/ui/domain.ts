@@ -6,6 +6,7 @@ import type { ActionResult } from '../sim/diplomacy';
 import {
   appointProvost, buildInVillage, delivery, DOMAIN, foundVillage, freeSites, giftVillage, provostCandidates, recallProvost, requisition,
   setVillageTax, setVillageYield, villageFeast, villagesOf,
+  charterCost, worksCost,
 } from '../sim/domain';
 import { atLeast, type DomainVillage, type GameState, type VillageTax, type VillageWork, type VillageYield } from '../sim/types';
 import type { UiContext } from './context';
@@ -49,7 +50,7 @@ export function villageCard(ctx: UiContext, s: GameState, v: DomainVillage, afte
       btn(label('domain.requisition.soldiers', Math.floor(v.pop / 4)), act(() => requisition(s, v.id, 'soldiers')), { 'data-requisition': 'soldiers' }));
   const gifts = (['food', 'beer', 'gold'] as const).map((k) => btn(t(`domain.gift.${k}`, { n: DOMAIN.gift[k] }), act(() => giftVillage(s, v.id, k))));
   const works = WORKS.map((w) => (v.built.includes(w) ? h('span', { class: 'done' }, `✓ ${t(`domain.work.${w}`)}`)
-    : btn(t('domain.build', { work: t(`domain.work.${w}`), gold: DOMAIN.works[w] }), act(() => buildInVillage(s, v.id, w)), { 'data-work': w })));
+    : btn(t('domain.build', { work: t(`domain.work.${w}`), gold: worksCost(s, w) }), act(() => buildInVillage(s, v.id, w)), { 'data-work': w })));
   let pick = provostCandidates(s)[0]?.id;
   const provost = v.provost ? btn(t('domain.provost.recall', { name: v.provost.name }), act(() => recallProvost(s, v.id)))
     : pick === undefined ? h('span', { class: 'note' }, t('domain.provost.nobody'))
@@ -72,13 +73,13 @@ export function villageCard(ctx: UiContext, s: GameState, v: DomainVillage, afte
 /** Founding a village: on that site, or on the first free one. */
 export function foundButton(ctx: UiContext, s: GameState, site: number | undefined, after: () => void): HTMLElement {
   return h('button', { class: 'btn', 'data-found': String(site ?? ''), onclick: () => domainAct(ctx, () => (site === undefined ? { ok: false, reason: 'site' } : ctx.withRng((r) => foundVillage(s, site, r))), after, 'domain.found.ok') },
-    t('domain.found', { gold: DOMAIN.found.gold, n: DOMAIN.found.family }));
+    t('domain.found', { gold: charterCost(s), n: DOMAIN.found.family }));
 }
 
 export function mountDomain(ctx: UiContext) {
   const body = h('div', { class: 'domain' });
   let signature = '';
-  const sig = (s: GameState) => JSON.stringify([villagesOf(s), freeSites(s), provostCandidates(s).map((v) => v.id), s.res.gold >= DOMAIN.found.gold, Math.floor(dayOf(s.tick))]);
+  const sig = (s: GameState) => JSON.stringify([villagesOf(s), freeSites(s), provostCandidates(s).map((v) => v.id), s.res.gold >= charterCost(s), charterCost(s), Math.floor(dayOf(s.tick))]);
   const render = () => {
     const s = ctx.getState();
     signature = sig(s);

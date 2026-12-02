@@ -53,7 +53,7 @@ export const BOURG_LIFE: EventDef[] = [
     // the band's chief is Garin when he was shamed or spared in the hamlet; spared, he can be talked into guarding the ford
     id: 'brigands', when: [B, { flag: 'garin_guard', is: false }], weight: 3, cooldown: 64,
     choices: [
-      { id: 'talk', requires: [{ flag: 'garin_owes', is: true }], effects: [{ flag: 'garin_guard', set: true }, { res: 'gold', add: -10 }, { mood: 2 }], chronicle: true },
+      { id: 'talk', requires: [{ flag: 'garin_owes', is: true }], effects: [{ flag: 'garin_guard', set: true }, { flag: 'garin_ally', set: true }, { res: 'gold', add: -10 }, { mood: 2 }], chronicle: true },
       { id: 'escort', requires: [{ res: 'gold', gte: 20 }], effects: [{ res: 'gold', add: -20 }] },
       { id: 'hunt', effects: [{ battle: 'brigands', then: [{ res: 'gold', add: 30 }, { mood: 3 }], otherwise: [{ kill: 'random' }, { mood: -3 }] }] },
       { id: 'ignore', effects: [{ market: 0.85 }, { mood: -2 }] },

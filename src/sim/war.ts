@@ -19,8 +19,15 @@ export const WAR = {
   kingAnger: { town: -15, capital: -100 },
   death: { defeat: 1 / 3, assault: 1 / 4, starve: 1 / 10 }, starveFood: 60,
   strikeBack: { chance: 0.5, days: DAYS_PER_SEASON, k: 0.8, ransom: 100 },
+  /** Garin's band marching with the army; the bell melted down for arms, at our walls */
+  garin: 15, bell: 1.5,
+  /** the sack (M3): half the town's riches, its tribute x0.75 (sacked) or x1.25 (spared), the soldiers' bonus */
+  sack: { share: 0.5, sacked: 0.75, spared: 1.25, bonus: 60 },
+  /** years a town with a grudge bears it without a new conquest, by its grudge (1: taken by force, 2: sacked) */
+  revoltYears: [0, 3, 2], appease: 100,
 };
-export type CampaignStep = 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate';
+// garin: his band joins; keys: Thibaut's postern (no siege); hero: Aldric's oath or Bertrand's breach (the faces' arcs, M2)
+export type CampaignStep = 'fast' | 'engines' | 'mercenaries' | 'charge' | 'hold' | 'ruse' | 'assault' | 'starve' | 'negotiate' | 'garin' | 'keys' | 'hero';
 
 const day = (s: GameState) => dayOf(s.tick);
 export const campaignOf = (s: GameState) => s.kingdom?.campaign ?? null;
@@ -32,7 +39,7 @@ const dominated = (s: GameState, kind: TownKind) => s.kingdom?.towns.some((t) =>
 export function campaignForce(s: GameState): number {
   const c = campaignOf(s);
   const men = c ? marching(s).length : soldiers(s).length, vm = c ? c.villageMen : villageMen(s);
-  const raw = men * (ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0)) + vm * ARMY.villageMan
+  const raw = men * (ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0) + (s.flags.steel ? ARMY.steel : 0)) + vm * ARMY.villageMan
     + (byRole(s, 'captain') ? WAR.captain : 0) + (dominated(s, 'fort') ? WAR.fortDominated : 0) + (c?.bonus ?? 0);
   return raw * (c?.k ?? 1);
 }
@@ -41,7 +48,8 @@ export function campaignForce(s: GameState): number {
 export function enemyForce(s: GameState, kind: TownKind): number {
   const t = townOf(s, kind);
   const help = kind === 'capital' ? s.kingdom!.towns.filter((x) => x.kind !== 'capital' && x.status === 'free').reduce((n, x) => n + x.strength / 2, 0) : 0;
-  return t.strength + help;
+  // Ysabeau's steel given to the king: every town of the realm forges it now
+  return (t.strength + help) * (s.flags.steel_shared ? 1.1 : 1);
 }
 
 export function startCampaign(s: GameState, kind: TownKind): ActionResult {
@@ -49,7 +57,8 @@ export function startCampaign(s: GameState, kind: TownKind): ActionResult {
   if (!hasArsenal(s)) return { ok: false, reason: 'arsenal' };
   if (campaignOf(s)) return { ok: false, reason: 'busy' };
   if (townOf(s, kind).status === 'dominated') return { ok: false, reason: 'dominated' };
-  const men = soldiers(s);
+  // the faces stay: they lead their own charge, they do not march in the ranks (M2)
+  const men = soldiers(s).filter((v) => !isFace(v));
   if (men.length < ARMY.war.minSoldiers) return { ok: false, reason: 'soldiers' };
   const d = day(s);
   for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.campaign = true; s.away.push(v); }
@@ -76,6 +85,7 @@ function homecoming(s: GameState, rng: Rng, death: number): number {
 /** A town beaten: tributary, or dominated if it already paid; the capital: the crown. */
 function victory(s: GameState, kind: TownKind, onlyTribute = false): void {
   const t = townOf(s, kind), d = day(s);
+  s.kingdom!.lastConquest = d;
   if (kind === 'capital' && !onlyTribute) return crown(s);
   if (t.status === 'free' || onlyTribute) { t.status = 'tribute'; t.tributeSince ??= d; }
   else t.status = 'dominated';
@@ -99,6 +109,9 @@ export function campaignStep(s: GameState, rng: Rng, how: CampaignStep): boolean
   if (how === 'engines') { if (s.res.wood >= WAR.engines.wood && s.res.tools >= WAR.engines.tools) { s.res.wood -= WAR.engines.wood; s.res.tools -= WAR.engines.tools; c.k = WAR.engines.k; } return null; }
   if (how === 'mercenaries') { if (s.res.gold >= WAR.mercenaries.gold) { s.res.gold -= WAR.mercenaries.gold; c.bonus += WAR.mercenaries.strength; } return null; }
   if (how === 'fast') { c.arrive = Math.max(c.depart + 1, c.arrive - 2); return null; }
+  if (how === 'garin') { c.bonus += WAR.garin; return null; }
+  // the town falls at once, nobody of ours dead (the hero's own death is the event's)
+  if (how === 'keys' || how === 'hero') { const kind = c.town; homecoming(s, rng, 0); victory(s, kind); return true; }
   if (how === 'charge' || how === 'hold' || how === 'ruse') {
     const ours = campaignForce(s), theirs = enemyForce(s, c.town);
     const k = how === 'charge' ? (ours > theirs ? 1.2 : 0.85) : how === 'hold' ? (ours < theirs ? 1.15 : 0.95) : 1.15;
@@ -115,15 +128,18 @@ export function campaignStep(s: GameState, rng: Rng, how: CampaignStep): boolean
   if (how === 'starve') s.res.food = Math.max(0, s.res.food - WAR.starveFood);
   homecoming(s, rng, how === 'assault' ? WAR.death.assault : how === 'starve' ? WAR.death.starve : 0);
   victory(s, kind, how === 'negotiate');
+  // taken by force: a grudge, and the soldiers want their share (M3)
+  const t = townOf(s, kind);
+  if (kind !== 'capital' && how !== 'negotiate') { t.resent = Math.max(t.resent ?? 0, 1); s.kingdom!.sack = kind; trigger(s, 'town_sack'); }
   return true;
 }
 
 /** The enemy before our walls: held, or bought off. */
-export function siegeDefense(s: GameState, rng: Rng, how: 'hold' | 'ransom'): boolean {
+export function siegeDefense(s: GameState, rng: Rng, how: 'hold' | 'ransom' | 'bell'): boolean {
   const kind = s.kingdom?.besieger;
   if (s.kingdom) delete s.kingdom.besieger;
   if (how === 'ransom' || !kind) { s.res.gold = Math.max(0, s.res.gold - WAR.strikeBack.ransom); return true; }
-  const won = ourStrength(s) * (0.8 + 0.4 * rng.next()) > enemyForce(s, kind) * WAR.strikeBack.k * (0.8 + 0.4 * rng.next());
+  const won = ourStrength(s) * (how === 'bell' ? WAR.bell : 1) * (0.8 + 0.4 * rng.next()) > enemyForce(s, kind) * WAR.strikeBack.k * (0.8 + 0.4 * rng.next());
   if (!won) { pillage(s, rng, 2); s.res.gold = Math.max(0, s.res.gold - WAR.strikeBack.ransom); }
   return won;
 }
@@ -144,8 +160,37 @@ export function seasonalWar(s: GameState): void {
       t.status = 'dominated';
       s.chronicle.push({ day: d, key: 'chronicle.town.dominated', params: { hamlet: s.hamletName, town: t.name } });
     }
-    if (t.status !== 'free') s.res.gold += WAR.tribute[t.status];
+    if (t.status !== 'free') s.res.gold += Math.round(WAR.tribute[t.status] * (t.tributeK ?? 1));
+    // a town with a grudge, held down too long without a new conquest to frighten it, rises (one at a time)
+    const since = Math.max(t.tributeSince ?? 0, s.kingdom.lastConquest ?? 0, t.calmed ?? 0);
+    const years = WAR.revoltYears[Math.min(2, t.resent ?? 0)];
+    if (t.status !== 'free' && years && !s.kingdom.rebel && d - since >= years * DAYS_PER_YEAR) { s.kingdom.rebel = t.kind; trigger(s, 'town_revolt'); }
   }
+}
+
+/** The town just taken: sacked (écus, a deeper grudge, less tribute), spared (no grudge, more tribute), or the soldiers paid. */
+export function sackTown(s: GameState, how: 'pillage' | 'forbid' | 'bonus'): void {
+  const kind = s.kingdom?.sack;
+  if (!kind) return;
+  delete s.kingdom!.sack;
+  const t = townOf(s, kind);
+  if (how === 'pillage') { s.res.gold += Math.round(t.wealth * WAR.sack.share); t.resent = (t.resent ?? 0) + 1; t.tributeK = WAR.sack.sacked; }
+  else if (how === 'forbid') { t.resent = 0; t.tributeK = WAR.sack.spared; }
+  else s.res.gold = Math.max(0, s.res.gold - WAR.sack.bonus);
+}
+
+/** A town risen against us: crushed (a battle: lost, it is free), appeased (its grudge eases, the wait starts again), or let go. */
+export function settleTownRevolt(s: GameState, rng: Rng, how: 'crush' | 'appease' | 'release'): boolean | null {
+  const kind = s.kingdom?.rebel;
+  if (!kind) return null;
+  delete s.kingdom!.rebel;
+  const t = townOf(s, kind), d = day(s);
+  const free = () => { t.status = 'free'; t.resent = 0; delete t.tributeSince; delete t.tributeK; t.relation = Math.min(t.relation, -20); s.chronicle.push({ day: d, key: 'chronicle.town.free', params: { hamlet: s.hamletName, town: t.name } }); };
+  if (how === 'release') { free(); return null; }
+  if (how === 'appease') { s.res.gold = Math.max(0, s.res.gold - WAR.appease); t.resent = Math.max(0, (t.resent ?? 0) - 1); t.calmed = d; return null; }
+  const won = ourStrength(s) * (0.8 + 0.4 * rng.next()) > t.strength * (0.8 + 0.4 * rng.next());
+  if (won) { t.resent = 0; t.calmed = d; } else free();
+  return won;
 }
 
 /** What stands between the town and the crown. */

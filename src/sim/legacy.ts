@@ -15,7 +15,7 @@ export const LEGACY = {
   /** the hospice standing: the sick recover sooner */
   hospiceRecover: 1.5,
   /** offers to settle: a merciful village draws more people, a harsh one or one that shut its door, fewer */
-  reputation: { merciful: 1.25, harsh: 0.8, closed_door: 0.8, guild_monopoly: 0.85, greedy: 0.85 } as Record<string, number>,
+  reputation: { merciful: 1.25, harsh: 0.8, closed_door: 0.8, guild_monopoly: 0.85, greedy: 0.85, brigand_king: 0.9 } as Record<string, number>,
   /** a relic: the sick recover sooner */
   relicRecover: 1.5,
   /** a married Aldric waits longer before stirring up a revolt */
@@ -27,7 +27,7 @@ export const LEGACY = {
 const standing = (s: GameState, type: string) => s.buildings.some((b) => b.type === type && b.built && !b.ruined);
 
 /** The marks in the order the Village page lists them. */
-export const LEGACY_FLAGS = ['bell', 'relic', 'glass', 'school', 'reforms', 'reconciled', 'aldric_wed', 'merciful', 'harsh', 'closed_door', 'promised_hut', 'guild_monopoly', 'greedy', 'garin_guard', 'banal', 'spire', 'statue', 'hospice'] as const;
+export const LEGACY_FLAGS = ['bell', 'relic', 'glass', 'school', 'reforms', 'reconciled', 'aldric_wed', 'merciful', 'harsh', 'closed_door', 'promised_hut', 'guild_monopoly', 'greedy', 'garin_guard', 'banal', 'spire', 'statue', 'hospice', 'brigand_king', 'thibaut_advisor', 'clerk', 'steel'] as const;
 
 /** the buildings of the story that are marks too (shown while they stand) */
 const BUILT_MARKS = ['statue', 'hospice'];

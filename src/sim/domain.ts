@@ -33,6 +33,10 @@ export const DOMAIN = {
 };
 
 const day = (s: GameState) => dayOf(s.tick);
+/** A lettered hand for the parchments (the school's clerk, or Thibaut sheltered): charters and works a third cheaper (M7). */
+const paperwork = (s: GameState) => (s.flags.clerk || s.flags.thibaut_advisor ? 2 / 3 : 1);
+export const charterCost = (s: GameState) => Math.round(DOMAIN.found.gold * paperwork(s));
+export const worksCost = (s: GameState, work: VillageWork) => Math.round(DOMAIN.works[work] * paperwork(s));
 const NO: (reason: string) => ActionResult = (reason) => ({ ok: false, reason });
 const OK: ActionResult = { ok: true };
 
@@ -85,10 +89,10 @@ const ordinary = (s: GameState) => {
 export function foundVillage(s: GameState, site: number, _rng: Rng): ActionResult {
   if (!s.kingdom) return NO('site');
   if (!freeSites(s).includes(site)) return NO('site');
-  if (s.res.gold < DOMAIN.found.gold) return NO('gold');
+  if (s.res.gold < charterCost(s)) return NO('gold');
   const family = ordinary(s).slice(0, DOMAIN.found.family);
   if (family.length < DOMAIN.found.family) return NO('family');
-  s.res.gold -= DOMAIN.found.gold;
+  s.res.gold -= charterCost(s);
   s.villagers = s.villagers.filter((v) => !family.includes(v));
   const used = new Set([...villagesOf(s).map((v) => v.name), ...s.neighbors.map((n) => n.name)]);
   const name = VILLAGE_NAMES.find((n) => !used.has(n)) ?? `${s.hamletName}-le-Neuf`;
@@ -153,7 +157,7 @@ export function villageFeast(s: GameState, id: number): ActionResult {
 export function buildInVillage(s: GameState, id: number, work: VillageWork): ActionResult {
   const v = usable(s, id); if (isResult(v)) return v;
   if (v.built.includes(work)) return NO('built');
-  const paid = pay(s, { gold: DOMAIN.works[work] }); if (!paid.ok) return paid;
+  const paid = pay(s, { gold: worksCost(s, work) }); if (!paid.ok) return paid;
   v.built.push(work);
   return OK;
 }
