@@ -398,13 +398,20 @@ try {
     s.buildings.push({ id: s.nextId++, type: 'arsenal', x: 2, y: 2, built: true, progress: 20 });
     const model = s.villagers.find((v) => v.role === 'chief');
     for (let i = 0; i < 2; i++) s.villagers.push({ ...model, id: s.nextId++, name: 'Soldat ' + i, role: null, spouse: null, parents: [], home: null, job: 'soldier', work: null });
+    s.villagers.push({ ...model, id: s.nextId++, name: 'Garde 0', role: null, spouse: null, parents: [], home: null, job: 'guard', work: null });
     window.__mt.kingdomTap({ town: 'mine' });
   });
   await page.waitForTimeout(300);
+  // the men sent (Axel, 02/12): two soldiers at least, a guard added; the others stay
+  check(await page.locator('[data-send-soldiers] .n').textContent() === '2' && await page.locator('[data-send-soldiers] [data-less]').getAttribute('aria-disabled') === 'true', 'campagne : deux soldats au moins partent');
+  await page.click('[data-send-guards] [data-more]');
+  check(await page.locator('[data-send-guards] .n').textContent() === '1', 'campagne : on choisit d’envoyer un garde');
+  await page.screenshot({ path: `${outDir}/check-war-party.png` });
   await page.click('[data-war=mine]');
   await page.click('.modal .btn.danger');
   await page.waitForSelector('.modal.event');
   check(await st('s.kingdom.campaign?.town') === 'mine' && await st('s.events.pending?.id') === 'campaign_prepare', 'lancer une campagne contre la ville minière ouvre sa préparation');
+  check(await st("s.away.filter((v) => v.campaign && v.name === 'Garde 0').length") === 1, 'le garde choisi marche avec les soldats');
   await page.screenshot({ path: `${outDir}/check-war.png` });
   await mt(() => { const s = window.__mt.state(); for (const v of s.away.filter((x) => x.campaign)) { delete v.campaign; s.away.splice(s.away.indexOf(v), 1); s.villagers.push(v); v.job = null; } delete s.kingdom.campaign; s.events.pending = null; s.buildings = s.buildings.filter((b) => b.type !== 'arsenal'); });
   await page.waitForTimeout(300);

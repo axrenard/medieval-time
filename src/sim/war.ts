@@ -36,11 +36,23 @@ export const campaignOf = (s: GameState) => s.kingdom?.campaign ?? null;
 export const marching = (s: GameState) => s.away.filter((v) => v.campaign);
 const dominated = (s: GameState, kind: TownKind) => s.kingdom?.towns.some((t) => t.kind === kind && t.status === 'dominated') ?? false;
 
-/** Our army in the field: the soldiers sent (armed by the arsenal), the village men, the captain, a dominated fortress. */
-export function campaignForce(s: GameState): number {
+/** The men the chief sends to war (Axel, 02/12): those kept at home defend the town. */
+export type WarParty = { soldiers: number; guards: number };
+/** Who may march: the soldiers and the guards, never a face (they lead their own charge, they do not march in the ranks, M2). */
+const ready = (s: GameState, job: 'soldier' | 'guard') => s.villagers.filter((v) => v.job === job && !isFace(v));
+export const warReady = (s: GameState): WarParty => ({ soldiers: ready(s, 'soldier').length, guards: ready(s, 'guard').length });
+/** What is asked, within what there is: by default every soldier, and no guard. */
+export function warParty(s: GameState, send?: WarParty): WarParty {
+  const r = warReady(s);
+  return { soldiers: Math.max(0, Math.min(r.soldiers, send?.soldiers ?? r.soldiers)), guards: Math.max(0, Math.min(r.guards, send?.guards ?? 0)) };
+}
+
+/** Our army in the field (or the one we would send): the soldiers (armed by the arsenal), the guards, the village men, the captain, a dominated fortress. */
+export function campaignForce(s: GameState, send?: WarParty): number {
   const c = campaignOf(s);
-  const men = c ? marching(s).length : soldiers(s).length, vm = c ? c.villageMen : villageMen(s);
-  const raw = men * (ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0) + (s.flags.steel ? ARMY.steel : 0)) + vm * ARMY.villageMan
+  const guards = c ? marching(s).filter((v) => v.job === 'guard').length : warParty(s, send).guards;
+  const men = c ? marching(s).length - guards : warParty(s, send).soldiers, vm = c ? c.villageMen : villageMen(s);
+  const raw = men * (ARMY.soldier + (hasArsenal(s) ? ARMY.arms : 0) + (s.flags.steel ? ARMY.steel : 0)) + guards * ARMY.guard + vm * ARMY.villageMan
     + (byRole(s, 'captain') ? WAR.captain : 0) + (dominated(s, 'fort') ? WAR.fortDominated : 0) + (c?.bonus ?? 0);
   return raw * (c?.k ?? 1);
 }
@@ -53,16 +65,16 @@ export function enemyForce(s: GameState, kind: TownKind): number {
   return (t.strength + help) * (s.flags.steel_shared ? 1.1 : 1);
 }
 
-export function startCampaign(s: GameState, kind: TownKind): ActionResult {
+export function startCampaign(s: GameState, kind: TownKind, send?: WarParty): ActionResult {
   if (!s.kingdom || !atLeast(s.rank, 'city') || s.rank === 'kingdom') return { ok: false, reason: 'rank' };
   if (!hasArsenal(s)) return { ok: false, reason: 'arsenal' };
   if (campaignOf(s)) return { ok: false, reason: 'busy' };
   if (townOf(s, kind).status === 'dominated') return { ok: false, reason: 'dominated' };
   // the league's towns do not fight one another (M5)
   if (kind === 'port' && inHanse(s)) return { ok: false, reason: 'hanse' };
-  // the faces stay: they lead their own charge, they do not march in the ranks (M2)
-  const men = soldiers(s).filter((v) => !isFace(v));
-  if (men.length < ARMY.war.minSoldiers) return { ok: false, reason: 'soldiers' };
+  const p = warParty(s, send);
+  if (p.soldiers < ARMY.war.minSoldiers) return { ok: false, reason: 'soldiers' };
+  const men = [...ready(s, 'soldier').slice(0, p.soldiers), ...ready(s, 'guard').slice(0, p.guards)];
   const d = day(s);
   for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.campaign = true; s.away.push(v); }
   s.kingdom.campaign = { town: kind, depart: d, arrive: d + TOWNS[kind].roadDays, villageMen: villageMen(s), bonus: 0, k: 1, stage: 'march' };

@@ -9,6 +9,8 @@ import type { GameState } from './types';
 export const ARMY = {
   /** strength of a soldier, what the arsenal adds to each (its arms and its drill: the soldiers reformed), of one without iron, of a village man */
   soldier: 4, arms: 2, unarmed: 2, villageMan: 2,
+  /** a guard marching with a campaign: half a soldier, never armed by the arsenal (Axel, 02/12) */
+  guard: 2,
   /** Ysabeau's steel kept for the town (M7): each armed soldier is worth one more */
   steel: 1,
   /** iron a soldier wears out a day */

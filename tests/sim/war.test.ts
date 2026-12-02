@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { EVENTS } from '../../src/content/events';
-import { ARMY } from '../../src/sim/army';
+import { ARMY, soldiers } from '../../src/sim/army';
 import { findSpot, placeBuilding } from '../../src/sim/build';
 import { TICKS_PER_DAY } from '../../src/sim/calendar';
 import { resolve, trigger } from '../../src/sim/events';
 import { ensureKingdom, TOWNS, townOf } from '../../src/sim/kingdom';
 import { createRng } from '../../src/sim/rng';
 import { makeVillager, newGame } from '../../src/sim/state';
-import { campaignForce, dailyWar, enemyForce, kingdomGoal, seasonalWar, startCampaign, WAR } from '../../src/sim/war';
+import { campaignForce, dailyWar, enemyForce, kingdomGoal, marching, seasonalWar, startCampaign, WAR } from '../../src/sim/war';
+import { ourStrength } from '../../src/sim/strength';
 import type { GameState } from '../../src/sim/types';
 import { fixedRng } from '../helpers';
 
@@ -117,5 +118,36 @@ describe('a campaign', () => {
     s.tick = (40 + WAR.tributeDays) * TICKS_PER_DAY;
     seasonalWar(s);
     expect(port.status).toBe('dominated');
+  });
+});
+
+describe('the men sent to war (Axel, 02/12)', () => {
+  const withGuards = () => {
+    const s = town();
+    for (let i = 0; i < 3; i++) s.villagers.push({ ...makeVillager(s, createRng(10 + i), { ageYears: 25 }), job: 'guard' });
+    return s;
+  };
+  const armed = ARMY.soldier + ARMY.arms;
+  it('as many soldiers and guards as chosen march; the others stay', () => {
+    const s = withGuards();
+    expect(campaignForce(s, { soldiers: 2, guards: 1 })).toBe(2 * armed + ARMY.guard);
+    expect(startCampaign(s, 'port', { soldiers: 2, guards: 1 }).ok).toBe(true);
+    expect(marching(s).map((v) => v.job).sort()).toEqual(['guard', 'soldier', 'soldier']);
+    expect(soldiers(s)).toHaveLength(2);
+    expect(s.villagers.filter((v) => v.job === 'guard')).toHaveLength(2);
+    expect(campaignForce(s)).toBe(2 * armed + ARMY.guard);
+  });
+  it('those kept at home defend the town', () => {
+    const all = withGuards(), half = withGuards();
+    startCampaign(all, 'port', { soldiers: 4, guards: 3 });
+    startCampaign(half, 'port', { soldiers: 2, guards: 0 });
+    expect(ourStrength(half)).toBeGreaterThan(ourStrength(all) + 2 * armed);
+  });
+  it('never fewer than two soldiers, never more men than there are', () => {
+    const s = withGuards();
+    expect(startCampaign(s, 'port', { soldiers: 1, guards: 3 })).toEqual({ ok: false, reason: 'soldiers' });
+    expect(s.away).toHaveLength(0);
+    expect(startCampaign(s, 'port', { soldiers: 9, guards: 9 }).ok).toBe(true);
+    expect(marching(s)).toHaveLength(7);
   });
 });

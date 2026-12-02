@@ -8,8 +8,8 @@ import { h } from './dom';
 import { foundButton, villageCard } from './domain';
 import { caravanSection } from './caravan';
 import { caravansOf } from '../sim/caravans';
-import { campaignForce, campaignOf, enemyForce, startCampaign, WAR } from '../sim/war';
-import { hasArsenal } from '../sim/army';
+import { campaignForce, campaignOf, enemyForce, startCampaign, WAR, warParty, warReady, type WarParty } from '../sim/war';
+import { ARMY, hasArsenal } from '../sim/army';
 import { byRole } from '../sim/people';
 import { freeSites, villageAt, villagesOf } from '../sim/domain';
 import { dayOf } from '../sim/calendar';
@@ -25,6 +25,8 @@ export const hanseRealmLabel = (s: GameState) => foreignLabel(hanseRealm(s));
 export function mountKingdom(ctx: UiContext) {
   let shown: { kind: 'town'; town: TownKind } | { kind: 'site'; site: number } | { kind: 'hanse'; which: 'island' | 'foreign' } | null = null;
   let signature = '';
+  /** The men chosen for each town's campaign, until it leaves (Axel, 02/12). */
+  const parties: Partial<Record<TownKind, WarParty>> = {};
 
   const row = (k: string, v: string) => [h('dt', {}, k), h('dd', {}, v)];
 
@@ -56,16 +58,32 @@ export function mountKingdom(ctx: UiContext) {
     if (c?.town === kind) lines.push(h('p', { class: 'note enroute' }, c.stage === 'march' ? t('war.march', { n: Math.max(0, c.arrive - d) }) : t('war.field')));
     if (!hasArsenal(s)) return h('section', { class: 'war' }, ...lines, h('p', { class: 'note' }, t('army.arsenal.no')));
     if (town.status === 'dominated' || c) return h('section', { class: 'war' }, ...lines);
-    const ours = Math.round(campaignForce(s)), theirs = Math.round(enemyForce(s, kind)), ratio = ours / Math.max(1, theirs);
+    // how many soldiers and guards march; the others stay to defend the town
+    const p = (parties[kind] = warParty(s, parties[kind])), r = warReady(s);
+    const step = (k: keyof WarParty, by: number) => () => {
+      const floor = k === 'soldiers' ? Math.min(ARMY.war.minSoldiers, r.soldiers) : 0;
+      parties[kind] = warParty(ctx.getState(), { ...p, [k]: Math.max(floor, p[k] + by) });
+      render(ctx.getState());
+    };
+    const stepper = (k: keyof WarParty) => h('div', { class: 'row' }, h('span', {}, t(`war.send.${k}`)),
+      h('span', { class: 'stepper', [`data-send-${k}`]: '' },
+        h('button', { class: 'btn ghost', 'aria-label': t(`war.less.${k}`), 'aria-disabled': String(p[k] <= (k === 'soldiers' ? Math.min(ARMY.war.minSoldiers, r.soldiers) : 0)), 'data-less': '', onclick: step(k, -1) }, '−'),
+        h('span', { class: 'n' }, String(p[k])),
+        h('button', { class: 'btn ghost', 'aria-label': t(`war.more.${k}`), 'aria-disabled': String(p[k] >= r[k]), 'data-more': '', onclick: step(k, 1) }, '+')));
+    lines.push(stepper('soldiers'));
+    if (r.guards) lines.push(stepper('guards'));
+    lines.push(h('p', { class: 'note', 'data-home-guard': '' }, t('war.stay', { soldiers: r.soldiers - p.soldiers, guards: r.guards - p.guards })));
+    const ours = Math.round(campaignForce(s, p)), theirs = Math.round(enemyForce(s, kind)), ratio = ours / Math.max(1, theirs);
     const odds = t(ratio > 1.3 ? 'war.odds.good' : ratio < 0.8 ? 'war.odds.bad' : 'war.odds.even');
     const captain = byRole(s, 'captain');
     lines.push(h('p', { class: 'note' }, captain ? t('war.estimate.captain', { name: captain.name, ours, theirs, odds }) : t('war.estimate', { ours, theirs })));
     if (kind === 'capital') lines.push(h('p', { class: 'note' }, t('war.capital')));
     const go = async () => {
-      if (!(await ctx.confirm(t(kind === 'capital' ? 'war.confirm.capital' : 'war.confirm', { town: town.name, lord: s.lord.name }), t('war.go'), true))) return;
+      if (!(await ctx.confirm(t(kind === 'capital' ? 'war.confirm.capital' : 'war.confirm', { town: town.name, lord: s.lord.name, ...p }), t('war.go'), true))) return;
       if (!(await councilAllows(ctx, 'campaign'))) return;
-      const r = startCampaign(ctx.getState(), kind);
-      ctx.toast(r.ok ? t('war.started') : t(`war.reason.${r.reason}`));
+      const res = startCampaign(ctx.getState(), kind, parties[kind]);
+      if (res.ok) delete parties[kind];
+      ctx.toast(res.ok ? t('war.started') : t(`war.reason.${res.reason}`));
       ctx.onStateChanged();
       render(ctx.getState());
     };
