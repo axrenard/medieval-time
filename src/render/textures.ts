@@ -518,7 +518,7 @@ const helmet = (g: Graphics) => {
 };
 const apron = (g: Graphics, color: number) => g.poly([-2, -11.6, 2, -11.6, 2.7, -3, -2.7, -3]).fill(color).stroke({ width: 0.4, color: 0x000000, alpha: 0.2 });
 const spear = (g: Graphics) => { haft(g, 4.4, 1, 4.4, -28, 1); g.poly([3.3, -28, 4.4, -32.5, 5.5, -28]).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK }); };
-const pick = (g: Graphics) => { haft(g, 4.8, -4, 3.2, -20.5); g.poly([-0.6, -19.2, 3.2, -21.8, 7.2, -19.4, 6.8, -18.6, 3.2, -20.4, -0.2, -18.4]).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK }); };
+const pick = (g: Graphics) => { haft(g, 4.8, -4, 7.2, -20.5); g.poly([3.6, -19.4, 7.2, -21.8, 10.8, -19.4, 10.4, -18.6, 7.2, -20.4, 4, -18.6]).fill(STEEL).stroke({ width: 0.5, color: STEEL_DARK }); };
 const hammer = (g: Graphics) => { haft(g, 4.3, -7.4, 6.6, -13.6, 1.2); g.rect(4.9, -15.8, 3.6, 2.2).fill(STEEL_DARK); };
 // the soldier's shield, on the left arm: the king's blue and a gold cross
 const shield = (g: Graphics) => {
@@ -528,7 +528,7 @@ const shield = (g: Graphics) => {
 
 const KITS: Record<Job | 'idle', Kit> = {
   idle: {},
-  builder: { hat: cap(0xb8a37a), tool: (g) => { haft(g, 4.4, -7.4, 2.2, -19.5, 1.3); g.roundRect(-0.2, -22, 4.8, 3, 1).fill(0x9a6a3a).stroke({ width: 0.5, color: 0x5a3b22 }); } },
+  builder: { hat: cap(0xb8a37a), tool: (g) => { haft(g, 4.4, -7.4, 6.6, -19.5, 1.3); g.roundRect(4.4, -22, 4.8, 3, 1).fill(0x9a6a3a).stroke({ width: 0.5, color: 0x5a3b22 }); } },
   farmer: {
     hat: (g) => { g.ellipse(0, -20.6, 6, 1.8).fill(0xd9b860).stroke({ width: 0.5, color: 0x9a7a30 }); g.ellipse(0, -21.8, 2.9, 1.9).fill(0xe3c878); g.rect(-2.9, -21.2, 5.8, 0.7).fill(0x8a3a30); },
     tool: (g) => { haft(g, 4.6, -1.5, 2.6, -24); g.poly([2.6, -24, -1.2, -22.6, -1, -21.6, 2.8, -22.4]).fill(STEEL).stroke({ width: 0.4, color: STEEL_DARK }); },
@@ -619,12 +619,14 @@ const NOTABLE_LOOKS: Record<Exclude<Role, 'chief'>, (g: Graphics) => void> = {
     g.poly([-3.6, -19.6, -3.2, -22, 0, -23, 3.4, -22, 3.8, -19.6]).fill(0x2f3a5a);
     g.moveTo(2, -22.4).quadraticCurveTo(6, -26.5, 8, -24).stroke({ width: 1.2, color: 0xf4efe2 });
   },
-  // Mahaut, the carpenter: a red kerchief, a leather apron, a plank on her shoulder
+  // Mahaut, the carpenter: a red kerchief, a leather apron, a plank upright on her right shoulder, behind her
+  // (no longer across it, where it barred her face in the event's window, Axel 02/12)
   carpenter: (g) => {
+    g.poly([2.2, -2, 4.6, -2, 8.8, -27.6, 6.4, -27.6]).fill(0xc29a62).stroke({ width: 0.5, color: 0x7a5230 });
+    g.moveTo(3.6, -4).lineTo(7.6, -26).stroke({ width: 0.4, color: 0x9a7444 });
     figure(g, 'f', 0x9a6a3a, HAIR[0], { coif: false });
     g.poly([-3.6, -19.4, -3.2, -21.8, 0, -23, 3.2, -21.8, 3.6, -19.4]).fill(0xa8443a);
     apron(g, 0x6b4a2b);
-    g.poly([-7.5, -17.8, 9.5, -14.4, 9.3, -12.8, -7.7, -16.2]).fill(0xc29a62).stroke({ width: 0.5, color: 0x7a5230 });
   },
   // Anselme, the friar: a brown habit, its hood down, a white cord, the tonsure
   friar: (g) => {
@@ -639,16 +641,16 @@ const NOTABLE_LOOKS: Record<Exclude<Role, 'chief'>, (g: Graphics) => void> = {
     figure(g, 'm', 0xe3dcc8, HAIR[0]);
     apron(g, 0xf8f4ea);
     cap(0xf8f4ea)(g);
-    g.ellipse(4.6, -15, 3.8, 2.8).fill(0xe9dfc6).stroke({ width: 0.6, color: 0xb8a37a });
-    g.moveTo(3.4, -17.4).lineTo(5.6, -17.2).stroke({ width: 0.6, color: 0xb8a37a });
+    g.ellipse(5.6, -14.6, 3.8, 2.8).fill(0xe9dfc6).stroke({ width: 0.6, color: 0xb8a37a });
+    g.moveTo(4.6, -16.8).lineTo(6.8, -16.6).stroke({ width: 0.6, color: 0xb8a37a });
   },
   // Ysabeau, the smith: a dark dress, a leather apron, a red kerchief, the great hammer
   smith: (g) => {
     figure(g, 'f', 0x3a3a3e, HAIR[1], { coif: false });
     g.poly([-3.6, -19.4, -3.2, -21.8, 0, -23, 3.2, -21.8, 3.6, -19.4]).fill(0x8a2f2a);
     apron(g, 0x6b4a2b);
-    haft(g, 4.4, -7.6, 2.2, -19.4, 1.4);
-    g.rect(-0.6, -22.4, 5.4, 3.2).fill(STEEL_DARK).stroke({ width: 0.5, color: 0x3a3e44 });
+    haft(g, 4.4, -7.6, 7.2, -19.8, 1.4);
+    g.rect(4.6, -23, 5.4, 3.2).fill(STEEL_DARK).stroke({ width: 0.5, color: 0x3a3e44 });
   },
   // Bérenger, the priest: the black cassock, a white surplice, a green stole, the tonsure, a gilt cross
   priest: (g) => {

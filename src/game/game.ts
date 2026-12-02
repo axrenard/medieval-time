@@ -242,6 +242,8 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
       setSpeed: (s: Speed) => { speed = s; },
       centerOn: (x: number, y: number) => { const p = tileToScreen(x + 0.5, y + 0.5); view.camera.centerOn(p.x, p.y); },
       fps: () => app.ticker.FPS,
+      // every look of the villagers, as pictures (a sheet of the characters)
+      looks: async () => Object.fromEntries(await Promise.all(Object.entries(view.textures.villagers).map(async ([k, tex]) => [k, await app.renderer.extract.base64(tex.texture)] as const))),
       trigger: (id: string) => { trigger(state, id); ui.update(state); },
       kingdom: (on: boolean) => showKingdom(on),
       kingdomTap: (hit: Parameters<typeof ui.handleKingdomTap>[0]) => ui.handleKingdomTap(hit),
