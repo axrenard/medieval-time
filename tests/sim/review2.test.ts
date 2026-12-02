@@ -65,7 +65,8 @@ describe('review fixes', () => {
     const fr = Object.entries(FR);
     const roles = ['elder', 'ambitious', 'carpenter', 'friar'];
     for (const d of EVENTS) {
-      const sure = new Set(d.when.flatMap((c) => ('alive' in c ? [c.alive] : [])));
+      // { wise: true }: Ermengarde, or Bertille after her, answers to {elder}
+      const sure = new Set(d.when.flatMap((c) => ('alive' in c ? [c.alive] : 'wise' in c ? ['elder'] : [])));
       for (const [key, text] of fr) {
         if (!key.startsWith(`event.${d.id}.`)) continue;
         const choiceId = key.split('.')[3];

@@ -26,7 +26,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'pop100', cat: 'people', test: (s) => s.villagers.length >= 100 },
   { id: 'pop150', cat: 'people', test: (s) => s.villagers.length >= 150 },
   { id: 'joyful', cat: 'people', test: (s) => s.villagers.length >= 30 && averageHappiness(s) >= 80 },
-  { id: 'elder', cat: 'people', test: (s) => !!byRole(s, 'elder') && year(s) >= 10 },
+  // Bertille takes Ermengarde's place (replaces « Ermengarde alive in the tenth year », now that the faces do not die by chance)
+  { id: 'healer', cat: 'people', test: (s) => !byRole(s, 'elder') && !!s.flags.healer && !!byRole(s, 'healer') },
   { id: 'hoe', cat: 'people', test: (s) => s.villagers.filter((v) => v.job === 'farmer').length >= 30 },
   { id: 'pray', cat: 'build', test: (s) => built(s, 'chapel') + built(s, 'church') >= 4 },
   { id: 'church', cat: 'build', test: (s) => built(s, 'church') > 0 },

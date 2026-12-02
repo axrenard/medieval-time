@@ -96,7 +96,7 @@ export const frVillage: Record<string, string> = {
   'event.aldric_clearing.result.allow': 'La frontière avance. Le roi fronce le sourcil.',
   'event.aldric_clearing.result.forbid': '{ambitious} rumine dans son coin.',
 
-  'event.elder_loom.title': 'Le métier de l’Ancienne',
+  'event.elder_loom.title': 'Le métier à tisser',
   'event.elder_loom.text': '{elder} se souvient du métier à tisser de sa mère. Elle propose d’apprendre aux filles du village, avec un peu de laine.',
   'event.elder_loom.choice.yes': 'Lui donner de la laine (10)',
   'event.elder_loom.choice.no': 'Le tisserand suffit',

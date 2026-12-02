@@ -3,6 +3,8 @@ import type { GameState, Role, Villager } from './types';
 
 export const chief = (s: GameState): Villager | null => s.villagers.find((v) => v.role === 'chief') ?? null;
 export const byRole = (s: GameState, role: Role): Villager | null => s.villagers.find((v) => v.role === role) ?? null;
+/** The village's wise woman: Ermengarde, or after her Bertille, if she was her apprentice. */
+export const wiseWoman = (s: GameState): Villager | null => byRole(s, 'elder') ?? (s.flags.healer ? byRole(s, 'healer') : null);
 /** One of the story's faces (every role but the chief): chance neither kills them nor drives them away, only a story moment can (Axel, 02/12). */
 export const isFace = (v: Villager): boolean => v.role !== null && v.role !== 'chief';
 export const childrenOf = (s: GameState, id: number): Villager[] => s.villagers.filter((v) => v.parents.includes(id));

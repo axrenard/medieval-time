@@ -58,17 +58,27 @@ const FORCED: EventDef[] = [
 /** The four notables' threads. */
 const NOTABLES: EventDef[] = [
   {
-    id: 'elder_remedy', when: [{ alive: 'elder' }, { sickAny: true }], weight: 4, cooldown: 24,
+    id: 'elder_remedy', when: [{ wise: true }, { sickAny: true }], weight: 4, cooldown: 24,
     choices: [
       { id: 'gather', requires: [{ res: 'food', gte: 10 }], effects: [{ res: 'food', add: -10 }, { cure: 3 }] },
       { id: 'pray', effects: [{ mood: 2 }, { chance: 0.3, then: [{ cure: 1 }] }] },
     ],
   },
   {
-    id: 'elder_apprentice', when: [{ alive: 'elder' }, { minDay: 20 }, { flag: 'healer', is: false }], weight: 2, once: true,
+    // surely offered in the second year (healer.ts): Bertille becomes Ermengarde's apprentice, or not
+    id: 'elder_apprentice', forced: true, when: [{ alive: 'elder' }, { alive: 'healer' }, { flag: 'healer', is: false }], weight: 0, once: true,
     choices: [
-      { id: 'teach', effects: [{ flag: 'healer', set: true }, { moodOf: 'elder', add: 10 }], chronicle: true },
+      { id: 'teach', effects: [{ flag: 'healer', set: true }, { moodOf: 'elder', add: 10 }, { moodOf: 'healer', add: 10 }], chronicle: true },
       { id: 'refuse', effects: [{ moodOf: 'elder', add: -10 }] },
+    ],
+  },
+  {
+    // Ermengarde's last winter, once she is 72 (healer.ts): she dies; Bertille, if she learnt from her, takes her place
+    id: 'elder_farewell', forced: true, when: [{ alive: 'elder' }], weight: 0, once: true,
+    choices: [
+      { id: 'vigil', requires: [{ res: 'wood', gte: 10 }, { res: 'food', gte: 10 }],
+        effects: [{ res: 'wood', add: -10 }, { res: 'food', add: -10 }, { mood: 4 }, { passOn: true }, { when: [{ wise: true }], then: [] }] },
+      { id: 'simple', effects: [{ passOn: true }, { when: [{ wise: true }], then: [] }] },
     ],
   },
   {
@@ -236,7 +246,7 @@ const VILLAGE: EventDef[] = [
     ],
   },
   {
-    id: 'winter_council', when: [{ season: [2] }, { alive: 'elder' }], weight: 6, cooldown: 64,
+    id: 'winter_council', when: [{ season: [2] }, { wise: true }], weight: 6, cooldown: 64,
     choices: [{ id: 'ready', effects: [] }],
   },
 ];

@@ -590,6 +590,15 @@ const NOTABLE_LOOKS: Record<Exclude<Role, 'chief'>, (g: Graphics) => void> = {
     g.poly([-4.2, -15.8, 4.2, -15.8, 5.4, -11.6, 3, -10.8, 0, -12.6, -3, -10.8, -5.4, -11.6]).fill(0x7a7680).stroke({ width: 0.4, color: 0x4a4650 });
     g.circle(5.3, -9.6, 0.9).fill(0x5a3b22);
   },
+  // Bertille, Ermengarde's apprentice: a green dress, a long auburn braid, a basket of herbs on her arm
+  healer: (g) => {
+    figure(g, 'f', 0x4f7a4a, 0x8a4a22, { coif: false });
+    g.moveTo(2.8, -19).quadraticCurveTo(4.6, -15.5, 3.6, -11.8).stroke({ width: 1.5, color: 0x8a4a22 });
+    g.circle(3.6, -11.6, 0.7).fill(0xc9a227);
+    g.poly([-7.2, -10.4, -2.6, -10.4, -3.2, -6.8, -6.6, -6.8]).fill(0x9a7444).stroke({ width: 0.5, color: 0x5a3b22 });
+    g.moveTo(-6.6, -10.4).quadraticCurveTo(-4.9, -14, -3.2, -10.4).stroke({ width: 0.7, color: 0x5a3b22 });
+    g.ellipse(-5.8, -11, 1.2, 0.8).fill(0x6a9a4a).ellipse(-4.2, -11.3, 1.1, 0.8).fill(0x8ab05a);
+  },
   // Aldric, the young ambitious: a doublet of two colours, a cap with a feather, a dagger at the belt
   ambitious: (g) => {
     figure(g, 'm', 0xa8443a, HAIR[2]);

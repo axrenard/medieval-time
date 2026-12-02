@@ -9,6 +9,7 @@ import { dailySettlers } from './settlers';
 import { syncGate } from './trail';
 import { dailyHarvestFeast } from './festivals';
 import { dailyFaubourg } from './faubourg';
+import { dailyHealer } from './healer';
 import { seasonalDomain } from './domain';
 import { dailyCaravans } from './caravans';
 import { dailyWar, seasonalWar } from './war';
@@ -76,6 +77,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalWar(s);
     }
     dailyStory(s);
+    dailyHealer(s);
     dailyDiplomacy(s);
     dailyMarket(s);
     dailySettlers(s);

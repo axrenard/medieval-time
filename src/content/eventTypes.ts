@@ -31,7 +31,9 @@ export type Cond =
   /** the rank is still below that one */
   | { belowRank: Rank }
   /** a captain in town */
-  | { captain: true };
+  | { captain: true }
+  /** the village's wise woman: Ermengarde, or after her Bertille if she was her apprentice */
+  | { wise: true };
 
 export type Effect =
   | { res: Resource; add: number }
@@ -98,6 +100,8 @@ export type Effect =
   /** the event's village: its happiness, its people */
   | { villageMood: number }
   | { villagePop: number }
+  /** Ermengarde dies of her years; Bertille, if she learnt from her, takes her place */
+  | { passOn: true }
   /** how the revolt of the event's village ends (see domain.ts) */
   | { village: 'crush' | 'concede' | 'release' };
 

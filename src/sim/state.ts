@@ -1,5 +1,5 @@
 import { START_RESOURCES } from '../content/balance';
-import { ALL_NOTABLES, HAMLET_NAMES, LORD_NAMES, NAMES_F, NAMES_M, NOTABLES, VILLAGE_NAMES } from '../content/names';
+import { ALL_NOTABLES, HAMLET_NAMES, HEALER, LORD_NAMES, NAMES_F, NAMES_M, NOTABLES, VILLAGE_NAMES } from '../content/names';
 import { DAYS_PER_YEAR, dayOf, TICKS_PER_DAY } from './calendar';
 import { generateMap, type GameMap } from './map';
 import { placeRelay } from './road';
@@ -97,6 +97,9 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     put(makeVillager(state, rng, { ageYears: n.age, sex: n.sex, name: n.name, role }), huts[0]);
   for (let i = 0; i < 2; i++) put(makeVillager(state, rng, { ageYears: rng.int(20, 41) }), huts[1]);
   for (let i = 0; i < 2; i++) put(makeVillager(state, rng, { ageYears: rng.int(3, 9) }), huts[1]);
+  // the last of these children is Bertille (the same draws as before: the rest of the world does not move)
+  const girl = state.villagers[state.villagers.length - 1];
+  Object.assign(girl, { name: HEALER.name, sex: HEALER.sex, role: 'healer', birthDay: dayOf(state.tick) - HEALER.age * DAYS_PER_YEAR });
   placeRelay(state);
   layTrail(state);
   state.rng = rng.state();

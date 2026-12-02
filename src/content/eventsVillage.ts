@@ -96,7 +96,7 @@ export const VILLAGE_LIFE: EventDef[] = [
     ],
   },
   {
-    id: 'elder_loom', when: [V, { alive: 'elder' }, { built: 'weaver' }], weight: 2, once: true,
+    id: 'elder_loom', when: [V, { wise: true }, { built: 'weaver' }], weight: 2, once: true,
     choices: [
       { id: 'yes', requires: [{ res: 'wool', gte: 10 }], effects: [{ res: 'wool', add: -10 }, { res: 'cloth', add: 6 }, { moodOf: 'elder', add: 10 }] },
       { id: 'no', effects: [{ moodOf: 'elder', add: -5 }] },

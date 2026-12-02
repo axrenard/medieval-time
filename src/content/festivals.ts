@@ -31,7 +31,7 @@ export const FESTIVALS: EventDef[] = [
     ],
   },
   {
-    id: 'vigil', forced: true, weight: 0, cooldown: 8, when: [{ season: [3] }, { alive: 'elder' }],
+    id: 'vigil', forced: true, weight: 0, cooldown: 8, when: [{ season: [3] }, { wise: true }],
     choices: [{ id: 'tales', requires: [{ res: 'wood', gte: 10 }], effects: [{ res: 'wood', add: -10 }, { mood: 5 }, { moodOf: 'elder', add: 10 }] }],
   },
   {

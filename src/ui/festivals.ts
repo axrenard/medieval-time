@@ -12,6 +12,7 @@ import { costOf } from './eventModal';
 function blockText(c: Cond): string {
   if ('built' in c) return t('fest.needs.built', { what: t(`building.${c.built}.name`) });
   if ('season' in c) return t('fest.needs.season', { what: c.season.map((n) => t(`season.${n}`).toLowerCase()).join(', ') });
+  if ('wise' in c) return t('fest.needs.wise');
   if ('alive' in c) return t('fest.needs.alive', { what: NOTABLES[c.alive as Exclude<Role, 'chief'>]?.name ?? '' });
   return t('fest.needs.minDay');
 }

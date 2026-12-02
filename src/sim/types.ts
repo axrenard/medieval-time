@@ -53,7 +53,9 @@ export type Role = 'chief' | 'elder' | 'ambitious' | 'carpenter' | 'friar'
   // the bourg's merchant, who comes with the market
   | 'merchant'
   // the town's captain, who comes with the arsenal
-  | 'captain';
+  | 'captain'
+  // Bertille: a girl of the hamlet, Ermengarde's apprentice, the healer after her
+  | 'healer';
 export type Rank = 'hamlet' | 'village' | 'bourg' | 'city' | 'kingdom';
 /** Ranks in order: a condition "village" also holds for a bourg. */
 export const RANKS: Rank[] = ['hamlet', 'village', 'bourg', 'city', 'kingdom'];

@@ -6,7 +6,7 @@ import { LAYERS, layerBeds, layerCounts } from '../sim/layers';
 import { ageYears, dayOf } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { ADULT_AGE, assignWorkers } from '../sim/jobs';
-import { chief, isFamily } from '../sim/people';
+import { byRole, chief, isFamily } from '../sim/people';
 import { rebuild, rebuildCost } from '../sim/ruins';
 import { relayReached } from '../sim/road';
 import { atLeast, type GameState, type Villager } from '../sim/types';
@@ -17,7 +17,8 @@ import { buildingInfo } from './buildingInfo';
 import { costNodes } from './icons';
 
 /** A role's name: the chief of a bourg is its lord. */
-const roleName = (v: Villager, s: GameState) => t(v.role === 'chief' && atLeast(s.rank, 'bourg') ? 'role.chief.lord' : `role.${v.role}`);
+const roleName = (v: Villager, s: GameState) =>
+  t(v.role === 'chief' && atLeast(s.rank, 'bourg') ? 'role.chief.lord' : v.role === 'healer' && s.flags.healer ? (byRole(s, 'elder') ? 'role.healer.apprentice' : 'role.healer.healer') : `role.${v.role}`);
 const jobLabel = (v: Villager, s: GameState) =>
   v.role === 'chief' || v.role === 'priest' ? roleName(v, s)
     : ageYears(v.birthDay, dayOf(s.tick)) < ADULT_AGE ? t('ui.villager.child') : t(`job.one.${v.job ?? 'idle'}`);

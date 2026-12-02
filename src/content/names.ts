@@ -38,7 +38,9 @@ export const VILLAGE_NOTABLES: Record<'miller' | 'smith' | 'priest' | 'merchant'
   // the town's captain comes with the arsenal
   captain: { name: 'Bertrand', sex: 'm', age: 44 },
 };
-export const ALL_NOTABLES: Record<Exclude<Role, 'chief'>, Notable> = { ...NOTABLES, ...VILLAGE_NOTABLES };
+/** Bertille, a girl of the hamlet from the start: Ermengarde's apprentice if the chief agrees, then the healer (Axel, 02/12). */
+export const HEALER: Notable = { name: 'Bertille', sex: 'f', age: 12 };
+export const ALL_NOTABLES: Record<Exclude<Role, 'chief'>, Notable> = { ...NOTABLES, ...VILLAGE_NOTABLES, healer: HEALER };
 
 // The kingdom: its king (the "lord" of the code) and the neighbouring villages.
 export const LORD_NAMES = ['Enguerrand III', 'Foulques II', 'Baudouin V', 'Raoul II', 'Gautier III', 'Amaury II', 'Garnier IV'];

@@ -5,7 +5,7 @@ import { findSpot } from './build';
 import { buffActive } from './buffs';
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
-import { byRole, chief, childrenOf, crown, isFace, isFamily } from './people';
+import { byRole, chief, childrenOf, crown, isFace, isFamily, wiseWoman } from './people';
 import { averageHappiness, departVillager, killVillager } from './population';
 import type { Rng } from './rng';
 import { housingCapacity } from './housing';
@@ -28,7 +28,7 @@ export const MIN_GAP_DAYS = 4;
 export const DAILY_CHANCE = 0.4;
 export const DEFAULT_COOLDOWN = 64;
 export const LEVY_DAYS = 8;
-const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest', 'merchant'];
+const ROLES: Role[] = ['chief', 'elder', 'ambitious', 'carpenter', 'friar', 'miller', 'smith', 'priest', 'merchant', 'healer'];
 
 const day = (s: GameState) => dayOf(s.tick);
 const alive = (s: GameState, id: number | null) => id !== null && (s.villagers.some((v) => v.id === id) || s.away.some((v) => v.id === id));
@@ -70,6 +70,7 @@ function holds(s: GameState, c: Cond): boolean {
   if ('lordTemper' in c) return s.lord.temper === c.lordTemper;
   if ('soldiers' in c) return soldiers(s).length >= c.soldiers.gte;
   if ('captain' in c) return !!byRole(s, 'captain');
+  if ('wise' in c) return !!wiseWoman(s);
   if ('belowRank' in c) return RANKS.indexOf(s.rank) < RANKS.indexOf(c.belowRank);
   if ('villageWeaker' in c) { const v = s.kingdom?.villages.find((x) => x.id === s.events.pending?.village); return !!v && ourStrength(s) >= villageStrength(v); }
   if ('outmatchOverlord' in c) { const o = s.neighbors.find((n) => n.id === s.vassalOf); return !!o && ourStrength(s) >= o.strength; }
@@ -110,6 +111,7 @@ export const choiceAllowed = (s: GameState, _def: EventDef, choice: ChoiceDef) =
 export function textParams(s: GameState, ev: PendingEvent): Record<string, string> {
   const p: Record<string, string> = { hamlet: s.hamletName, subject: '' };
   for (const r of ROLES) p[r] = byRole(s, r)?.name ?? '';
+  p.elder = wiseWoman(s)?.name ?? ''; // after Ermengarde, Bertille speaks in her events
   if (ev.subject !== null) p.subject = findAnywhere(s, ev.subject)?.name ?? '';
   p.lord = s.lord.name;
   const n = s.neighbors.find((x) => x.id === ev.neighbor);
@@ -192,6 +194,12 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('later' in e) s.events.scheduled.push({ day: d + e.days, id: e.later, subject: ev.subject, neighbor: ev.neighbor });
     else if ('kill' in e) { const v = target(s, rng, e.kill, ev); if (v) killVillager(s, v, 'misfortune'); }
+    else if ('passOn' in e) {
+      const old = byRole(s, 'elder');
+      if (old) killVillager(s, old, 'age');
+      const next = wiseWoman(s);
+      if (next) s.chronicle.push({ day: d, key: 'chronicle.healer.takes', params: { name: next.name, elder: old?.name ?? '' } });
+    }
     else if ('settle' in e) {
       if (byRole(s, e.settle)) continue;
       const n = VILLAGE_NOTABLES[e.settle];
