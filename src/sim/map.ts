@@ -118,14 +118,41 @@ export function generateMap(seed: number, neighborCount = 3, size = MAP_SIZE): G
 
   const map: GameMap = { size, terrain, owner, neighborDirs };
   connectRiver(map);
-  ensureHamletResources(map, rng);
+  const quarry = ensureHamletResources(map, rng);
   addRoyalRoad(map, seed);
 
   // Central 8x8 is always clear grass (room for the council and the first huts).
   for (let y = c - 4; y < c + 4; y++) for (let x = c - 4; x < c + 4; x++) terrain[idx(map, x, y)] = T.grass;
   // and the front row of the village square, which reaches one tile further
   for (let x = c - 2; x < c + 2; x++) terrain[idx(map, x, c + 4)] = T.grass;
+  openHamlet(map, rng, quarry);
   return map;
+}
+
+/**
+ * The hamlet's first land (Axel, 02/12): open enough to build on (74 % before the trail is laid, 70 % after it), a wood of
+ * its own by its edge and the quarry's rocks. Felled to make room: the trees nearest the centre first, then the rocks
+ * (never the quarry's).
+ */
+export const HAMLET_LAND = { open: 0.74, wood: 16 };
+function openHamlet(m: GameMap, rng: Rng, quarry: [number, number]): void {
+  const c = m.size / 2;
+  const tiles = () => {
+    const out: { i: number; t: Terrain; d: number; x: number; y: number }[] = [];
+    for (let y = 0; y < m.size; y++) for (let x = 0; x < m.size; x++) {
+      const i = idx(m, x, y);
+      if (m.owner[i] === OWNER_HAMLET) out.push({ i, t: m.terrain[i], d: Math.hypot(x + 0.5 - c, y + 0.5 - c), x, y });
+    }
+    return out;
+  };
+  // a wood of its own, by the edge of the land
+  if (tiles().filter((p) => p.t === T.forest).length < HAMLET_LAND.wood) stamp(m, ...spotAt(m, rng, HAMLET_RADIUS - 2), 2.6, T.forest);
+  const land = tiles();
+  let need = Math.ceil(HAMLET_LAND.open * land.length) - land.filter((p) => p.t === T.grass || p.t === T.fertile).length;
+  const fell = (list: typeof land) => { for (const p of list.sort((a, b) => a.d - b.d)) { if (need <= 0) return; m.terrain[p.i] = T.grass; need--; } };
+  const woods = land.filter((p) => p.t === T.forest).sort((a, b) => b.d - a.d);
+  fell(woods.slice(HAMLET_LAND.wood));
+  fell(land.filter((p) => p.t === T.rock && Math.hypot(p.x - quarry[0], p.y - quarry[1]) > 1.5));
 }
 
 /**
@@ -182,7 +209,7 @@ function spotAt(m: GameMap, rng: Rng, dist: number): [number, number] {
   return [c - 8, c - 8];
 }
 
-function ensureHamletResources(m: GameMap, rng: Rng) {
+function ensureHamletResources(m: GameMap, rng: Rng): [number, number] {
   const c = m.size >> 1;
   let fertile = 0, rockNear = false, forestNear = false;
   for (let y = 0; y < m.size; y++)
@@ -203,4 +230,5 @@ function ensureHamletResources(m: GameMap, rng: Rng) {
   stamp(m, ...quarry, 1.2, T.rock);
   void rockNear;
   if (!forestNear) stamp(m, ...spotAt(m, rng, HAMLET_RADIUS + 3), 3, T.forest);
+  return quarry;
 }
