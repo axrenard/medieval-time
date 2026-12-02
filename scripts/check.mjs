@@ -75,6 +75,11 @@ try {
   await page.click('[data-action=save]');
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('medieval-time/save') ?? 'null'));
   check(stored?.hamletName === 'Testville' && Math.abs(stored.tick - (await st('s.tick'))) <= 3, 'le bouton Sauvegarder enregistre la partie dans le navigateur');
+  // the tiles' grid, shown and hidden again from the menu, remembered in the browser (Axel, 02/12)
+  await page.click('[data-action=grid]');
+  const gridOn = await page.locator('[data-action=grid]').getAttribute('aria-pressed') === 'true' && await page.evaluate(() => localStorage.getItem('medieval-time/grid')) === '1';
+  await page.click('[data-action=grid]');
+  check(gridOn && await page.locator('[data-action=grid]').textContent() === 'Rendre visible la grille', 'le menu montre puis cache la grille des cases');
   await page.click('[data-panel=menu]');
   // the guide, from the menu
   await page.click('[data-panel=menu]');

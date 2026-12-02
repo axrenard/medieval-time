@@ -60,7 +60,15 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const villagers = mountVillagers(ctx);
   const guide = mountGuide(ctx);
   const achievements = mountAchievements(ctx);
-  const menu = mountMenu(ctx, guide.open, achievements.open);
+  // the tiles' grid: kept from one game to the next in this browser
+  const GRID_KEY = 'medieval-time/grid';
+  let gridOn = false;
+  try { gridOn = localStorage.getItem(GRID_KEY) === '1'; } catch { /* a private window: the grid stays hidden */ }
+  view.setGrid(gridOn);
+  const menu = mountMenu(ctx, guide.open, achievements.open, {
+    shown: () => gridOn,
+    toggle: () => { gridOn = !gridOn; view.setGrid(gridOn); try { localStorage.setItem(GRID_KEY, gridOn ? '1' : '0'); } catch { /* not kept */ } return gridOn; },
+  });
   const placement = mountPlacement(root, ctx, view);
   const pathTool = mountPathTool(root, ctx, view);
   const chronicle = mountChronicle(ctx);

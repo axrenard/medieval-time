@@ -438,6 +438,8 @@ export const fr: Record<string, string> = {
   'ui.jobs.count': '{assigned} / {target}',
   'ui.jobs.max': 'max {n}',
   'ui.jobs.blocked': '{n} bloquées',
+  'ui.grid.show': 'Rendre visible la grille',
+  'ui.grid.hide': 'Cacher la grille',
   'ui.jobs.blocked.one': '1 bloquée',
   'ui.jobs.blocked.why': 'Places que personne ne peut rejoindre à pied : dégagez un passage (Aménagement) ou jetez un pont.',
   'ui.jobs.unreachable': 'manque {n} : injoignable à pied pour les sans-métier',
