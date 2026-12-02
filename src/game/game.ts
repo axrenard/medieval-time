@@ -7,7 +7,7 @@ import { createKingdomView, type KingdomTarget, type KingdomView } from '../rend
 import type { MapNames } from '../render/kingdom/draw';
 import { ensureKingdom } from '../sim/kingdom';
 import { villageAt } from '../sim/domain';
-import { foreignLabel } from '../ui/kingdom';
+import { foreignLabel, hanseRealmLabel } from '../ui/kingdom';
 import { findSpot, placeBuilding } from '../sim/build';
 import { dayFraction } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
@@ -40,7 +40,7 @@ const mapNames = (s: GameState): MapNames => ({
   home: s.hamletName, sea: t('kingdom.sea'), title: t('kingdom.title', { lord: s.lord.name }), foreign: foreignLabel(s.kingdom!.foreign),
   towns: Object.fromEntries(s.kingdom!.towns.map((x) => [x.kind, x.name])) as Record<TownKind, string>,
   sites: Array.from({ length: 6 }, (_, i) => villageAt(s, i)?.name ?? null),
-  hanse: s.kingdom!.hanse ?? null,
+  hanse: s.kingdom!.hanse ? { island: s.kingdom!.hanse.island, foreign: s.kingdom!.hanse.foreign, realm: hanseRealmLabel(s) } : null,
 });
 
 /** Debug helpers from the URL: ?seed= ?tick= ?weather= ?demo ?marks ?ruins ?vassal ?land (a fresh game, never the saved one). */

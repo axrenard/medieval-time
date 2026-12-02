@@ -115,7 +115,7 @@ export interface Kingdom {
   /** a town beaten us back, now marching on our walls */
   besieger?: TownKind;
   /** the hanse's two far towns, once in the league: on an island at sea, in the realm beyond the frontier (no trade yet) */
-  hanse?: { island: string; foreign: string };
+  hanse?: { island: string; foreign: string; realm?: string };
   /** the day of the last town taken (the others keep quiet a while) */
   lastConquest?: number;
   /** the town just taken, that the soldiers want to sack; a town with a grudge, risen against us */

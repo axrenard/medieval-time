@@ -20,8 +20,8 @@ const SERIF = 'Georgia, "Times New Roman", serif';
 
 /** What the map writes: our town, the towns, the sites (a name for an absorbed or founded village, null for free land). */
 export interface MapNames { home: string; foreign: string; sea: string; title: string; towns: Record<TownKind, string>; sites: (string | null)[];
-  /** the hanse's far towns, once known (M5) */
-  hanse: { island: string; foreign: string } | null }
+  /** the hanse's far towns and the kingdom by the sea of the second, once known (M5) */
+  hanse: { island: string; foreign: string; realm: string } | null }
 
 const flat = (pts: KPoint[]) => pts.flatMap((p) => [p.x, p.y]);
 const line = (g: Graphics, pts: KPoint[]) => { g.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) g.lineTo(p.x, p.y); return g; };
@@ -200,9 +200,12 @@ function drawTown(gr: Graphics, kind: TownKind | 'home', p: KPoint) {
   }
 }
 
-/** A town of the hanse: tall gabled merchant houses, a belfry with the league's red and white banner (on its island: land in the sea). */
-function drawHanseTown(gr: Graphics, p: KPoint, island: boolean) {
+/** A town of the hanse: tall gabled merchant houses, a belfry with the league's red and white banner (on its island: land in the sea);
+ * its quay runs out into the water (toward the sea: sd), a cog moored at it. */
+function drawHanseTown(gr: Graphics, p: KPoint, island: boolean, sd: KPoint) {
   const { x, y } = p;
+  const q = { x: x + sd.x * (island ? 70 : 64), y: y + sd.y * (island ? 30 : 50) };
+  gr.moveTo(x + sd.x * 20, y + sd.y * 16).lineTo(q.x, q.y).stroke({ width: 9, color: 0x6b4423, cap: 'round' }).stroke({ width: 1, color: K.ink });
   if (island) {
     gr.ellipse(x, y - 4, 150, 66).stroke({ width: 10, color: 0xffffff, alpha: 0.25 });
     gr.ellipse(x, y - 6, 140, 58).fill(K.parchment).stroke({ width: 2.5, color: K.ink });
@@ -213,7 +216,11 @@ function drawHanseTown(gr: Graphics, p: KPoint, island: boolean) {
   gr.moveTo(x + 2, y - 82).lineTo(x + 2, y - 112).stroke({ width: 2, color: K.ink });
   gr.poly([x + 2, y - 112, x + 30, y - 106, x + 2, y - 100]).fill(0xb8323a).stroke({ width: 1.2, color: K.ink });
   gr.poly([x + 2, y - 106, x + 16, y - 103, x + 2, y - 100]).fill(0xffffff);
+  ship(gr, q.x + 26, q.y + 6, 0.9);
 }
+
+/** The way out to sea, from home to the port. */
+const seaDir = (g: Geography): KPoint => { const x = g.towns.port.x - g.home.x, y = g.towns.port.y - g.home.y, l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; };
 
 function drawSite(gr: Graphics, p: KPoint, owned: boolean) {
   if (owned) {
@@ -241,6 +248,13 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   const relief = new Graphics();
   for (const p of g.hills) hill(relief, p, 1);
   c.addChild(relief, roads(g), river(g), sea(g));
+  // the league's sea: the border of its kingdom down to the shore, the route of its ships from our port by the island
+  if (names.hanse) {
+    const lg = new Graphics();
+    if (g.hanse.border.length) dashed(lg, g.hanse.border, 4, 14).stroke({ width: 7, color: K.frontier, alpha: 0.85, cap: 'round' });
+    dashed(lg, g.hanse.route, 16, 14).stroke({ width: 4, color: 0xb8323a, alpha: 0.75, cap: 'round' });
+    c.addChild(lg);
+  }
   // mountains, forests, towns and sites, the farther (higher) first
   const things: { y: number; draw: (gr: Graphics) => void }[] = [
     ...g.mountains.map((p) => ({ y: p.y, draw: (gr: Graphics) => mountain(gr, p, 1, season === 3 || p.y < g.h * 0.35) })),
@@ -248,7 +262,7 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
     ...(Object.keys(g.towns) as TownKind[]).map((k) => ({ y: g.towns[k].y, draw: (gr: Graphics) => drawTown(gr, k, g.towns[k]) })),
     { y: g.home.y, draw: (gr: Graphics) => drawTown(gr, 'home', g.home) },
     ...g.sites.map((p, i) => ({ y: p.y, draw: (gr: Graphics) => drawSite(gr, p, names.sites[i] !== null) })),
-    ...(names.hanse ? (['island', 'foreign'] as const).map((k) => ({ y: g.hanse[k].y, draw: (gr: Graphics) => drawHanseTown(gr, g.hanse[k], k === 'island') })) : []),
+    ...(names.hanse ? (['island', 'foreign'] as const).map((k) => ({ y: g.hanse[k].y, draw: (gr: Graphics) => drawHanseTown(gr, g.hanse[k], k === 'island', seaDir(g)) })) : []),
   ].sort((a, b) => a.y - b.y);
   const ink = new Graphics();
   for (const t of things) t.draw(ink);
@@ -264,7 +278,13 @@ export function drawMap(g: Geography, season: Season, names: MapNames, seed: num
   put(label(names.home, 40, { bold: true }), g.home.x, g.home.y + 46);
   for (const k of Object.keys(g.towns) as TownKind[]) put(label(names.towns[k], k === 'capital' ? 38 : 32, { bold: k === 'capital' }), g.towns[k].x, g.towns[k].y + (k === 'capital' ? 58 : 44));
   g.sites.forEach((p, i) => { const n = names.sites[i]; if (n) put(label(n, 34, { italic: true }), p.x, p.y + 38); });
-  if (names.hanse) for (const k of ['island', 'foreign'] as const) put(label(names.hanse[k], 30, { italic: true, color: 0x8a2a2a }), g.hanse[k].x, g.hanse[k].y + 44);
+  if (names.hanse) {
+    for (const k of ['island', 'foreign'] as const) put(label(names.hanse[k], 30, { italic: true, color: 0x8a2a2a }), g.hanse[k].x, g.hanse[k].y + 44);
+    // the kingdom by the sea, inland behind its harbour
+    // (past the fort's frontier, the realm's name is already written along it)
+    const sd = seaDir(g), rx = g.hanse.foreign.x - sd.x * 250, ry = g.hanse.foreign.y - sd.y * 250 - 40;
+    if (!g.hanse.beyond) put(label(names.hanse.realm, 30, { italic: true, color: K.frontier, spacing: 6 }), Math.min(g.w - 160, Math.max(160, rx)), Math.min(g.h - 80, Math.max(80, ry)));
+  }
   // the realm beyond the frontier, along it, on its far side
   const f = g.frontier, mid = f[f.length >> 1], a = Math.atan2(f.at(-1)!.y - f[0].y, f.at(-1)!.x - f[0].x);
   const out = { x: mid.x - g.home.x, y: mid.y - g.home.y }, ol = Math.hypot(out.x, out.y);

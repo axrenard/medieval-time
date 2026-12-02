@@ -151,6 +151,8 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
     });
     // a ship sails back and forth off the port
     boat.clear();
+    // the league's cog on its sea route, from our port by the island to the harbour of the kingdom by the sea, and back
+    if (hanseShown) { const u = (Math.sin(t * 0.05) + 1) / 2, p = pointAlong(g.hanse.route, u); ship(boat, p.x, p.y - 6, 1.1); }
     const off = Math.sin(t * 0.08) * 220, bx = g.towns.port.x + sd.x * 220 + along.x * off, by = g.towns.port.y + sd.y * 220 + along.y * off;
     ship(boat, bx, by, 1.3);
     boat.scale.x = 1;

@@ -2,7 +2,7 @@
 // no more royal tolls on the caravans, spices at their plain price, the port town an ally; dues each season; the king angry
 // (or, in secret, one year in four, finding out). Two towns of the league appear on the map: one on an island at sea, one in the
 // realm beyond the frontier; no trade with them yet (they are for the next part of the game).
-import { HANSE_TOWNS } from '../content/names';
+import { FOREIGN_NAMES, HANSE_TOWNS } from '../content/names';
 import { seasonOf, dayOf } from './calendar';
 import type { ActionResult } from './diplomacy';
 import { trigger } from './events';
@@ -24,8 +24,17 @@ export function joinHanse(s: GameState, secret: boolean): void {
   if (!s.kingdom) return;
   const rng = createRng((s.seed ^ 0x4a45e) >>> 0);
   s.kingdom.hanse ??= { island: rng.pick([...HANSE_TOWNS.island]), foreign: rng.pick([...HANSE_TOWNS.foreign]) };
+  s.kingdom.hanse.realm ??= hanseRealm(s);
   const port = townOf(s, 'port');
   port.relation = Math.max(port.relation, HANSE.portRelation);
+}
+
+/** The kingdom by the sea where the league's coastal town stands: another than the one beyond the frontier. */
+export function hanseRealm(s: GameState): string {
+  const known = s.kingdom?.hanse?.realm;
+  if (known) return known;
+  const rng = createRng((s.seed ^ 0x5ea7) >>> 0);
+  return rng.pick(FOREIGN_NAMES.filter((n) => n !== s.kingdom?.foreign));
 }
 
 /** Out of the league: no more dues, Lambert hurt (the towns once seen stay on the map). */
