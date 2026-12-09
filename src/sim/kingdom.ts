@@ -4,6 +4,7 @@ import { FOREIGN_NAMES, TOWN_NAMES } from '../content/names';
 import { dayOf } from './calendar';
 import { neighbourVillages } from './domain';
 import { createRng } from './rng';
+import { luck } from './strength';
 import { atLeast, type GameState, type Kingdom, type Town, type TownKind } from './types';
 
 export const TOWN_KINDS: TownKind[] = ['port', 'fort', 'mine', 'capital'];
@@ -17,7 +18,7 @@ export const TOWNS: Record<TownKind, { strength: number; wealth: number; roadDay
 
 export function foundKingdom(s: GameState): Kingdom {
   const rng = createRng((s.seed ^ 0x6b1d0a5) >>> 0);
-  const vary = (n: number) => Math.round(n * (0.8 + 0.4 * rng.next()));
+  const vary = (n: number) => Math.round(n * luck(rng));
   const towns = TOWN_KINDS.map((kind): Town => ({
     kind, name: rng.pick([...TOWN_NAMES[kind]]), relation: kind === 'capital' ? 0 : rng.int(-10, 21),
     strength: vary(TOWNS[kind].strength), wealth: vary(TOWNS[kind].wealth), status: 'free', cooldowns: {},

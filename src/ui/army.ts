@@ -37,6 +37,6 @@ export function mountArmy(ctx: UiContext) {
   const tab: Tab = { id: 'village:army', label: t('tab.army'), open, shown: () => atLeast(ctx.getState().rank, 'city') };
   return {
     tab, open,
-    update(s: GameState) { if (ctx.panel.current() === 'village:army' && JSON.stringify(figures(s)) !== signature) render(); },
+    update(s: GameState) { if (ctx.panel.current() === 'village:army' && !ctx.panel.busy() && JSON.stringify(figures(s)) !== signature) render(); },
   };
 }

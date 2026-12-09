@@ -6,7 +6,8 @@ const KEYS: [number, number][] = [
   [0.68, C.day], [0.75, C.dusk], [0.8, C.night], [1, C.night],
 ];
 
-const mix = (a: number, b: number, t: number) => {
+/** Blend of two RGB colours (t = 0: a, 1: b). */
+export const mix = (a: number, b: number, t: number) => {
   let out = 0;
   for (const s of [16, 8, 0]) out |= Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s;
   return out;

@@ -120,7 +120,7 @@ export function mountVillage(ctx: UiContext) {
     const clear = landDeal(s, 'clear'), buy = landDeal(s, 'buy');
     return [...out, h('div', { class: 'actions' },
       btn(t('land.clear', { n: clear.tiles, wood: clear.wood, tools: clear.tools }), 'clear', () => clearCommons(s), 'land.ok.clear'),
-      btn(t('land.buy', { n: buy.tiles, gold: buy.gold }), 'buy', () => buyLand(s), 'land.ok.buy')),
+      btn(t('land.buy', { n: buy.tiles, gold: buy.gold }), 'buy', () => ctx.withRng((rng) => buyLand(s, rng)), 'land.ok.buy')),
       h('p', { class: 'note' }, t('land.help'))];
   }
 
@@ -264,6 +264,6 @@ export function mountVillage(ctx: UiContext) {
       { id: 'village:council', label: t('tab.council'), open: open('village:council'), shown: () => atLeast(ctx.getState().rank, 'bourg') },
     ],
     open: open('village'),
-    update(s: GameState) { if (ctx.panel.current() === view && sig(s, figures(s)) !== signature) render(s); },
+    update(s: GameState) { if (ctx.panel.current() === view && !ctx.panel.busy() && sig(s, figures(s)) !== signature) render(s); },
   };
 }

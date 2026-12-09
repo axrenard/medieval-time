@@ -11,6 +11,7 @@ import { isRoad, roadNearest } from './road';
 import { isTrail } from './trail';
 import { makeVillager } from './state';
 import { atLeast, type GameState } from './types';
+import { addEntry } from './chronicle';
 
 // a second one, dearer, once the first has its six houses (Axel, 01/12)
 export const FAUBOURG = { prices: [350, 600], houses: 6, everyDays: DAYS_PER_SEASON, family: 3, land: { w: 5, h: 4 }, reach: 28 }; // reach: steps along the road (28 since it runs straight, 02/12: the stretch 40 steps of the old zigzag covered)
@@ -81,7 +82,7 @@ export function foundFaubourg(s: GameState): ActionResult {
   s.territoryRev++;
   const n = faubourgs(s) + 1;
   s.faubourg = { since: dayOf(s.tick), houses: 0, houseIds: f?.houseIds ?? [], plot, n };
-  s.chronicle.push({ day: dayOf(s.tick), key: n > 1 ? 'chronicle.faubourg.2' : 'chronicle.faubourg', params: { hamlet: s.hamletName } });
+  addEntry(s, n > 1 ? 'chronicle.faubourg.2' : 'chronicle.faubourg', { hamlet: s.hamletName });
   return { ok: true };
 }
 
@@ -99,7 +100,7 @@ export function dailyFaubourg(s: GameState, rng: Rng): void {
   f.houses++;
   for (let i = 0; i < FAUBOURG.family; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
   s.alerts.push({ key: 'alert.faubourg', params: { n: FAUBOURG.family }, day });
-  if (f.houses === FAUBOURG.houses) s.chronicle.push({ day, key: f.n ? 'chronicle.faubourg.full.2' : 'chronicle.faubourg.full', params: { hamlet: s.hamletName, n: f.houseIds.length } });
+  if (f.houses === FAUBOURG.houses) addEntry(s, f.n ? 'chronicle.faubourg.full.2' : 'chronicle.faubourg.full', { hamlet: s.hamletName, n: f.houseIds.length });
 }
 
 export const faubourgNext = (s: GameState) => (s.faubourg ? Math.max(0, s.faubourg.since + s.faubourg.houses * FAUBOURG.everyDays - dayOf(s.tick)) : 0);

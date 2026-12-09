@@ -1,3 +1,5 @@
+// PixiJS without `new Function`: the page's security policy forbids running code made from text
+import 'pixi.js/unsafe-eval';
 import { startGame } from './game/game';
 import { t } from './i18n/t';
 import { watchInstall } from './ui/install';

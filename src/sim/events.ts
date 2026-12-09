@@ -3,6 +3,8 @@ import { BUILDINGS } from '../content/buildings';
 import { VILLAGE_NOTABLES } from '../content/names';
 import { findSpot } from './build';
 import { buffActive } from './buffs';
+import { spill } from './economy';
+import { addEntry } from './chronicle';
 import { ageYears, dayOf, DAYS_PER_YEAR, seasonOf } from './calendar';
 import { ADULT_AGE, workforce } from './jobs';
 import { byRole, chief, childrenOf, crown, isFace, isFamily, wiseWoman } from './people';
@@ -191,7 +193,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
   let outcome: 'then' | 'else' | null = null;
   const d = day(s);
   for (const e of effects) {
-    if ('res' in e) { s.res[e.res] = Math.max(0, s.res[e.res] + e.add); if (e.res === 'spice' && e.add > 0) s.stats.spiceBought += e.add; }
+    if ('res' in e) { s.res[e.res] = Math.max(0, s.res[e.res] + e.add); if (e.res === 'spice' && e.add > 0) s.stats.spiceBought += e.add; if (e.add > 0) spill(s); }
     else if ('mood' in e) s.villagers.forEach((v) => clampMood(v, e.mood));
     else if ('moodOf' in e) { const v = byRole(s, e.moodOf); if (v) clampMood(v, e.add); }
     else if ('flag' in e) s.flags[e.flag] = e.set;
@@ -217,7 +219,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     else if ('promote' in e) {
       if (s.rank !== 'hamlet') continue;
       s.rank = 'village';
-      s.chronicle.push({ day: d, key: 'chronicle.rank.village', params: { hamlet: s.hamletName } });
+      addEntry(s, 'chronicle.rank.village', { hamlet: s.hamletName });
       s.events.scheduled.push({ day: d, id: 'rank_village', subject: null, neighbor: null });
     }
     else if ('later' in e) s.events.scheduled.push({ day: d + e.days, id: e.later, subject: ev.subject, neighbor: ev.neighbor });
@@ -226,7 +228,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       const old = byRole(s, 'elder');
       if (old) killVillager(s, old, 'age');
       const next = wiseWoman(s);
-      if (next) s.chronicle.push({ day: d, key: 'chronicle.healer.takes', params: { name: next.name, elder: old?.name ?? '' } });
+      if (next) addEntry(s, 'chronicle.healer.takes', { name: next.name, elder: old?.name ?? '' });
     }
     else if ('settle' in e) {
       if (byRole(s, e.settle)) continue;
@@ -263,8 +265,12 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       outcome = ok ? 'then' : 'else';
       outcome = apply(s, rng, ok ? e.then : e.otherwise ?? [], ev) ?? outcome;
     }
-    else if ('crown' in e) { const v = target(s, rng, e.crown, ev); if (v) { crown(s, v); s.stats.successions++; } }
-    else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) { crown(s, v); s.stats.successions++; } }
+    else if ('crown' in e) {
+      const v = target(s, rng, e.crown, ev);
+      if (v) { crown(s, v); s.stats.successions++; if (e.crown !== 'subject') s.events.scheduled = s.events.scheduled.filter((x) => x.id !== 'succession_regency_end'); }
+    }
+    // a chief chosen at a succession ends any regency still running
+    else if ('crownId' in e) { const v = s.villagers.find((x) => x.id === e.crownId); if (v) { crown(s, v); s.stats.successions++; s.events.scheduled = s.events.scheduled.filter((x) => x.id !== 'succession_regency_end'); } }
     else if ('regencyFor' in e) { if (openRegency(s, e.regencyFor)) outcome = 'else'; } // 'else': the child rules alone
     else if ('educate' in e) {
       const v = findAnywhere(s, ev.subject);
@@ -281,11 +287,11 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('land' in e) {
       const got = e.land > 0 ? gainLand(s, e.land, 'common') : loseLand(s, -e.land, ev.neighbor ?? 'common');
-      if (got) s.chronicle.push({ day: d, key: e.land > 0 ? 'chronicle.land.gained' : 'chronicle.land.lost', params: { n: got } });
+      if (got) addEntry(s, e.land > 0 ? 'chronicle.land.gained' : 'chronicle.land.lost', { n: got });
     }
     else if ('landFromNeighbor' in e) {
       const got = ev.neighbor === null ? 0 : gainLand(s, e.landFromNeighbor, ev.neighbor) || gainLand(s, e.landFromNeighbor, 'common');
-      if (got) s.chronicle.push({ day: d, key: 'chronicle.land.gained', params: { n: got } });
+      if (got) addEntry(s, 'chronicle.land.gained', { n: got });
     }
     else if ('pillage' in e) pillage(s, rng, e.pillage);
     else if ('fire' in e) burnHomes(s, rng, e.fire);
@@ -299,12 +305,12 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
     }
     else if ('vassal' in e) {
       const n = s.neighbors.find((x) => x.id === (e.vassal ? ev.neighbor : s.vassalOf));
-      if (e.vassal && n && s.vassalOf === null) { s.vassalOf = n.id; s.chronicle.push({ day: d, key: 'chronicle.vassal', params: { neighbor: n.name } }); }
-      if (!e.vassal && n) { s.vassalOf = null; s.chronicle.push({ day: d, key: 'chronicle.liberation', params: { neighbor: n.name } }); }
+      if (e.vassal && n && s.vassalOf === null) { s.vassalOf = n.id; addEntry(s, 'chronicle.vassal', { neighbor: n.name }); }
+      if (!e.vassal && n) { s.vassalOf = null; addEntry(s, 'chronicle.liberation', { neighbor: n.name }); }
     }
     else if ('ally' in e) {
       const n = s.neighbors.find((x) => x.id === ev.neighbor);
-      if (n && n.allied !== e.ally) { n.allied = e.ally; s.chronicle.push({ day: d, key: e.ally ? 'chronicle.ally' : 'chronicle.ally.broken', params: { neighbor: n.name } }); }
+      if (n && n.allied !== e.ally) { n.allied = e.ally; addEntry(s, e.ally ? 'chronicle.ally' : 'chronicle.ally.broken', { neighbor: n.name }); }
     }
     else if ('tax' in e) {
       const due = Math.floor(taxAmount(s)[e.tax] * (e.share ?? 1));
@@ -331,7 +337,7 @@ function apply(s: GameState, rng: Rng, effects: Effect[], ev: PendingEvent): 'th
       for (const v of s.away.filter((x) => x.war && (x.levy ?? 0) <= d)) {
         s.away.splice(s.away.indexOf(v), 1);
         delete v.war; v.levy = undefined;
-        if (!isFace(v) && rng.chance(ARMY.war.death)) { s.recentDeaths.push(d); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: d }); s.chronicle.push({ day: d, key: 'chronicle.war.dead', params: { name: v.name, lord: s.lord.name } }); continue; }
+        if (!isFace(v) && rng.chance(ARMY.war.death)) { killVillager(s, v, 'war'); addEntry(s, 'chronicle.war.dead', { name: v.name, lord: s.lord.name }); continue; }
         s.res.gold += ARMY.war.booty;
         s.villagers.push(v);
       }
@@ -373,6 +379,7 @@ function openRegency(s: GameState, heirId: number): boolean {
   if (!regent) { crown(s, heir); return true; } // nobody else: the child rules
   crown(s, regent, 'chronicle.regency');
   const wait = Math.max(1, (ADULT_AGE - ageYears(heir.birthDay, d)) * DAYS_PER_YEAR);
+  s.events.scheduled = s.events.scheduled.filter((e) => e.id !== 'succession_regency_end'); // a new regency replaces the old
   s.events.scheduled.push({ day: d + wait, id: 'succession_regency_end', subject: heir.id, neighbor: null });
   return false;
 }
@@ -393,7 +400,7 @@ export function resolve(s: GameState, rng: Rng, defs: EventDef[], choiceId: stri
   const after = textParams(s, ev);
   ev.params = Object.fromEntries(Object.keys(after).map((k) => [k, params[k] || after[k]]));
   s.events.history[ev.id] = day(s);
-  if (choice.chronicle) s.chronicle.push({ day: day(s), key: `chronicle.${ev.id}.${choiceId}`, params });
+  if (choice.chronicle) addEntry(s, `chronicle.${ev.id}.${choiceId}`, params);
 }
 
 export function dismiss(s: GameState): void {

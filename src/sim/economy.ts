@@ -17,6 +17,17 @@ import { VOICE, voiceHigh } from './voices';
 export const storageCapacity = (s: GameState) =>
   s.buildings.reduce((n, b) => n + (b.built ? BUILDINGS[b.type].storage ?? 0 : 0), 0);
 
+/** Goods brought in beyond the stores (a caravan, a delivery, an event) are lost at once, and the player is told how much. */
+export function spill(s: GameState): void {
+  const cap = storageCapacity(s), day = dayOf(s.tick);
+  for (const r of RESOURCES) {
+    if (r === 'gold' || r === 'tools' || s.res[r] <= cap) continue;
+    const n = Math.floor(s.res[r] - cap);
+    s.res[r] = cap;
+    if (n > 0) s.alerts.push({ key: 'alert.storageLost', params: { n, res: r }, day });
+  }
+}
+
 /** Share of forest around a building (hamlet and common land), mapped to 0.3..1. */
 export function forestFactor(s: GameState, b: Building): number {
   const [w, h] = BUILDINGS[b.type].size;
@@ -45,20 +56,19 @@ export type Flow = Record<Resource, number>;
 const noFlow = (): Flow => ({ wood: 0, stone: 0, food: 0, gold: 0, tools: 0, wool: 0, cloth: 0, beer: 0, iron: 0, bread: 0, ashlar: 0, hide: 0, fur: 0, paper: 0, spice: 0 });
 
 /** A staffed mill near the field: its grain goes further. */
-function milled(s: GameState, field: Building | undefined): boolean {
+function milled(c: YieldContext, field: Building | undefined): boolean {
   if (!field) return false;
   const fx = field.x + 1.5, fy = field.y + 1.5;
-  return s.buildings.some((m) => m.type === 'mill' && m.built && Math.hypot(m.x + 1 - fx, m.y + 1 - fy) <= MILL.radius
-    && s.villagers.some((v) => v.job === 'miller' && v.work === m.id && !v.sick));
+  return c.mills.some((m) => Math.hypot(m.x + 1 - fx, m.y + 1 - fy) <= MILL.radius);
 }
 /** A staffed mill anywhere: flour for the bakers. */
 const flour = (s: GameState) => s.villagers.some((v) => v.job === 'miller' && v.work !== null && !v.sick);
 /** The guild halls standing (counted up to GUILD.max): the workshops' output goes up by GUILD.bonus each. */
 export const guildBonus = (s: GameState) => 1 + GUILD.bonus * Math.min(GUILD.max, s.buildings.filter((b) => b.type === 'guild' && b.built).length) + (voiceHigh(s, 'guilds') ? VOICE.workshops : 0);
 /** A workshop's output (more with the guilds, and with the trades pleased), and what it uses for it (negative). */
-const convert = (s: GameState, made: Partial<Flow>, n: number, inputs: Partial<Record<Resource, number>>): Partial<Flow> => {
-  if (buffActive(s, 'strike')) return {}; // the trades on strike (M4): the workshops stand idle
-  const k = guildBonus(s);
+const convert = (c: YieldContext, made: Partial<Flow>, n: number, inputs: Partial<Record<Resource, number>>): Partial<Flow> => {
+  if (c.strike) return {}; // the trades on strike (M4): the workshops stand idle
+  const k = c.guild;
   const out: Partial<Flow> = Object.fromEntries(Object.entries(made).map(([r, x]) => [r, x * k]));
   for (const [r, k] of Object.entries(inputs) as [Resource, number][]) out[r] = (out[r] ?? 0) - k * n;
   return out;
@@ -68,30 +78,46 @@ const convert = (s: GameState, made: Partial<Flow>, n: number, inputs: Partial<R
 export const PROD_BONUS = { school: 0.05, steel: 0.05 };
 export const prodBonus = (s: GameState) => 1 + (schoolOpen(s) ? PROD_BONUS.school : 0) + (s.flags.steel ? PROD_BONUS.steel : 0);
 
+/** What is the same for every worker in a tick, worked out once (the bot plays thousands of ticks). */
+export interface YieldContext { k: number; guild: number; strike: boolean; flour: boolean; blessed: boolean; huntBan: boolean; mills: Building[]; forest: Map<number, number> }
+export function yieldContext(s: GameState): YieldContext {
+  return {
+    k: prodBonus(s), guild: guildBonus(s), strike: buffActive(s, 'strike'), flour: flour(s),
+    blessed: buffActive(s, 'blessedFields'), huntBan: buffActive(s, 'huntBan'),
+    mills: s.buildings.filter((m) => m.type === 'mill' && m.built && s.villagers.some((v) => v.job === 'miller' && v.work === m.id && !v.sick)),
+    forest: new Map(),
+  };
+}
+const forestOf = (s: GameState, c: YieldContext, b: Building) => {
+  let f = c.forest.get(b.id);
+  if (f === undefined) c.forest.set(b.id, (f = forestFactor(s, b)));
+  return f;
+};
+
 /** What one worker of a job makes (+) and uses (−) in a day at full pace, at that workplace. Builders and guards make none. */
-export function workerYield(s: GameState, job: Job, place: Building | undefined): Partial<Flow> {
-  const k = prodBonus(s), out = baseYield(s, job, place);
+export function workerYield(s: GameState, job: Job, place: Building | undefined, c: YieldContext = yieldContext(s)): Partial<Flow> {
+  const k = c.k, out = baseYield(s, job, place, c);
   if (k !== 1) for (const [r, n] of Object.entries(out) as [Resource, number][]) if (n > 0) out[r] = n * k;
   return out;
 }
 
-function baseYield(s: GameState, job: Job, place: Building | undefined): Partial<Flow> {
+function baseYield(s: GameState, job: Job, place: Building | undefined, c: YieldContext): Partial<Flow> {
   switch (job) {
-    case 'farmer': return { food: PROD.farmer * FARM_SEASON[seasonOf(dayOf(s.tick))] * WEATHER_EFFECTS[s.weather].farm * (buffActive(s, 'blessedFields') ? BLESSED_FIELDS : 1) * (milled(s, place) ? MILL.bonus : 1) };
+    case 'farmer': return { food: PROD.farmer * FARM_SEASON[seasonOf(dayOf(s.tick))] * WEATHER_EFFECTS[s.weather].farm * (c.blessed ? BLESSED_FIELDS : 1) * (milled(c, place) ? MILL.bonus : 1) };
     // the hunters bring back hides with the meat (the town's furriers want them)
-    case 'hunter': return place ? { food: PROD.hunter * forestFactor(s, place) * (buffActive(s, 'huntBan') ? 0.5 : 1), hide: LUXURY.hide } : {};
-    case 'woodcutter': return place ? { wood: PROD.woodcutter * forestFactor(s, place) } : {};
+    case 'hunter': return place ? { food: PROD.hunter * forestOf(s, c, place) * (c.huntBan ? 0.5 : 1), hide: LUXURY.hide } : {};
+    case 'woodcutter': return place ? { wood: PROD.woodcutter * forestOf(s, c, place) } : {};
     case 'quarrier': return { stone: PROD.quarrier };
-    case 'artisan': return place ? convert(s, { tools: PROD.artisan }, PROD.artisan, TOOL_COST) : {};
+    case 'artisan': return place ? convert(c, { tools: PROD.artisan }, PROD.artisan, TOOL_COST) : {};
     case 'shepherd': return place ? { wool: PROD.shepherd } : {};
-    case 'weaver': return place ? convert(s, { cloth: PROD.weaver }, PROD.weaver, INPUTS.weaver) : {};
-    case 'brewer': return place ? convert(s, { beer: PROD.brewer }, PROD.brewer, INPUTS.brewer) : {};
+    case 'weaver': return place ? convert(c, { cloth: PROD.weaver }, PROD.weaver, INPUTS.weaver) : {};
+    case 'brewer': return place ? convert(c, { beer: PROD.brewer }, PROD.brewer, INPUTS.brewer) : {};
     case 'miner': return place ? { iron: PROD.miner } : {};
-    case 'smith': return place ? convert(s, { tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
-    case 'baker': { const n = PROD.baker * (flour(s) ? 1 : NO_FLOUR); return place ? convert(s, { bread: n }, n, INPUTS.baker) : {}; }
-    case 'mason': return place ? convert(s, { ashlar: PROD.mason }, PROD.mason, INPUTS.mason) : {};
-    case 'furrier': return place ? convert(s, { fur: PROD.furrier }, PROD.furrier, INPUTS.furrier) : {};
-    case 'papermaker': return place ? convert(s, { paper: PROD.papermaker }, PROD.papermaker, INPUTS.papermaker) : {};
+    case 'smith': return place ? convert(c, { tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
+    case 'baker': { const n = PROD.baker * (c.flour ? 1 : NO_FLOUR); return place ? convert(c, { bread: n }, n, INPUTS.baker) : {}; }
+    case 'mason': return place ? convert(c, { ashlar: PROD.mason }, PROD.mason, INPUTS.mason) : {};
+    case 'furrier': return place ? convert(c, { fur: PROD.furrier }, PROD.furrier, INPUTS.furrier) : {};
+    case 'papermaker': return place ? convert(c, { paper: PROD.papermaker }, PROD.papermaker, INPUTS.papermaker) : {};
     default: return {};
   }
 }
@@ -119,12 +145,15 @@ export function dailyBalance(s: GameState): { made: Flow; used: Flow; byJob: Par
   const made = noFlow(), used = noFlow();
   const byJob: Partial<Record<Job, { workers: number; made: number }>> = {};
   const byId = new Map(s.buildings.map((b) => [b.id, b]));
+  const yc = yieldContext(s);
   for (const v of s.villagers) {
     if (!v.job) continue;
     const p = productivity(v, s);
     const job = (byJob[v.job] ??= { workers: 0, made: 0 });
     job.workers++;
-    for (const [r, n] of Object.entries(workerYield(s, v.job, v.work === null ? undefined : byId.get(v.work))) as [Resource, number][]) {
+    const place = v.work === null ? undefined : byId.get(v.work);
+    if (v.job !== 'builder' && place && !place.built) continue; // a site or a ruin: nothing made there (as in economyTick)
+    for (const [r, n] of Object.entries(workerYield(s, v.job, place, yc)) as [Resource, number][]) {
       if (n > 0) { made[r] += n * p; job.made += n * p; }
       else used[r] -= n * p;
     }
@@ -143,6 +172,7 @@ export function economyTick(s: GameState): void {
   const day = dayOf(s.tick);
   const per = 1 / TICKS_PER_DAY;
   const byId = new Map(s.buildings.map((b) => [b.id, b]));
+  const yc = yieldContext(s);
   let builderWork = 0;
 
   for (const v of s.villagers) {
@@ -150,10 +180,11 @@ export function economyTick(s: GameState): void {
     const p = productivity(v, s) * per;
     const place = v.work === null ? undefined : byId.get(v.work);
     if (v.job === 'builder') builderWork += PROD.builder * p;
+    else if (place && !place.built) continue; // a site or a ruin: nothing made there
     else {
       // a workshop works as far as its inputs in store allow (a sick worker makes nothing: no 0/0)
       if (p <= 0) continue;
-      const y = Object.entries(workerYield(s, v.job, place)) as [Resource, number][];
+      const y = Object.entries(workerYield(s, v.job, place, yc)) as [Resource, number][];
       let k = 1;
       for (const [r, n] of y) if (n < 0) k = Math.min(k, s.res[r] / (-n * p));
       for (const [r, n] of y) s.res[r] = Math.max(0, s.res[r] + n * p * k);

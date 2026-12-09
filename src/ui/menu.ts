@@ -25,6 +25,11 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
   const musicLabel = () => t(music.playing() ? 'ui.music.stop' : 'ui.music.play');
   const gridLabel = () => t(grid.shown() ? 'ui.grid.hide' : 'ui.grid.show');
   const turn = async () => { if (await turnScreen()) ctx.panel.close(); else ctx.toast(t('ui.rotate.no')); };
+  // the ambient music, cut or started again (Axel, 02/12)
+  const musicBtn = h('button', { class: 'btn ghost', 'data-action': 'music', onclick: () => { music.toggle(); showMusic(); } });
+  // shown again at each opening: the music may have failed to start since
+  const showMusic = () => { musicBtn.setAttribute('aria-pressed', String(music.playing())); musicBtn.textContent = musicLabel(); };
+  showMusic();
   // the village's name (the top bar has no room for it on a phone)
   const place = h('h3', { class: 'menu-place' });
   const body = h('div', { class: 'card' },
@@ -35,8 +40,7 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
     h('div', { class: 'actions' },
       h('button', { class: 'btn ghost', 'data-action': 'guide', onclick: openGuide }, t('guide.open')),
       h('button', { class: 'btn ghost', 'data-action': 'achievements', onclick: openAchievements }, t('ach.title')),
-      // the ambient music, cut or started again (Axel, 02/12)
-      h('button', { class: 'btn ghost', 'data-action': 'music', 'aria-pressed': String(music.playing()), onclick: (e: Event) => { const b = e.currentTarget as HTMLElement; b.setAttribute('aria-pressed', String(music.toggle())); b.textContent = musicLabel(); } }, musicLabel()),
+      musicBtn,
       // a phone: turn the screen the other way (Axel, 02/12); where the phone will not, say how
       h('button', { class: 'btn ghost', 'data-action': 'rotate', hidden: !touch, onclick: () => void turn() }, t('ui.rotate')),
       // the tiles' grid, for whoever has trouble seeing them (Axel, 02/12)
@@ -50,6 +54,7 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
   return {
     open: () => {
       const s = ctx.getState();
+      showMusic();
       place.textContent = t(s.rank === 'hamlet' ? 'ui.place' : `ui.place.${s.rank}`, { name: s.hamletName });
       ctx.panel.open('menu', t('ui.menu'), body);
     },

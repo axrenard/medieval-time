@@ -5,6 +5,7 @@ import type { Rng } from './rng';
 import { palisadeCost } from './territory';
 import { gateOf } from './trail';
 import { RESOURCES, type Building, type GameState, type Resource } from './types';
+import { addEntry } from './chronicle';
 
 const LOOT_SHARE = 0.3;
 
@@ -24,10 +25,11 @@ export function pillage(s: GameState, rng: Rng, n: number): void {
     b.ruined = true;
     b.built = false;
     b.progress = 0;
+    for (const v of s.villagers) { if (v.home === b.id) v.home = null; if (v.work === b.id) v.work = null; }
   }
   for (const r of RESOURCES) s.res[r] -= Math.floor(s.res[r] * LOOT_SHARE);
   s.alerts.push({ key: 'alert.pillage', day });
-  s.chronicle.push({ day, key: 'chronicle.pillage' });
+  addEntry(s, 'chronicle.pillage');
 }
 
 /** A fire in the bourg: n lived-in homes burn down (their people are homeless until it is rebuilt). */

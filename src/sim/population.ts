@@ -5,6 +5,7 @@ import { ageYears, dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, seasonOf } from './cal
 import { ADULT_AGE } from './jobs';
 import type { Rng } from './rng';
 import { addGrave } from './marks';
+import { addEntry } from './chronicle';
 import { isFace } from './people';
 import { makeVillager } from './state';
 import { atLeast, type GameState, type Villager } from './types';
@@ -47,7 +48,7 @@ export function happinessTarget(v: Villager, s: GameState): number {
 export const averageHappiness = (s: GameState) =>
   s.villagers.length ? s.villagers.reduce((n, v) => n + v.happiness, 0) / s.villagers.length : 0;
 
-export type DeathCause = 'age' | 'hunger' | 'cold' | 'sickness' | 'misfortune';
+export type DeathCause = 'age' | 'hunger' | 'cold' | 'sickness' | 'misfortune' | 'war';
 
 function remove(s: GameState, v: Villager) {
   const i = s.villagers.indexOf(v);
@@ -62,9 +63,9 @@ export function killVillager(s: GameState, v: Villager, cause: DeathCause): void
   addGrave(s);
   if (seasonOf(day) === 3) { s.winterDeaths.total++; if (cause === 'cold') s.winterDeaths.cold++; }
   if (cause === 'cold') s.stats.coldDeaths++;
-  s.alerts.push({ key: `alert.death.${cause}`, params: { name: v.name, cause }, day });
+  s.alerts.push({ key: cause === 'war' ? 'alert.war.dead' : `alert.death.${cause}`, params: { name: v.name, cause }, day });
   if (v.role === 'chief') { s.flags.chiefDied = true; s.lateChief = v.id; }
-  if (v.role) s.chronicle.push({ day, key: `chronicle.death.${v.role}`, params: { name: v.name, cause } });
+  if (v.role) addEntry(s, `chronicle.death.${v.role}`, { name: v.name, cause });
 }
 
 /** Someone leaves the hamlet for good (not a death). */
@@ -131,7 +132,7 @@ export function seasonalPopulation(s: GameState, rng: Rng): void {
       baby.home = mother.home;
       baby.parents = mother.spouse === null ? [mother.id] : [mother.id, mother.spouse];
       if (mother.role === 'chief' || s.villagers.some((p) => p.role === 'chief' && p.id === mother.spouse))
-        s.chronicle.push({ day, key: 'chronicle.birth.chief', params: { name: baby.name } });
+        addEntry(s, 'chronicle.birth.chief', { name: baby.name });
       s.villagers.push(baby);
       s.alerts.push({ key: 'alert.birth', params: { name: baby.name }, day });
     }

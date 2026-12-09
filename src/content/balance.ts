@@ -55,3 +55,5 @@ export const DEPARTURE = { below: 20, chance: 0.5 };
 export const NEWCOMERS = { freeBeds: 2, foodPerHead: 12, minHappiness: 55, perPoints: 10, max: 5 };
 /** After each winter, a hamlet doing well (happy enough, nobody hungry) is sure to draw some: 3, one more per 10 points above 55, as beds allow. */
 export const SPRING_NEWCOMERS = { base: 3 };
+/** Aldric stirs up a revolt after `days` days of average happiness below `below`. */
+export const REVOLT = { below: 25, days: 8 };

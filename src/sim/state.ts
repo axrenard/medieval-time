@@ -6,6 +6,7 @@ import { placeRelay } from './road';
 import { layTrail } from './trail';
 import { createRng, type Rng } from './rng';
 import { SAVE_VERSION, type Building, type GameStats, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
+import { addEntry } from './chronicle';
 
 const NOTABLE_NAMES = Object.values(ALL_NOTABLES).map((n) => n.name);
 
@@ -73,7 +74,7 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
     chronicle: [], tutorial: { step: 0, skipped: false }, lowMoodDays: 0, ended: false, lateChief: null, away: [], winterDeaths: { total: 0, cold: 0 },
     ...foundDiplomacy(seed, map), vassalOf: null, territoryRev: 0, stats: freshStats(),
   };
-  state.chronicle.push({ day: 0, key: 'chronicle.founding', params: { hamlet: state.hamletName } });
+  addEntry(state, 'chronicle.founding', { hamlet: state.hamletName });
   const add = (type: Building['type'], x: number, y: number) => {
     const b: Building = { id: state.nextId++, type, x, y, built: true, progress: 0 };
     state.buildings.push(b);

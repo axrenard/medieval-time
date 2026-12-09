@@ -310,6 +310,11 @@ export const fr: Record<string, string> = {
   'job.one.smith': 'forgeron',
   'job.one.miller': 'meunier',
   'job.one.guard': 'garde',
+  'job.one.baker': 'boulanger',
+  'job.one.mason': 'tailleur de pierre',
+  'job.one.furrier': 'pelletier',
+  'job.one.papermaker': 'papetier',
+  'job.one.soldier': 'soldat',
 
   // Traits
   'trait.lettered': 'lettré',
@@ -335,6 +340,7 @@ export const fr: Record<string, string> = {
   // Alerts
   'alert.built': 'Fin du chantier : {building}.',
   'alert.storageFull': 'Les réserves débordent : une part se perd.',
+  'alert.storageLost': 'Les réserves sont pleines : il se perd {n} {res}.',
   'alert.death.age': '{name} s’est éteint·e de vieillesse.',
   'alert.death.sickness': '{name} a été emporté·e par la fièvre.',
   'alert.death.cold': '{name} est mort·e de froid.',
@@ -450,6 +456,7 @@ export const fr: Record<string, string> = {
   'ui.rotate': 'Changer de sens',
   'ui.music.stop': 'Couper la musique',
   'ui.music.play': 'Lancer la musique',
+  'ui.music.failed': 'La musique n’a pas pu se charger.',
   'ui.music.credit': 'La musique est composée en jouant, sur des instruments enregistrés de la Versilian Community Sample Library (domaine public).',
   'ui.rotate.no': 'Ce téléphone ne laisse pas le jeu tourner l’écran : tournez-le vous-même (rotation automatique activée).',
   'ui.hud.figures': 'Réserves et bilan',
@@ -495,6 +502,8 @@ export const fr: Record<string, string> = {
   'ui.save': 'Sauvegarder',
   'ui.saved': 'Partie sauvegardée.',
   'ui.saveFailed': 'Impossible de sauvegarder dans ce navigateur.',
+  'ui.openElsewhere': 'Cette partie a été ouverte dans un autre onglet : elle n’est plus sauvegardée ici, pour ne pas effacer l’autre.',
+  'ui.resumeHere': 'La reprendre ici',
   'ui.newGame': 'Nouvelle partie',
   'ui.home': 'Retour à l’accueil',
   'ui.saveSlot': 'Sauvegarder (emplacement {n})',

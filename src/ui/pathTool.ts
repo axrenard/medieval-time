@@ -111,7 +111,7 @@ export function mountPathTool(root: HTMLElement, ctx: UiContext, view: GameView)
   }
 
   view.camera.onHover((p) => { if (mode && from) show(p); });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode) { e.preventDefault(); cancel(); } });
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && mode && !root.querySelector('.modal')) { e.preventDefault(); cancel(); } });
 
   return {
     start,

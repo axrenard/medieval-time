@@ -8,6 +8,7 @@ import { dayOf } from './calendar';
 import { occupancy, rectOf } from './grid';
 import { idx, inBounds, OWNER_HAMLET, T } from './map';
 import { atLeast, type Building, type BuildingType, type GameState, type Point, type Resource } from './types';
+import { addEntry } from './chronicle';
 
 export type PlaceCheck =
   | { ok: true }
@@ -161,7 +162,7 @@ export function progressConstruction(state: GameState, workDays: number): void {
       if (BUILDINGS[b.type].housing) homeFinished(state);
       const key = `chronicle.built.${b.type}`;
       if ((b.type === 'chapel' || b.type === 'storehouse' || b.type === 'well') && !state.chronicle.some((e) => e.key === key))
-        state.chronicle.push({ day: dayOf(state.tick), key });
+        addEntry(state, key);
     }
   }
 }

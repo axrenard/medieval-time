@@ -98,6 +98,10 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   let speed: Speed = 1;
   let acc = 0;
   let leaving = false;
+  // the game opened in two tabs: the last one opened plays and saves, the other stops saving (it would overwrite it)
+  const tabId = Math.random().toString(36).slice(2), ownerKey = `${slotKey(slot)}/tab`;
+  let elsewhere = false;
+  if (storage) try { storage.setItem(ownerKey, tabId); } catch { /* not kept: no guard */ }
   let pausedBy: Speed | null = null; // the speed the player had when an event paused the game
   let lastRun: Speed = 1; // the speed before the last pause, that the space bar starts again
   let sinceUi = UI_EVERY_MS;
@@ -127,11 +131,12 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     getState: () => state,
     setSpeed: (s) => { if (s === 0 && speed > 0) lastRun = speed; speed = s; ui.update(state); },
     getSpeed: () => speed,
-    saveNow: () => !state.ended && store.save(state),
+    // a save asked by hand takes the slot back from another tab
+    saveNow: () => { if (elsewhere) { void askBack(); return false; } return !state.ended && store.save(state); },
     slot: storage ? slot : null,
     toHome: () => {
       // the game is saved first (not an ended one: its last living save stays), then the home page comes back
-      if (!state.ended) store.save(state);
+      if (!state.ended && !elsewhere) store.save(state);
       leaving = true; // the reload fires visibilitychange: no second save
       location.replace(location.pathname + location.search);
     },
@@ -172,7 +177,27 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   if (unusable) ui.toast(t(!backupKept ? 'ui.autosaveFailed' : loaded === 'outdated' ? 'ui.outdatedSave' : 'ui.corruptSave'));
   const autosaver = createAutosaver(store, () => ui.toast(t('ui.autosaveFailed')));
   // A hamlet that has ended is never saved: the last save where it lived stays there to reload.
-  const autosave = () => { if (store.available && !state.ended) autosaver(state); };
+  const autosave = () => { if (store.available && !state.ended && !elsewhere) autosaver(state); };
+  // the slot taken by another tab: time stays stopped here; « La reprendre ici » loads the last save (the other tab's) again
+  let asking = false;
+  const askBack = async () => {
+    if (asking) return;
+    asking = true;
+    if (speed > 0) lastRun = speed;
+    speed = 0;
+    ui.update(state);
+    const back = await ui.ctx.confirm(t('ui.openElsewhere'), t('ui.resumeHere'));
+    asking = false;
+    if (!back) return;
+    leaving = true;
+    sessionSet(RESUME_KEY, String(slot));
+    location.reload();
+  };
+  window.addEventListener('storage', (e) => {
+    if (!storage || e.key !== ownerKey || e.newValue === tabId || elsewhere) return;
+    elsewhere = true;
+    void askBack();
+  });
   // the achievements (none in a debug game): checked each new day, announced when won
   const won = storage ? loadAchievements(storage) : {};
   const checkAchievements = () => {
@@ -185,6 +210,8 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
   checkAchievements();
 
   app.ticker.add((tk) => {
+    // any way of starting time again (buttons, Space, an event closed) asks first while the game plays in another tab
+    if (elsewhere && speed > 0) { lastRun = speed; speed = 0; void askBack(); }
     const r = advance(acc, tk.deltaMS, speed);
     acc = r.acc;
     let changed = false;
@@ -224,8 +251,9 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     if (e.code !== 'Space' || e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
     const el = e.target as HTMLElement | null;
     if (el && (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName))) return;
-    e.preventDefault(); // not a click on the button that has the focus
-    if (state.events.pending || state.ended) return;
+    // an event, a dialog or the end want an answer: Space keeps its own meaning there (press the focused choice)
+    if (state.events.pending || state.ended || el?.closest?.('.modal')) return;
+    e.preventDefault(); // elsewhere not a click on the button that has the focus
     if (speed > 0) { lastRun = speed; speed = 0; } else speed = lastRun;
     ui.update(state);
   });

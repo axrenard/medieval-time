@@ -51,7 +51,7 @@ function hall(ctx: BaseAudioContext, seconds = 2.6): AudioBuffer {
   return buf;
 }
 
-/** The players, on a sound context (the speakers, or a recording): what each bar and each phrase plays. */
+/** The players, on a sound context: what each bar and each phrase plays. */
 function band(ctx: BaseAudioContext, samplers: Record<Instrument, Sampler>, from: number) {
   const master = ctx.createGain(), bus = ctx.createGain(), verb = ctx.createConvolver(), wet = ctx.createGain();
   master.gain.value = 0;
@@ -113,12 +113,13 @@ function band(ctx: BaseAudioContext, samplers: Record<Instrument, Sampler>, from
 }
 
 export interface Music {
-  start(): void;
+  /** Resolves once it plays (or was stopped meanwhile); rejects when this browser cannot play it or the notes did not load. */
+  start(): Promise<void>;
   stop(): void;
   playing(): boolean;
 }
 
-export function createMusic(): Music {
+function createMusic(): Music {
   let ctx: AudioContext | null = null, players: ReturnType<typeof band> | null = null, loading: Promise<void> | null = null;
   let timer: number | undefined, on = false;
   const onVisibility = () => { if (ctx && on) void (document.hidden ? ctx.suspend() : ctx.resume()); };
@@ -138,22 +139,34 @@ export function createMusic(): Music {
     window.clearInterval(timer);
     timer = window.setInterval(tick, 250);
   };
+  /** Lets the sound context go (stopped, or it failed). */
+  const release = (c: AudioContext) => {
+    void c.close();
+    document.removeEventListener('visibilitychange', onVisibility);
+    ctx = null;
+    players = null;
+    loading = null;
+  };
   return {
     start() {
-      if (on) return;
-      on = true;
+      if (on) return loading ?? Promise.resolve();
       if (!ctx) {
         const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) return;
+        if (!Ctx) return Promise.reject(new Error('music: no AudioContext'));
         const c = (ctx = new Ctx());
         document.addEventListener('visibilitychange', onVisibility);
         // the instruments come first (a moment, once); the music starts as soon as they are here
-        loading = loadSamplers(c).then((s) => { if (ctx === c) { players = band(c, s, c.currentTime + 0.2); play(); } })
-          .catch((e) => console.warn('music: the instruments could not be loaded', e));
+        loading = loadSamplers(c).then((s) => { if (ctx === c) { players = band(c, s, c.currentTime + 0.2); play(); } }, (e) => {
+          if (ctx !== c) return; // stopped meanwhile: nobody waits for it
+          on = false;
+          release(c);
+          throw e;
+        });
       }
+      on = true;
       void ctx.resume();
       if (players) play();
-      void loading;
+      return loading ?? Promise.resolve();
     },
     stop() {
       if (!on) return;
@@ -163,29 +176,10 @@ export function createMusic(): Music {
       fadeTo(0, 1.5);
       // silent: the sound is let go, with what was already planned (none of it comes back when it starts again)
       const c = ctx;
-      window.setTimeout(() => {
-        if (on || ctx !== c) return;
-        void c.close();
-        document.removeEventListener('visibilitychange', onVisibility);
-        ctx = null;
-        players = null;
-        loading = null;
-      }, 1700);
+      window.setTimeout(() => { if (!on && ctx === c) release(c); }, 1700);
     },
-    playing: () => on,
+    playing: () => on && players !== null,
   };
-}
-
-/** A recording of the music, for listening to it outside the game: so many seconds, faded in and out. */
-export async function recordMusic(seconds: number, sampleRate = 44100): Promise<AudioBuffer> {
-  const ctx = new OfflineAudioContext(2, Math.ceil(seconds * sampleRate), sampleRate);
-  const players = band(ctx, await loadSamplers(ctx), 0.2);
-  players.master.gain.setValueAtTime(0, 0);
-  players.master.gain.linearRampToValueAtTime(LEVEL, 4);
-  players.master.gain.setValueAtTime(LEVEL, seconds - 4);
-  players.master.gain.linearRampToValueAtTime(0, seconds);
-  players.until(seconds);
-  return ctx.startRendering();
 }
 
 let shared: Music | null = null;

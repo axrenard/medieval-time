@@ -10,6 +10,7 @@ import { gainLand } from './territory';
 import { BRIDGE_SELL, bridged } from './road';
 import { addRelation, battle } from './strength';
 import { atLeast, RESOURCES, type GameState, type Neighbor, type Resource, type Temper } from './types';
+import { addEntry } from './chronicle';
 
 export { addRelation, battle, LORD_STRENGTH, ourStrength, relationLabel, taxAmount } from './strength';
 export type { RelationLabel } from './strength';
@@ -80,7 +81,6 @@ const neighbor = (s: GameState, id: number) => s.neighbors.find((n) => n.id === 
 export const waitDays = (s: GameState, n: Neighbor, action: Dealing) => Math.max(0, (n.cooldowns[action] ?? 0) - dayOf(s.tick));
 const ready = (s: GameState, n: Neighbor, action: Dealing) => waitDays(s, n, action) === 0;
 const wait = (s: GameState, n: Neighbor, action: Dealing) => { n.cooldowns[action] = dayOf(s.tick) + COOLDOWN[action]; };
-const entry = (s: GameState, key: string, params: Record<string, string | number>) => s.chronicle.push({ day: dayOf(s.tick), key, params });
 
 export function trade(s: GameState, id: number, res: Exclude<Resource, 'gold'>, side: 'buy' | 'sell'): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
@@ -139,7 +139,7 @@ export function ally(s: GameState, id: number): ActionResult {
   if (n.relation < 40) return { ok: false, reason: 'relation' };
   n.allied = true;
   wait(s, n, 'breakAlly');
-  entry(s, 'chronicle.ally', { neighbor: n.name });
+  addEntry(s, 'chronicle.ally', { neighbor: n.name });
   return { ok: true };
 }
 
@@ -152,7 +152,7 @@ export function breakAlliance(s: GameState, id: number): ActionResult {
   if (!ready(s, n, 'breakAlly')) return { ok: false, reason: 'cooldown' };
   n.allied = false;
   addRelation(n, BREAK_ALLY_RELATION);
-  entry(s, 'chronicle.ally.broken', { neighbor: n.name });
+  addEntry(s, 'chronicle.ally.broken', { neighbor: n.name });
   return { ok: true };
 }
 
@@ -172,7 +172,7 @@ export function marry(s: GameState, id: number, rng: Rng): ActionResult {
   s.villagers.push(newcomer);
   addRelation(n, 20);
   wait(s, n, 'marry');
-  entry(s, 'chronicle.marriage', { neighbor: n.name, name: leaving.name, newcomer: newcomer.name });
+  addEntry(s, 'chronicle.marriage', { neighbor: n.name, name: leaving.name, newcomer: newcomer.name });
   return { ok: true };
 }
 
@@ -194,7 +194,7 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
   if (!ready(s, n, 'raid')) return { ok: false, reason: 'cooldown' };
   wait(s, n, 'raid');
   s.stats.raids++;
-  if (n.allied) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // one does not raid an ally
+  if (n.allied) { n.allied = false; addEntry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // one does not raid an ally
   const won = battle(s, rng, n.strength);
   let killed = false;
   if (won) {
@@ -208,12 +208,13 @@ export function raid(s: GameState, id: number, rng: Rng): ActionResult & { won?:
     if (pool.length) { killVillager(s, rng.pick(pool), 'misfortune'); killed = true; }
     addRelation(n, -20);
   }
-  entry(s, won ? 'chronicle.raid.won' : killed ? 'chronicle.raid.lost' : 'chronicle.raid.repelled', { neighbor: n.name });
+  addEntry(s, won ? 'chronicle.raid.won' : killed ? 'chronicle.raid.lost' : 'chronicle.raid.repelled', { neighbor: n.name });
   return { ok: true, won };
 }
 
 /** A close ally joins the village: its land, and some of its families. */
-export function proposeUnion(s: GameState, id: number): ActionResult {
+// shortcut: the default rng (a seed of its own) is for callers not yet passing the game's rng; drop it once ui and bot pass it
+export function proposeUnion(s: GameState, id: number, rng: Rng = createRng(s.tick + id * 7919)): ActionResult {
   if (s.rank === 'hamlet') return HAMLET;
   const n = neighbor(s, id);
   if (n.absorbed) return ABSORBED;
@@ -221,9 +222,8 @@ export function proposeUnion(s: GameState, id: number): ActionResult {
   if (n.relation < ABSORB.unionRelation) return { ok: false, reason: 'relation' };
   n.absorbed = 'union';
   if (!gainLand(s, ABSORB.land, n.id)) gainLand(s, ABSORB.land, 'common');
-  const rng = createRng(s.tick + n.id * 7919);
   for (let i = 0; i < ABSORB.unionFamilies; i++) s.villagers.push(makeVillager(s, rng, { ageYears: rng.int(16, 41) }));
-  entry(s, 'chronicle.union', { neighbor: n.name });
+  addEntry(s, 'chronicle.union', { neighbor: n.name });
   return { ok: true };
 }
 
@@ -242,12 +242,12 @@ export function conquer(s: GameState, id: number, rng: Rng): ActionResult & { wo
     if (s.vassalOf === n.id) s.vassalOf = null;
     if (!gainLand(s, ABSORB.land, n.id)) gainLand(s, ABSORB.land, 'common');
     s.res.gold += ABSORB.loot + Math.floor(n.wealth / 2);
-    entry(s, 'chronicle.conquest', { neighbor: n.name });
+    addEntry(s, 'chronicle.conquest', { neighbor: n.name });
   } else {
     const pool = workforce(s).filter((v) => v.role === null);
     if (pool.length) killVillager(s, rng.pick(pool), 'misfortune');
     addRelation(n, -30);
-    entry(s, 'chronicle.conquest.lost', { neighbor: n.name });
+    addEntry(s, 'chronicle.conquest.lost', { neighbor: n.name });
   }
   return { ok: true, won };
 }
@@ -256,7 +256,7 @@ export function buyFreedom(s: GameState): ActionResult {
   if (s.vassalOf === null) return { ok: false, reason: 'notVassal' };
   if (s.res.gold < FREEDOM_PRICE) return { ok: false, reason: 'gold' };
   s.res.gold -= FREEDOM_PRICE;
-  entry(s, 'chronicle.freedom', { neighbor: neighbor(s, s.vassalOf).name });
+  addEntry(s, 'chronicle.freedom', { neighbor: neighbor(s, s.vassalOf).name });
   s.vassalOf = null;
   return { ok: true };
 }
@@ -293,7 +293,7 @@ export function seasonalDiplomacy(s: GameState, rng: Rng): void {
     // an alliance holds: an ally's friendship does not wane by itself (the way to a union)
     const step = n.temper === 'warlike' ? WARLIKE.drift : 4;
     if (!(n.allied && n.relation > target)) n.relation += Math.sign(target - n.relation) * Math.min(step, Math.abs(target - n.relation));
-    if (n.allied && n.relation <= -20) { n.allied = false; entry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // an ally turned hostile is an ally no more
+    if (n.allied && n.relation <= -20) { n.allied = false; addEntry(s, 'chronicle.ally.broken', { neighbor: n.name }); } // an ally turned hostile is an ally no more
     if (n.temper === 'warlike' && !n.allied && n.relation <= -20 && s.rank !== 'hamlet' && s.vassalOf !== n.id && !raidUnderWay(s) && rng.chance(WARLIKE.raid))
       s.events.scheduled.push({ day: dayOf(s.tick) + rng.int(1, DAYS_PER_SEASON), id: 'neighbor_raid', subject: null, neighbor: n.id });
   }

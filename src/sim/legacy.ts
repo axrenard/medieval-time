@@ -1,3 +1,4 @@
+import { REVOLT } from '../content/balance';
 import { ADULT_AGE } from './jobs';
 import { ageYears, dayOf, seasonOf } from './calendar';
 import { byRole } from './people';
@@ -41,7 +42,7 @@ export const legacyMood = (s: GameState) => Object.entries(LEGACY.mood).reduce((
 export const reputation = (s: GameState) => Object.entries(LEGACY.reputation).reduce((n, [f, k]) => n * (s.flags[f] ? k : 1), 1) * (voiceHigh(s, 'commons') ? VOICE.newcomers : 1);
 
 /** Days of deep gloom before Aldric stirs up a revolt. */
-export const revoltDays = (s: GameState) => 8 + (s.flags.aldric_wed ? LEGACY.weddedRevoltDays : 0);
+export const revoltDays = (s: GameState) => REVOLT.days + (s.flags.aldric_wed ? LEGACY.weddedRevoltDays : 0);
 
 /** The friar's school is open: its house stands (or, in an older game, it was opened before it was a building) and Anselme is there. */
 export const schoolOpen = (s: GameState) => !!byRole(s, 'friar') && (!!s.flags.school || s.buildings.some((b) => b.type === 'school' && b.built && !b.ruined));

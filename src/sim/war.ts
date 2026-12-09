@@ -9,7 +9,9 @@ import { TOWNS, townOf } from './kingdom';
 import { byRole, chief, isFace } from './people';
 import type { Rng } from './rng';
 import { pillage } from './ruins';
-import { addRelation, ourStrength } from './strength';
+import { killVillager } from './population';
+import { addEntry } from './chronicle';
+import { addRelation, battle, luck, ourStrength } from './strength';
 import { atLeast, type GameState, type TownKind } from './types';
 import { inHanse } from './hanse';
 
@@ -79,7 +81,7 @@ export function startCampaign(s: GameState, kind: TownKind, send?: WarParty): Ac
   for (const v of men) { s.villagers.splice(s.villagers.indexOf(v), 1); v.home = null; v.campaign = true; s.away.push(v); }
   s.kingdom.campaign = { town: kind, depart: d, arrive: d + TOWNS[kind].roadDays, villageMen: villageMen(s), bonus: 0, k: 1, stage: 'march' };
   addRelation(s.lord, kind === 'capital' ? WAR.kingAnger.capital : WAR.kingAnger.town);
-  s.chronicle.push({ day: d, key: 'chronicle.campaign', params: { hamlet: s.hamletName, town: townOf(s, kind).name } });
+  addEntry(s, 'chronicle.campaign', { hamlet: s.hamletName, town: townOf(s, kind).name });
   trigger(s, 'campaign_prepare');
   return { ok: true };
 }
@@ -87,10 +89,11 @@ export function startCampaign(s: GameState, kind: TownKind, send?: WarParty): Ac
 /** The soldiers come home (some may have fallen: each with that chance). */
 function homecoming(s: GameState, rng: Rng, death: number): number {
   let dead = 0;
+  const c = campaignOf(s), town = c && townOf(s, c.town).name;
   for (const v of marching(s)) {
     s.away.splice(s.away.indexOf(v), 1);
     delete v.campaign;
-    if (!isFace(v) && rng.chance(death)) { dead++; s.recentDeaths.push(day(s)); s.alerts.push({ key: 'alert.war.dead', params: { name: v.name }, day: day(s) }); continue; }
+    if (!isFace(v) && rng.chance(death)) { dead++; killVillager(s, v, 'war'); if (town) addEntry(s, 'chronicle.campaign.dead', { name: v.name, town }); continue; }
     s.villagers.push(v);
   }
   if (s.kingdom) delete s.kingdom.campaign;
@@ -105,7 +108,7 @@ function victory(s: GameState, kind: TownKind, onlyTribute = false): void {
   if (t.status === 'free' || onlyTribute) { t.status = 'tribute'; t.tributeSince ??= d; }
   else t.status = 'dominated';
   t.relation = Math.min(t.relation, -20);
-  s.chronicle.push({ day: d, key: `chronicle.town.${t.status}`, params: { hamlet: s.hamletName, town: t.name } });
+  addEntry(s, `chronicle.town.${t.status}`, { hamlet: s.hamletName, town: t.name });
 }
 
 /** The capital taken: the chief is king, the town is the heart of a kingdom. */
@@ -113,7 +116,7 @@ export function crown(s: GameState): void {
   const d = day(s), capital = townOf(s, 'capital');
   capital.status = 'dominated';
   s.rank = 'kingdom';
-  s.chronicle.push({ day: d, key: 'chronicle.rank.kingdom', params: { hamlet: s.hamletName, chief: chief(s)?.name ?? '', lord: s.lord.name, town: capital.name } });
+  addEntry(s, 'chronicle.rank.kingdom', { hamlet: s.hamletName, chief: chief(s)?.name ?? '', lord: s.lord.name, town: capital.name });
   trigger(s, 'rank_kingdom');
 }
 
@@ -130,11 +133,11 @@ export function campaignStep(s: GameState, rng: Rng, how: CampaignStep): boolean
   if (how === 'charge' || how === 'hold' || how === 'ruse') {
     const ours = campaignForce(s), theirs = enemyForce(s, c.town);
     const k = how === 'charge' ? (ours > theirs ? 1.2 : 0.85) : how === 'hold' ? (ours < theirs ? 1.15 : 0.95) : 1.15;
-    const won = ours * k * (0.8 + 0.4 * rng.next()) > theirs * (0.8 + 0.4 * rng.next());
+    const won = ours * k * luck(rng) > theirs * luck(rng);
     if (won) { c.stage = 'siege'; trigger(s, 'campaign_siege'); return true; }
     const kind = c.town;
     homecoming(s, rng, WAR.death.defeat);
-    s.chronicle.push({ day: day(s), key: 'chronicle.campaign.lost', params: { hamlet: s.hamletName, town: townOf(s, kind).name } });
+    addEntry(s, 'chronicle.campaign.lost', { hamlet: s.hamletName, town: townOf(s, kind).name });
     if (rng.chance(WAR.strikeBack.chance)) { s.kingdom!.besieger = kind; s.events.scheduled.push({ day: day(s) + WAR.strikeBack.days, id: 'town_siege', subject: null, neighbor: null }); }
     return false;
   }
@@ -154,7 +157,7 @@ export function siegeDefense(s: GameState, rng: Rng, how: 'hold' | 'ransom' | 'b
   const kind = s.kingdom?.besieger;
   if (s.kingdom) delete s.kingdom.besieger;
   if (how === 'ransom' || !kind) { s.res.gold = Math.max(0, s.res.gold - WAR.strikeBack.ransom); return true; }
-  const won = ourStrength(s) * (how === 'bell' ? WAR.bell : 1) * (0.8 + 0.4 * rng.next()) > enemyForce(s, kind) * WAR.strikeBack.k * (0.8 + 0.4 * rng.next());
+  const won = ourStrength(s) * (how === 'bell' ? WAR.bell : 1) * luck(rng) > enemyForce(s, kind) * WAR.strikeBack.k * luck(rng);
   if (!won) { pillage(s, rng, 2); s.res.gold = Math.max(0, s.res.gold - WAR.strikeBack.ransom); }
   return won;
 }
@@ -173,7 +176,7 @@ export function seasonalWar(s: GameState): void {
     if (t.kind === 'capital') continue;
     if (t.status === 'tribute' && d - (t.tributeSince ?? d) >= WAR.tributeDays) {
       t.status = 'dominated';
-      s.chronicle.push({ day: d, key: 'chronicle.town.dominated', params: { hamlet: s.hamletName, town: t.name } });
+      addEntry(s, 'chronicle.town.dominated', { hamlet: s.hamletName, town: t.name });
     }
     if (t.status !== 'free') s.res.gold += Math.round(WAR.tribute[t.status] * (t.tributeK ?? 1));
     // a town with a grudge, held down too long without a new conquest to frighten it, rises (one at a time)
@@ -200,10 +203,10 @@ export function settleTownRevolt(s: GameState, rng: Rng, how: 'crush' | 'appease
   if (!kind) return null;
   delete s.kingdom!.rebel;
   const t = townOf(s, kind), d = day(s);
-  const free = () => { t.status = 'free'; t.resent = 0; delete t.tributeSince; delete t.tributeK; t.relation = Math.min(t.relation, -20); s.chronicle.push({ day: d, key: 'chronicle.town.free', params: { hamlet: s.hamletName, town: t.name } }); };
+  const free = () => { t.status = 'free'; t.resent = 0; delete t.tributeSince; delete t.tributeK; t.relation = Math.min(t.relation, -20); addEntry(s, 'chronicle.town.free', { hamlet: s.hamletName, town: t.name }); };
   if (how === 'release') { free(); return null; }
   if (how === 'appease') { s.res.gold = Math.max(0, s.res.gold - WAR.appease); t.resent = Math.max(0, (t.resent ?? 0) - 1); t.calmed = d; return null; }
-  const won = ourStrength(s) * (0.8 + 0.4 * rng.next()) > t.strength * (0.8 + 0.4 * rng.next());
+  const won = battle(s, rng, t.strength);
   if (won) { t.resent = 0; t.calmed = d; } else free();
   return won;
 }

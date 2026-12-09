@@ -126,7 +126,7 @@ export function mountKingdom(ctx: UiContext) {
     update(s: GameState) {
       const open = ctx.panel.current();
       if (open !== 'kingdom:town' && open !== 'kingdom:site') { shown = null; return; }
-      if (document.activeElement?.tagName === 'SELECT') return; // a list open in the card: not now
+      if (ctx.panel.busy()) return;
       const now = sig(s);
       if (now !== signature) { signature = now; render(s); }
     },

@@ -4,6 +4,7 @@ import { idx, T, type GameMap } from '../sim/map';
 import { findPath } from '../sim/path';
 import { roadNearest } from '../sim/road';
 import type { GameState, Point } from '../sim/types';
+import { beside } from './roadDecor';
 
 export type VisitorKind = 'rider' | 'cart' | 'pilgrim' | 'traveller';
 
@@ -59,13 +60,8 @@ export function visitorRoute(m: GameMap, way: Point[] | null, target: Point, sid
  */
 export function laneOf(line0: Point[], dir: 1 | -1): Point[] {
   const line = dir === 1 ? line0 : [...line0].reverse();
-  return line.map((p, k) => {
-    // over a few tiles, so that the steps of the chain do not throw the walker from side to side
-    const a = line[Math.max(0, k - 3)], b = line[Math.min(line.length - 1, k + 3)];
-    const dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy) || 1;
-    // the right-hand normal, in tile space (x right-down, y left-down on screen)
-    return { x: p.x - (dy / l) * 0.2, y: p.y + (dx / l) * 0.2 };
-  });
+  // the road's normal, taken the way the walker goes, is its right-hand side
+  return line.map((_, k) => beside(line, k, 0.2));
 }
 
 /** The river's course down the middle of its bed, from one edge of the map to the other (for the boats). */

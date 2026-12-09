@@ -1,6 +1,7 @@
 import { ageYears, dayOf, DAYS_PER_SEASON, seasonOf } from './calendar';
 import { ADULT_AGE } from './jobs';
 import { EVENTS } from '../content/events';
+import { REVOLT } from '../content/balance';
 import { economyTick } from './economy';
 import { endChronicle, seasonalChronicle } from './chronicle';
 import { checkRank } from './rank';
@@ -31,8 +32,6 @@ import type { GameState } from './types';
 import { drawWeather } from './weather';
 import { seasonalVoices } from './voices';
 import { seasonalHanse } from './hanse';
-
-export const REVOLT = { below: 25, days: 8 };
 
 /** The chief's death and the people's anger: events the game must open. */
 function dailyStory(s: GameState): void {

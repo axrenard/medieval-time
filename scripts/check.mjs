@@ -1,9 +1,14 @@
 // End-to-end check of the built game in Edge (playwright-core, no browser download).
-// Usage: npm run build && node scripts/check.mjs [screenshotDir]
+// Usage: npm run build && node scripts/check.mjs [screenshotDir]   (screenshots: check-out/ by default)
+import { mkdirSync } from 'node:fs';
+import { resolve, sep } from 'node:path';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
-const outDir = process.argv[2] ?? '.';
+const outDir = resolve(process.argv[2] ?? 'check-out');
+// never into the build: dist/ is what goes online
+if ((outDir + sep).startsWith(resolve('dist') + sep)) throw new Error(`captures dans ${outDir} : refusé, dist/ part en ligne (dossier par défaut : check-out/)`);
+mkdirSync(outDir, { recursive: true });
 const failures = [];
 const check = (ok, what) => { console.log(`${ok ? 'OK  ' : 'FAIL'} ${what}`); if (!ok) failures.push(what); };
 
@@ -488,6 +493,35 @@ try {
   await page.click('[data-slot="1"] [data-play]');
   await page.waitForFunction(() => window.__mt);
   check(await st('s.hamletName') === 'Neuville', '« Jouer » charge la partie de cet emplacement');
+  // the same game opened in a second tab: that one plays and saves, the first stops saving and offers to take it back
+  {
+    const other = await context.newPage();
+    await other.goto(url);
+    await other.waitForSelector('[data-continue]');
+    await other.click('[data-continue]');
+    await other.waitForFunction(() => window.__mt);
+    const warned = await page.waitForSelector('.modal:has-text("autre onglet")', { timeout: 5000 }).then(() => true, () => false);
+    await other.evaluate(() => { window.__mt.state().tick += 7; });
+    await other.click('[data-panel=menu]');
+    await other.click('[data-action=save]');
+    const saved = await page.evaluate(() => localStorage.getItem('medieval-time/save'));
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+    const kept = await page.evaluate(() => localStorage.getItem('medieval-time/save')) === saved;
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+    // refused, then time started again by hand: the question comes back, time stays stopped
+    await page.keyboard.press('Escape');
+    const tick0 = await st('s.tick');
+    await page.click('.hud button[aria-label="Vitesse normale"]');
+    await page.waitForTimeout(1500);
+    const stopped = await page.locator('.modal:has-text("autre onglet")').count() > 0 && await st('s.tick') === tick0;
+    const otherTick = await other.evaluate(() => window.__mt.state().tick);
+    await other.close();
+    // « La reprendre ici »: the first tab loads the other's last save
+    await Promise.all([page.waitForNavigation(), page.click('.modal .btn:has-text("La reprendre ici")')]);
+    await page.waitForFunction(() => window.__mt);
+    const resumed = Math.abs((await st('s.tick')) - otherTick) <= 3;
+    check(warned && kept && stopped && resumed, `la même partie ouverte dans un second onglet : le premier s’arrête, ne sauvegarde plus et la reprend à la demande (${JSON.stringify({ warned, kept, stopped, resumed })})`);
+  }
   console.log(`info: ${Math.round(await mt(() => window.__mt.fps()))} images/s (indicatif, navigateur sans fenêtre)`);
   check(errors.length === 0, `aucune erreur dans la console${errors.length ? ' : ' + errors.join(' | ') : ''}`);
   await context.close();

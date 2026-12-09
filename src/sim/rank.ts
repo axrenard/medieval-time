@@ -4,6 +4,7 @@ import { chief } from './people';
 import { cityGoal } from './bourg';
 import { ensureKingdom } from './kingdom';
 import type { GameState } from './types';
+import { addEntry } from './chronicle';
 
 export const VILLAGE_RANK = { pop: 20 };
 
@@ -18,7 +19,7 @@ export function checkRank(s: GameState): void {
   if (s.rank === 'bourg' && cityGoal(s).every((g) => g.done)) {
     s.rank = 'city';
     ensureKingdom(s);
-    s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.city', params: { hamlet: s.hamletName } });
+    addEntry(s, 'chronicle.rank.city', { hamlet: s.hamletName });
     trigger(s, 'rank_city');
     return;
   }
@@ -26,7 +27,7 @@ export function checkRank(s: GameState): void {
   if (s.rank === 'village' && s.neighbors.length && s.neighbors.every((n) => n.absorbed)) {
     s.rank = 'bourg';
     s.bourgDay = dayOf(s.tick);
-    s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.rank.bourg', params: { hamlet: s.hamletName, chief: chief(s)?.name ?? '' } });
+    addEntry(s, 'chronicle.rank.bourg', { hamlet: s.hamletName, chief: chief(s)?.name ?? '' });
     trigger(s, 'rank_bourg');
     return;
   }

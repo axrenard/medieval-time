@@ -70,6 +70,7 @@ describe('the villages of the domain', () => {
     v.mood = 50; v.built.push('mill'); expect(delivery(s, v)).toBe(50);
     v.revolt = true; expect(delivery(s, v)).toBe(0);
     v.revolt = false; v.built = [];
+    s.res.food = 0; // room in the stores
     const food = s.res.food;
     for (const w of villagesOf(s)) if (w !== v) w.yields = 'gold';
     toDay(s, 8);

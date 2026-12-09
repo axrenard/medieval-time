@@ -65,7 +65,9 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const MUSIC_KEY = 'medieval-time/music', music = theMusic();
   let musicOn = true;
   try { musicOn = localStorage.getItem(MUSIC_KEY) !== '0'; } catch { /* a private window: on */ }
-  const startMusic = () => { if (musicOn) music.start(); };
+  // it may fail (no sound in this browser, the notes did not load): the menu then offers to start it again
+  const playMusic = () => { music.start().catch((e) => { console.warn(e); musicOn = false; toasts.push(t('ui.music.failed')); }); };
+  const startMusic = () => { if (musicOn) playMusic(); };
   if (canSound()) startMusic();
   else for (const ev of ['pointerdown', 'keydown'] as const) window.addEventListener(ev, startMusic, { once: true });
   // the tiles' grid: kept from one game to the next in this browser
@@ -75,7 +77,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   view.setGrid(gridOn);
   const menu = mountMenu(ctx, guide.open, achievements.open, {
     playing: () => musicOn,
-    toggle: () => { musicOn = !musicOn; if (musicOn) music.start(); else music.stop(); try { localStorage.setItem(MUSIC_KEY, musicOn ? '1' : '0'); } catch { /* not kept */ } return musicOn; },
+    toggle: () => { musicOn = !musicOn; if (musicOn) playMusic(); else music.stop(); try { localStorage.setItem(MUSIC_KEY, musicOn ? '1' : '0'); } catch { /* not kept */ } return musicOn; },
   }, {
     shown: () => gridOn,
     toggle: () => { gridOn = !gridOn; view.setGrid(gridOn); try { localStorage.setItem(GRID_KEY, gridOn ? '1' : '0'); } catch { /* not kept */ } return gridOn; },

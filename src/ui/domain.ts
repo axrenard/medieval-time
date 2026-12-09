@@ -20,7 +20,7 @@ const YIELDS: VillageYield[] = ['food', 'wood', 'stone', 'gold'];
 const WORKS: VillageWork[] = ['mill', 'chapel', 'palisade'];
 
 /** Runs a council action, says how it went, and redraws. */
-export function domainAct(ctx: UiContext, fn: () => ActionResult, after: () => void, ok = 'domain.ok') {
+function domainAct(ctx: UiContext, fn: () => ActionResult, after: () => void, ok = 'domain.ok') {
   const r = fn();
   ctx.toast(r.ok ? t(ok) : t(`domain.reason.${r.reason}`));
   ctx.onStateChanged();
@@ -96,8 +96,7 @@ export function mountDomain(ctx: UiContext) {
   return {
     tab, open,
     update(s: GameState) {
-      // not while a list is open (redrawing would close it)
-      if (ctx.panel.current() !== 'village:villages' || document.activeElement?.tagName === 'SELECT') return;
+      if (ctx.panel.current() !== 'village:villages' || ctx.panel.busy()) return;
       if (sig(s) !== signature) render();
     },
   };

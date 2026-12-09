@@ -229,6 +229,7 @@ describe('the others', () => {
     play(s, 'miller_flour', 'trust');
     expect(eligible(s, def('famine_trusted'))).toBe(true);
     expect(eligible(s, def('famine_fined'))).toBe(false);
+    s.res.food = 0; // room in the stores
     const food = s.res.food;
     play(s, 'famine_trusted', 'thank');
     expect(s.res.food).toBe(food + 40);

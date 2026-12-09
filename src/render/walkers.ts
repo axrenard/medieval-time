@@ -171,7 +171,12 @@ export class Walkers {
           child, homeless: !home, sick: v.sick, x: start.x, y: start.y, tx: start.x, ty: start.y, wait: this.rnd() * 2, last: start };
         this.items.set(v.id, w);
       }
-      if (w.texKey !== texKey) { w.s.texture = this.tex.villagers[texKey].texture; w.texKey = texKey; }
+      if (w.texKey !== texKey) {
+        const t = this.tex.villagers[texKey];
+        w.s.texture = t.texture;
+        w.s.pivot.set(t.pivot.x, t.pivot.y); // each look has its own feet point
+        w.texKey = texKey;
+      }
       w.child = child;
       w.homeless = !home;
       w.s.scale.set((w.s.scale.x < 0 ? -1 : 1) * (child ? 0.72 : 1), child ? 0.72 : 1);

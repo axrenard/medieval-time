@@ -17,6 +17,8 @@ export interface PanelApi {
   stash(): void;
   /** ...and comes back as it was once the event is over, so that the player does not lose the thread. */
   unstash(): void;
+  /** True while the player is using the open view (pointer down, a field or list focused): a live view waits to redraw. */
+  busy(): boolean;
 }
 
 /** One panel open at a time: on the side on computers, from the bottom on phones. */
@@ -32,7 +34,12 @@ export function createPanel(root: HTMLElement): PanelApi {
   const el = h('section', { class: 'panel frame', role: 'dialog', 'aria-labelledby': 'panel-title', hidden: true },
     h('header', {}, title, h('button', { class: 'close', 'aria-label': t('ui.close'), onclick: close }, icon('close'))), tabBar, body);
   root.append(el);
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && id) { e.preventDefault(); close(); } });
+  // not under a dialog: its own Échap answers it
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && id && !root.querySelector('.modal')) { e.preventDefault(); close(); } });
+  // a redraw between press and release would drop the click on a button that was replaced
+  let pressed = false;
+  el.addEventListener('pointerdown', () => { pressed = true; });
+  for (const ev of ['pointerup', 'pointercancel'] as const) window.addEventListener(ev, () => { pressed = false; });
   const api: PanelApi = {
     open(newId, newText, content) {
       id = newId;
@@ -49,6 +56,8 @@ export function createPanel(root: HTMLElement): PanelApi {
     },
     close,
     current: () => id,
+    // buttons keep focus after a click, so only fields and lists count (redrawing would close a list or eat typing)
+    busy: () => pressed || (['SELECT', 'INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '') && el.contains(document.activeElement)),
     definePage(key, pageTitle, tabs) { pages.push({ key, title: pageTitle, tabs }); },
     page: () => pageOf(id)?.key ?? id,
     stash() {

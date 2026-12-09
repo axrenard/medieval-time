@@ -67,6 +67,8 @@ function migrate(s: GameState): GameState {
   if (s.jobTargets) for (const j of JOBS) s.jobTargets[j] ??= 0;
   if (s.res && typeof s.res.tools !== 'number') s.res.tools = START_RESOURCES.tools;
   if (s.res) for (const r of GOODS) if (typeof s.res[r] !== 'number') s.res[r] = 0;
+  // NaN is saved as null: an empty store, not a broken save
+  if (s.res) for (const r of RESOURCES) if (!Number.isFinite(s.res[r])) s.res[r] = 0;
   const council = s.buildings.find((b) => b.type === 'council');
   if (council && !s.buildings.some((b) => b.type === 'square')) {
     const c = council.x + 1, x = SQUARE_AT.x(c), y = SQUARE_AT.y(c);
@@ -132,6 +134,8 @@ export interface SaveStore {
 }
 
 export function createStore(storage: Storage | null, key = SAVE_KEY): SaveStore {
+  /** the stored save as this store last read it fine or wrote it: no need to check it again */
+  let known: string | null = null;
   return {
     available: storage !== null,
     load() {
@@ -139,17 +143,19 @@ export function createStore(storage: Storage | null, key = SAVE_KEY): SaveStore 
       let raw: string | null;
       try { raw = storage.getItem(key); } catch { return null; }
       if (raw === null) return null;
-      try { return deserialize(raw); } catch (e) { return e instanceof SaveError ? e.reason : 'corrupt'; }
+      try { const g = deserialize(raw); known = raw; return g; } catch (e) { return e instanceof SaveError ? e.reason : 'corrupt'; }
     },
     save(s) {
       if (!storage) return false;
       try {
         const prev = storage.getItem(key);
-        if (prev !== null) {
+        if (prev !== null && prev !== known) {
           // Never overwrite an unreadable save without keeping a copy.
           try { deserialize(prev); } catch { storage.setItem(key + '/backup', prev); }
         }
-        storage.setItem(key, serialize(s));
+        const json = serialize(s);
+        storage.setItem(key, json);
+        known = json;
         return true;
       } catch {
         return false;

@@ -4,8 +4,6 @@ import { clampZoom, isTap } from './gesture';
 import { screenToTile, TILE_H, TILE_W } from './iso';
 import type { ViewRect } from './terrain';
 
-export { clampZoom, isTap, ZOOM_MAX, ZOOM_MIN } from './gesture';
-
 type Press = { x: number; y: number; t: number };
 
 /** Pan (drag), zoom (wheel, pinch) and tap detection on the world container. */

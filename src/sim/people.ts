@@ -1,5 +1,6 @@
 import { dayOf } from './calendar';
 import type { GameState, Role, Villager } from './types';
+import { addEntry } from './chronicle';
 
 export const chief = (s: GameState): Villager | null => s.villagers.find((v) => v.role === 'chief') ?? null;
 export const byRole = (s: GameState, role: Role): Villager | null => s.villagers.find((v) => v.role === role) ?? null;
@@ -25,5 +26,5 @@ export function crown(s: GameState, v: Villager, chronicleKey = 'chronicle.succe
   v.work = null;
   v.workDist = 0;
   s.lateChief = null;
-  s.chronicle.push({ day: dayOf(s.tick), key: chronicleKey, params: { name: v.name } });
+  addEntry(s, chronicleKey, { name: v.name });
 }

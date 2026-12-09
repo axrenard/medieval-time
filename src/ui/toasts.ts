@@ -41,6 +41,7 @@ export function mountToasts(root: HTMLElement) {
         shown.add(a);
         const params = { ...a.params };
         if (typeof params.building === 'string') params.building = t(`building.${params.building}.name`);
+        if (typeof params.res === 'string') params.res = t(`res.${params.res}`).toLowerCase();
         push(t(a.key, params));
       }
     },

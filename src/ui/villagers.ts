@@ -212,6 +212,7 @@ export function mountVillagers(ctx: UiContext) {
         if (live) setText(live as HTMLElement, out.live!);
         return;
       }
+      if (ctx.panel.busy()) return;
       signature = out.sig;
       ctx.panel.open(cur, out.title, out.body());
     },

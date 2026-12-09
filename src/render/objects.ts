@@ -8,11 +8,10 @@ import { cutOffNow } from '../sim/jobs';
 import type { Building, GameState, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { roadDecor, underBuilding } from './roadDecor';
-import type { ViewRect } from './terrain';
+import { overlaps, type ViewRect } from './terrain';
 import { sprite, type Tex, type Textures } from './textures';
 
 const OVERLORD_COLOURS = [0x2f4f8e, 0x6a2f8e, 0x2f7a3a, 0x8e6a2f];
-const overlaps = (a: ViewRect, b: ViewRect) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
 
 function boundsOf(s: Sprite, t: Tex): ViewRect {
   const l = s.x - t.pivot.x * s.scale.x, top = s.y - t.pivot.y * s.scale.y;
@@ -62,7 +61,6 @@ export class ObjectLayer {
   readonly chimneys = new Map<number, { x: number; y: number }>();
   readonly fires = new Map<number, { x: number; y: number }>();
   private winter = false;
-  private season: Season = 0;
 
   constructor(private state: GameState, private tex: Textures) {
     const { map } = state;
@@ -138,7 +136,6 @@ export class ObjectLayer {
   /** Add, update or remove building sprites to match the state. */
   syncBuildings(state: GameState, season: Season): void {
     this.state = state;
-    this.season = season;
     const seen = new Set<number>();
     for (const b of state.buildings) {
       seen.add(b.id);
@@ -174,6 +171,7 @@ export class ObjectLayer {
       else this.chimneys.delete(b.id);
       const fire = square ? this.tex.squares[state.rank][season].fire : b.built ? this.tex.buildings[season][b.type].fire : null;
       if (fire) this.fires.set(b.id, { x: e.s.x + fire.x, y: e.s.y + fire.y });
+      else this.fires.delete(b.id);
     }
     for (const [id, e] of this.buildings)
       if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); this.fires.delete(id); }
@@ -207,20 +205,22 @@ export class ObjectLayer {
   }
 
   /** A red sign over each building nobody can walk to any more (Axel, 02/12). */
-  private cutSigns = new Map<number, Graphics>();
+  private cutSigns = new Map<number, { g: Graphics; key: string }>();
   private syncCutOff(state: GameState): void {
     const cut = cutOffNow(state);
-    for (const [id, g] of this.cutSigns) if (!cut.has(id)) { g.destroy(); this.cutSigns.delete(id); }
+    for (const [id, c] of this.cutSigns) if (!cut.has(id)) { c.g.destroy(); this.cutSigns.delete(id); }
     for (const id of cut) {
       const b = state.buildings.find((x) => x.id === id), e = this.buildings.get(id);
-      if (!b || !e || this.cutSigns.has(id)) continue;
+      // placed again when the picture changes (the scaffold becomes the building)
+      if (!b || !e || this.cutSigns.get(id)?.key === e.key) continue;
+      this.cutSigns.get(id)?.g.destroy();
       const [w, h] = BUILDINGS[b.type].size;
       const g = new Graphics().circle(0, 0, 11).fill(0xb3261e).stroke({ width: 2, color: 0xfff3d6 })
         .roundRect(-1.6, -7, 3.2, 8.5, 1.4).fill(0xffffff).circle(0, 4.6, 1.8).fill(0xffffff);
       g.position.set(tileToScreen(b.x + w / 2, b.y + h / 2).x, e.s.y - e.s.pivot.y + 4);
       g.zIndex = 1e6;
       this.container.addChild(g);
-      this.cutSigns.set(id, g);
+      this.cutSigns.set(id, { g, key: e.key });
     }
   }
 
@@ -289,6 +289,4 @@ export class ObjectLayer {
     for (const n of this.nature)
       if (n.kind === 'trees' && n.s.visible) n.s.skew.x = Math.sin(timeMs / 1100 + n.s.x * 0.05) * 0.035;
   }
-
-  get currentSeason(): Season { return this.season; }
 }

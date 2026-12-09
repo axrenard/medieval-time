@@ -113,6 +113,8 @@ export interface Kingdom {
   villages: DomainVillage[];
   /** a village lost in revolt: its site is free again on that day */
   lostSites?: Record<number, number>;
+  /** the id the next founded village takes (ids are never reused: events may still name a village released) */
+  nextVillage?: number;
   caravans: Caravan[];
   /** the army in the field against a town */
   campaign?: { town: TownKind; depart: number; arrive: number; villageMen: number; bonus: number; k: number; stage: 'march' | 'battle' | 'siege' };

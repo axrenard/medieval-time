@@ -189,4 +189,5 @@ export const frBourg: Record<string, string> = {
   'market.reason.gold': 'Pas assez d’écus.',
   'market.reason.stock': 'Pas assez en réserve.',
   'market.reason.rank': 'Seul un bourg tient marché.',
+  'market.reason.storage': 'Les réserves sont pleines : bâtissez un entrepôt.',
 };

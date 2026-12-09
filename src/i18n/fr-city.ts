@@ -178,6 +178,7 @@ export const frCity: Record<string, string> = {
   'event.royal_war_return.result.back': 'On sonne les cloches pour les vivants, on prie pour les autres.',
   'alert.war.dead': '{name} n’est pas revenu de la guerre du roi.',
   'chronicle.war.dead': '{name} tombe à la guerre du roi {lord}.',
+  'chronicle.campaign.dead': '{name} tombe devant {town}.',
   'event.captain_settles.title': 'Le capitaine',
   'event.captain_settles.text': 'Un homme couturé de cicatrices se présente à l’arsenal : Bertrand, vingt ans de guerres, cherche une ville à servir. Il parle peu, regarde les remparts, et hoche la tête.',
   'event.captain_settles.choice.welcome': 'Lui confier l’arsenal',

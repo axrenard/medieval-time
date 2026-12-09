@@ -38,8 +38,10 @@ export function ourStrength(s: GameState): number {
     + (s.buildings.some((b) => b.type === 'keep' && b.built && !b.ruined) ? LUXURY.keep : 0);
 }
 
+/** Some luck: a factor of 0.8 to 1.2. */
+export const luck = (rng: Rng) => 0.8 + 0.4 * rng.next();
 /** A fight told, not shown: some luck on both sides. */
-export const battle = (s: GameState, rng: Rng, enemy: number) => ourStrength(s) * (0.8 + 0.4 * rng.next()) > enemy * (0.8 + 0.4 * rng.next());
+export const battle = (s: GameState, rng: Rng, enemy: number) => ourStrength(s) * luck(rng) > enemy * luck(rng);
 
 /** What the lord asks each year: 2 gold or 3 food a head (half again for a greedy lord). */
 export function taxAmount(s: GameState): { gold: number; food: number } {

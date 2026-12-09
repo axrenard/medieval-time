@@ -69,7 +69,7 @@ export function mountDiplomacy(ctx: UiContext) {
           : btn(t('dip.ally'), () => act(() => ally(s, n.id), 'dip.ok.ally')),
         deal(t('dip.marry'), 'marry', () => ctx.withRng((rng) => marry(s, n.id, rng)), 'dip.ok.marry'),
         deal(t('dip.claim'), 'claim', () => claimLand(s, n.id), 'dip.ok.claim', 'btn ghost', () => ctx.confirm(t('dip.claim.confirm', { neighbor: n.name }), t('dip.claim'), true)),
-        btn(t('dip.union'), async () => { if (await ctx.confirm(t('dip.union.confirm', { neighbor: n.name }), t('dip.union'))) act(() => proposeUnion(s, n.id), 'dip.ok.union'); }),
+        btn(t('dip.union'), async () => { if (await ctx.confirm(t('dip.union.confirm', { neighbor: n.name }), t('dip.union'))) act(() => ctx.withRng((rng) => proposeUnion(s, n.id, rng)), 'dip.ok.union'); }),
         deal(t('dip.conquer'), 'conquer', () => { const r = ctx.withRng((rng) => conquer(s, n.id, rng)); return r.ok && !r.won ? { ok: false, reason: 'conquerLost' } : r; }, 'dip.ok.conquer', 'btn danger',
           () => ctx.confirm(t('dip.conquer.confirm', { neighbor: n.name }), t('dip.conquer'), true)),
         deal(t('dip.raid'), 'raid', () => { const r = ctx.withRng((rng) => raid(s, n.id, rng)); return r.ok && !r.won ? { ok: false, reason: 'raidLost' } : r; }, 'dip.ok.raid', 'btn danger',
@@ -153,7 +153,6 @@ export function mountDiplomacy(ctx: UiContext) {
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('diplomacy', t('ui.diplomacy'), body); },
-    // not while a drop-down list is open: redrawing it would close it under the pointer
-    update(s: GameState) { if (ctx.panel.current() === 'diplomacy' && sig(s) !== signature && !(document.activeElement instanceof HTMLSelectElement && body.contains(document.activeElement))) render(s); },
+    update(s: GameState) { if (ctx.panel.current() === 'diplomacy' && !ctx.panel.busy() && sig(s) !== signature) render(s); },
   };
 }

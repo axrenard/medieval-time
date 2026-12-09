@@ -62,6 +62,7 @@ export function mountHud(root: HTMLElement, ctx: UiContext, openFigures: () => v
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(publish).observe(bar);
   publish();
 
+  let flowKey = '';
   return {
     update(s: GameState) {
       const cap = storageCapacity(s);
@@ -71,15 +72,20 @@ export function mountHud(root: HTMLElement, ctx: UiContext, openFigures: () => v
       for (const r of ALL) {
         setText(res[r].value, String(Math.floor(s.res[r])));
         res[r].el.classList.toggle('low', RESOURCES.includes(r) && (r === 'tools' ? s.res.tools < 2 : r !== 'gold' && s.res[r] < 10));
-        if (r === 'tools') res[r].el.title = t('ui.tools');
-        else if (r !== 'gold') res[r].el.title = `${t(`res.${r}`)} — ${t('ui.storage', { n: cap })}`;
       }
-      const { made, used } = dailyBalance(s);
-      for (const r of FLOWS) {
-        const net = made[r] - used[r];
-        setText(rates[r], `${signed(net)}/j`);
-        rates[r].classList.toggle('down', net < -0.05);
-        res[r].el.title += `\n${t('ui.rate', { made: num(made[r]), used: num(used[r]) })}${r === 'food' ? `\n${t('ui.foodRate')}` : ''}`;
+      // the flows and their titles: worked out again only when the day or what they hang on changes (not 10 times a second);
+      // shortcut: productivity drifting within a day (mood, health) shows the next day
+      const key = [Math.floor(dayOf(s.tick)), s.weather, s.rank, cap, s.buildings.filter((b) => b.built && !b.ruined).length, s.villagers.map((v) => `${v.job}${v.work}${v.sick ? '!' : ''}${v.happiness < 30 ? '-' : ''}`).join(),
+        s.buffs.map((b) => b.id + b.until).join(), JSON.stringify(s.flags), JSON.stringify(s.voices ?? null)].join('|');
+      if (key !== flowKey) {
+        flowKey = key;
+        const { made, used } = dailyBalance(s);
+        for (const r of FLOWS) {
+          const net = made[r] - used[r];
+          setText(rates[r], `${signed(net)}/j`);
+          rates[r].classList.toggle('down', net < -0.05);
+          res[r].el.title = `${r === 'tools' ? t('ui.tools') : `${t(`res.${r}`)} — ${t('ui.storage', { n: cap })}`}\n${t('ui.rate', { made: num(made[r]), used: num(used[r]) })}${r === 'food' ? `\n${t('ui.foodRate')}` : ''}`;
+        }
       }
       const housing = housingCapacity(s);
       setText(pop.value, `${s.villagers.length}/${housing}`);

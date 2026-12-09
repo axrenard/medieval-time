@@ -2,7 +2,7 @@ import { occupancy, rectOf } from './grid';
 import { idx, inBounds, neighborOwner, OWNER_COMMON, OWNER_HAMLET } from './map';
 import { dayOf } from './calendar';
 import { trigger } from './events';
-import { createRng } from './rng';
+import { createRng, type Rng } from './rng';
 import { gateOf, gateSpot } from './trail';
 import { addRelation } from './strength';
 import { atLeast, type GameState } from './types';
@@ -110,7 +110,8 @@ export function clearCommons(s: GameState): LandResult {
 export const SETTLERS = { chance: 0.5 };
 
 /** Buy land from the lord, unless he scorns the village. */
-export function buyLand(s: GameState): LandResult {
+// shortcut: the default rng (a seed of its own) is for callers not yet passing the game's rng; drop it once ui passes ctx.withRng
+export function buyLand(s: GameState, rng: Rng = createRng(s.tick * 31 + s.seed)): LandResult {
   const b = landDeal(s, 'buy');
   if (s.rank === 'hamlet') return { ok: false, reason: 'hamlet' };
   if (wait(s, 'buy')) return { ok: false, reason: 'cooldown' };
@@ -119,7 +120,7 @@ export function buyLand(s: GameState): LandResult {
   if (!gainLand(s, b.tiles, 'common')) return { ok: false, reason: 'noLand' };
   s.res.gold -= b.gold;
   s.landWait = { ...s.landWait, buy: dayOf(s.tick) + b.days };
-  if (createRng(s.tick * 31 + s.seed).chance(SETTLERS.chance)) trigger(s, 'land_settlers');
+  if (rng.chance(SETTLERS.chance)) trigger(s, 'land_settlers');
   return { ok: true };
 }
 

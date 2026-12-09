@@ -57,6 +57,6 @@ export function mountFestivals(ctx: UiContext) {
   }
   return {
     open() { render(ctx.getState()); ctx.panel.open('festivals', t('ui.festivals'), body); },
-    update(s: GameState) { if (ctx.panel.current() === 'festivals' && sig(s) !== signature) render(s); },
+    update(s: GameState) { if (ctx.panel.current() === 'festivals' && !ctx.panel.busy() && sig(s) !== signature) render(s); },
   };
 }

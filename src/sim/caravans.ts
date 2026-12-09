@@ -2,6 +2,7 @@
 // by the road (the restored relay lets two go at once) or by the river (with a port, to the port town only: more lots,
 // fewer days). Robbers may take half of it on the way, fewer with an escort of men at arms.
 import { dayOf } from './calendar';
+import { spill } from './economy';
 import { BASE_PRICE, lotOf, type ActionResult } from './diplomacy';
 import { builtHere, innOpen } from './road';
 import type { Rng } from './rng';
@@ -104,6 +105,7 @@ export function dailyCaravans(s: GameState, rng: Rng): void {
     const k = c.robbed ? 0.5 : 1;
     s.res.gold += Math.floor(c.gold * k);
     for (const [r, n] of entries(c.buy)) { const got = Math.floor(n * lotOf(r) * k); s.res[r] += got; if (r === 'spice') s.stats.spiceBought += got; }
+    spill(s);
     s.stats.caravans++;
     for (const v of s.away.filter((x) => x.caravan === c.id)) {
       s.away.splice(s.away.indexOf(v), 1);

@@ -36,6 +36,7 @@ export const voiceLow = (s: GameState, v: Voice) => heard(s) && voiceOf(s, v) <=
 export function seasonalVoices(s: GameState, rng: Rng): void {
   const d = dayOf(s.tick);
   if (voiceLow(s, 'guilds') && !buffActive(s, 'strike')) {
+    s.buffs = s.buffs.filter((b) => b.until > d); // drop the buffs gone by
     s.buffs.push({ id: 'strike', until: d + VOICE.strikeDays });
     s.alerts.push({ key: 'alert.strike', day: d });
   }

@@ -1,7 +1,9 @@
 // The home page's backdrop: a little town on an island of meadow, made of the game's own building pictures,
 // before a dawn sky and blue hills.
-const ART = Object.fromEntries(Object.entries(import.meta.glob('../render/art/*.svg', { query: '?raw', import: 'default', eager: true }) as Record<string, string>)
-  .map(([path, svg]) => [path.split('/').pop()!.slice(0, -4), svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')]));
+import { SVGS } from '../render/art';
+
+const ART = Object.fromEntries(Object.entries(SVGS)
+  .map(([name, svg]) => [name, svg.replace(/^[\s\S]*?<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '')]));
 
 /** Tile → picture: the game's isometric projection. */
 const P = (x: number, y: number) => [(x - y) * 32, (x + y) * 16];

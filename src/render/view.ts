@@ -18,7 +18,6 @@ export interface Frame { dtMs: number; dayFraction: number }
 
 export interface GameView {
   camera: Camera;
-  objects: ObjectLayer;
   textures: Textures;
   world: Container;
   /** Call after buildings or jobs change (placed, built, demolished, new day). */
@@ -33,12 +32,12 @@ export interface GameView {
   setGrid(on: boolean): void;
   /** A villager as drawn on the map, in their clothes: a picture for a window (the event's speaker). */
   portrait(state: GameState, v: Villager): HTMLCanvasElement;
-  destroy(): void;
 }
 
 export function createView(app: Application, state: GameState): GameView {
   const textures = createTextures(app.renderer);
-  const world = new Container();
+  // own render group: the camera's pan and zoom move it on the GPU, without touching its children's transforms
+  const world = new Container({ isRenderGroup: true });
   const terrain = new TerrainLayer(state, textures);
   const objects = new ObjectLayer(state, textures);
   const walkers = new Walkers(objects.container, textures);
@@ -86,7 +85,7 @@ export function createView(app: Application, state: GameState): GameView {
   window.addEventListener('resize', () => (camera.changed = true));
 
   return {
-    camera, objects, textures, world, sync,
+    camera, textures, world, sync,
     setGrid: (on) => {
       if (on && !gridDrawn) {
         gridDrawn = true;
@@ -122,6 +121,5 @@ export function createView(app: Application, state: GameState): GameView {
     pickVillager: (p) => walkers.pick(p, Math.max(12, (window.matchMedia?.('(pointer: coarse)').matches ? 24 : 14) / camera.zoom)),
     pickBuilding: (p) => objects.pickBuilding(p),
     setShown(on) { world.visible = on; effects.sky.visible = on; camera.active = on; camera.changed = true; },
-    destroy: () => world.destroy({ children: true }),
   };
 }

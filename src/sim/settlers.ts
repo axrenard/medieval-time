@@ -4,6 +4,7 @@ import { addRelation, type ActionResult } from './diplomacy';
 import { trigger } from './events';
 import { housingCapacity } from './housing';
 import { atLeast, type GameState, type Temper } from './types';
+import { addEntry } from './chronicle';
 
 /** The crier: a family found in the towns around (three, more if the village is happy); dearer each time, once a season. */
 export const CRIER = { price: 60, growth: 1.5, everyDays: DAYS_PER_SEASON, travelDays: 4, minBeds: 3 };
@@ -55,7 +56,7 @@ export function buyFreeFair(s: GameState): ActionResult {
   s.res.gold -= FREE_FAIR.price;
   s.flags.freeFair = true;
   addRelation(s.lord, FREE_FAIR.relation);
-  s.chronicle.push({ day: dayOf(s.tick), key: 'chronicle.freeFair', params: { hamlet: s.hamletName } });
+  addEntry(s, 'chronicle.freeFair', { hamlet: s.hamletName });
   return { ok: true };
 }
 

@@ -5,6 +5,7 @@
 import { VILLAGE_NAMES } from '../content/names';
 import { ageYears, dayOf, DAYS_PER_SEASON, DAYS_PER_YEAR } from './calendar';
 import type { ActionResult } from './diplomacy';
+import { spill } from './economy';
 import { trigger } from './events';
 import { housingCapacity } from './housing';
 import { ADULT_AGE } from './jobs';
@@ -12,6 +13,7 @@ import { isFamily } from './people';
 import type { Rng } from './rng';
 import { makeVillager } from './state';
 import type { DomainVillage, GameState, VillageTax, VillageWork, VillageYield } from './types';
+import { addEntry } from './chronicle';
 
 export const DOMAIN = {
   sites: 6,
@@ -96,9 +98,10 @@ export function foundVillage(s: GameState, site: number, _rng: Rng): ActionResul
   s.villagers = s.villagers.filter((v) => !family.includes(v));
   const used = new Set([...villagesOf(s).map((v) => v.name), ...s.neighbors.map((n) => n.name)]);
   const name = VILLAGE_NAMES.find((n) => !used.has(n)) ?? `${s.hamletName}-le-Neuf`;
-  const id = Math.max(-1, ...villagesOf(s).map((v) => v.id), ...s.neighbors.map((n) => n.id)) + 1;
+  const id = Math.max(s.kingdom.nextVillage ?? 0, ...villagesOf(s).map((v) => v.id + 1), ...s.neighbors.map((n) => n.id + 1));
+  s.kingdom.nextVillage = id + 1;
   s.kingdom.villages.push({ id, name, site, origin: 'founded', pop: DOMAIN.found.pop, mood: DOMAIN.found.mood, tax: 'normal', yields: 'food', built: [], provost: null, cooldowns: {} });
-  s.chronicle.push({ day: day(s), key: 'chronicle.village.founded', params: { village: name, hamlet: s.hamletName } });
+  addEntry(s, 'chronicle.village.founded', { village: name, hamlet: s.hamletName });
   return OK;
 }
 
@@ -197,7 +200,7 @@ export function settleRevolt(s: GameState, id: number, how: 'crush' | 'concede' 
     if (v.provost) recallProvost(s, id);
     s.kingdom.villages = s.kingdom.villages.filter((x) => x !== v);
     (s.kingdom.lostSites ??= {})[v.site] = day(s) + DOMAIN.lostDays;
-    s.chronicle.push({ day: day(s), key: 'chronicle.village.lost', params: { village: v.name, hamlet: s.hamletName } });
+    addEntry(s, 'chronicle.village.lost', { village: v.name, hamlet: s.hamletName });
   }
 }
 
@@ -210,10 +213,11 @@ export function seasonalDomain(s: GameState, rng: Rng): void {
     if (v.requisition && v.requisition.until <= d) delete v.requisition;
     if (v.concession !== undefined && v.concession <= d) delete v.concession;
     s.res[v.yields] += delivery(s, v);
+    spill(s);
     // the young of a happy village come to town (first day of spring), if there are beds
     if (d % DAYS_PER_YEAR === 0 && v.mood >= DOMAIN.youths.mood && housingCapacity(s) - s.villagers.length >= DOMAIN.youths.n) {
       for (let i = 0; i < DOMAIN.youths.n; i++) s.villagers.push(makeVillager(s, rng, { ageYears: 16 + rng.int(0, 5) }));
-      s.chronicle.push({ day: d, key: 'chronicle.youths', params: { village: v.name, hamlet: s.hamletName } });
+      addEntry(s, 'chronicle.youths', { village: v.name, hamlet: s.hamletName });
     }
     // the season gone by: a happy village grew, a gloomy one lost people; then its mood moves toward what it is given
     if (v.mood >= DOMAIN.grow) v.pop = Math.min(DOMAIN.maxPop, v.pop + 1);

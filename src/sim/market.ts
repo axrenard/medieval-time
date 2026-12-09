@@ -5,6 +5,7 @@ import { MARKET_SHARE } from './strength';
 import { BRIDGE_SELL, bridged, builtHere } from './road';
 import { atLeast, type GameState, type Resource } from './types';
 import { inHanse } from './hanse';
+import { storageCapacity } from './economy';
 
 export type Goods = Exclude<Resource, 'gold'>;
 export const MARKET_GOODS: Goods[] = ['food', 'wood', 'stone', 'tools', 'wool', 'cloth', 'beer', 'iron', 'bread', 'ashlar', 'spice'];
@@ -38,6 +39,8 @@ export function marketTrade(s: GameState, res: Goods, side: 'buy' | 'sell'): Act
   const m = market(s), p = marketPrice(s, res, side), lot = lotOf(res), f = m.prices[res] ?? 1;
   if (side === 'buy') {
     if (s.res.gold < p) return { ok: false, reason: 'gold' };
+    // tools take no room in the storehouse
+    if (res !== 'tools' && s.res[res] + lot > storageCapacity(s)) return { ok: false, reason: 'storage' };
     s.res.gold -= p;
     s.res[res] += lot;
     if (res === 'spice') s.stats.spiceBought += lot;

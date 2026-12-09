@@ -40,6 +40,6 @@ export function mountChronicle(ctx: UiContext) {
 
   return {
     open() { render(ctx.getState()); ctx.panel.open('chronicle', t('ui.chronicle'), body); },
-    update(s: GameState) { if (ctx.panel.current() === 'chronicle' && s.chronicle.length !== drawn) render(s); },
+    update(s: GameState) { if (ctx.panel.current() === 'chronicle' && !ctx.panel.busy() && s.chronicle.length !== drawn) render(s); },
   };
 }
