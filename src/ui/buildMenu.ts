@@ -27,13 +27,15 @@ const fenceState = (s: GameState, type: Fence): 'standing' | 'site' | 'ruined' |
   return g ? (g.ruined ? 'ruined' : 'site') : null;
 };
 
-/** Enough to pay for it, not a second fence of a kind, and the rank it needs. */
+/** Out of reach whatever the stores: a second fence of a kind, or the rank it needs not reached. */
+const locked = (s: GameState, type: BuildingType) => !!(isFence(type) && fenceState(s, type))
+  || !!(BUILDINGS[type].village && s.rank === 'hamlet')
+  || !!(BUILDINGS[type].bourg && !atLeast(s.rank, 'bourg'))
+  || !!(BUILDINGS[type].city && !atLeast(s.rank, 'city'));
+
+/** Enough to pay for it, and not locked. */
 const affordable = (s: GameState, type: BuildingType) =>
-  (Object.entries(costOf(s, type)) as [Resource, number][]).every(([r, n]) => s.res[r] >= n)
-  && !(isFence(type) && fenceState(s, type))
-  && !(BUILDINGS[type].village && s.rank === 'hamlet')
-  && !(BUILDINGS[type].bourg && !atLeast(s.rank, 'bourg'))
-  && !(BUILDINGS[type].city && !atLeast(s.rank, 'city'));
+  (Object.entries(costOf(s, type)) as [Resource, number][]).every(([r, n]) => s.res[r] >= n) && !locked(s, type);
 
 /** A building of the story: on the menu once its event unlocked it; « nouveau » until one is placed. */
 const unlocked = (s: GameState, type: BuildingType) => !BUILDINGS[type].unlock || !!s.flags[`unlock_${type}`];
@@ -91,6 +93,10 @@ export function mountBuildMenu(ctx: UiContext) {
   const fenceKeys: Record<string, string> = {};
   const refresh = (s: GameState) => { if (openKey(s) !== opened) show(); items.forEach((i) => {
     i.el.setAttribute('aria-disabled', String(!affordable(s, i.type)));
+    // not reached yet (rank, a fence already there) is greyed; only too dear shows the missing amounts in red (revue design, 11/12)
+    const cost = costOf(s, i.type);
+    i.el.toggleAttribute('data-locked', locked(s, i.type));
+    for (const a of i.cost.querySelectorAll<HTMLElement>('[data-res]')) a.classList.toggle('short', s.res[a.dataset.res as Resource] < (cost[a.dataset.res as Resource] ?? 0));
     i.el.querySelector<HTMLElement>('.tag.new')?.toggleAttribute('hidden', !isNew(s, i.type));
     // the rank tag only while the rank is not reached
     const tag = i.el.querySelector<HTMLElement>('[data-rank]');

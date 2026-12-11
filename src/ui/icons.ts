@@ -128,5 +128,5 @@ export const WEATHER_ICON: Record<Weather, IconName> = { normal: 'normal', rain:
 /** A cost as small icons: "20 [wood]  10 [stone]" (sign '−' for what is paid). */
 export function costNodes(cost: Partial<Record<Resource, number>>, sign = ''): HTMLElement {
   const parts = (Object.entries(cost) as [Resource, number][]).filter(([, n]) => n);
-  return h('span', { class: 'cost' }, ...parts.flatMap(([r, n], i) => [i ? ' ' : '', h('span', { class: 'amount' }, `${sign}${n}`, icon(RES_ICON[r]))]));
+  return h('span', { class: 'cost' }, ...parts.flatMap(([r, n], i) => [i ? ' ' : '', h('span', { class: 'amount', 'data-res': r }, `${sign}${n}`, icon(RES_ICON[r]))]));
 }

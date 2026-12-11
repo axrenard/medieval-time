@@ -93,7 +93,10 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .item .name { font: 600 16px var(--serif); }
 .item .sub { color: var(--ink-soft); font-size: 13px; grid-column: 1 / -1; }
 .item .cost { font-size: 13px; white-space: nowrap; }
-.item[aria-disabled='true'] { opacity: 0.45; }
+.item[aria-disabled='true'] { cursor: not-allowed; }
+/* not reached yet (rank, fence already there): greyed; only too dear: readable, the missing amounts in red (revue design, 11/12) */
+.item[data-locked] { opacity: 0.5; }
+.item .amount.short { color: var(--red); font-weight: 700; }
 /* the rank a building needs, while it is not reached */
 .item .tag[data-rank] { margin-left: 8px; font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: 0.04em; padding: 2px 6px; border-radius: 4px; background: var(--parchment-deep); color: var(--ink-soft); vertical-align: 2px; }
 /* a building of the story, just unlocked by its event: « nouveau » on it and a dot on its group */
@@ -174,7 +177,7 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
   .has-banner .panel { max-height: calc(100% - var(--hud-bottom, 130px) - 88px - 78px); }
 }
 /* a phone sideways (Axel, 02/12): an open panel takes the right half from top to bottom, the top bar the left half */
-@media (max-height: 500px) and (min-width: 701px) and (pointer: coarse) {
+@media (max-height: 500px) and (pointer: coarse) {
   /* the top bar's first line holds the resources, a short date and the speeds (Axel, 03/12); the goods go under it */
   .hud { flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 2px 8px; padding: 3px 8px; }
   .hud .res.main { flex-basis: auto; order: 0; gap: 2px 8px; font-size: 14px; }
@@ -210,12 +213,14 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .modal.event .result { font: italic 17px/1.45 var(--serif); margin: 0 0 14px; }
 
 /* story: tutorial card */
-.tutorial { position: absolute; top: 70px; left: 8px; width: 300px; padding: 10px 12px; }
+.tutorial { position: absolute; top: calc(var(--hud-bottom, 62px) + 8px); left: 8px; width: 300px; padding: 10px 12px; }
+/* under the "no save" banner, not over it */
+.has-banner .tutorial { top: calc(var(--hud-bottom, 62px) + 72px); }
 .tutorial[hidden] { display: none; }
 .tutorial .voice { font: 600 14px var(--serif); color: var(--ink-soft); }
 .tutorial h3 { margin: 2px 0 4px; font: 600 17px var(--serif); }
 .tutorial p { margin: 0 0 8px; font-size: 14px; }
-.tutorial .btn { min-height: 36px; font-size: 13px; }
+.tutorial .btn { font-size: 13px; }
 
 /* story: chronicle */
 .chron h3 { margin: 12px 0 4px; font: 600 15px var(--serif); color: var(--ink-soft); }
@@ -225,9 +230,15 @@ dl.stats dd { margin: 0; font-weight: 600; text-align: right; }
 .hud .place { font: 600 15px var(--serif); white-space: nowrap; }
 
 @media (max-width: 700px) {
-  .tutorial { top: auto; bottom: 80px; left: 6px; right: 6px; width: auto; }
-  .tutorial .btn { min-height: var(--tap); }
-  .hud .time { flex-wrap: wrap; row-gap: 2px; }
+  .tutorial, .has-banner .tutorial { top: auto; bottom: 80px; left: 6px; right: 6px; width: auto; }
+  /* the top bar on two lines: the resources and the mood, then a short date, the weather and the speeds (revue design, 11/12) */
+  .hud .res.main { gap: 2px 5px; }
+  .hud .res.main .chip { gap: 3px; }
+  .hud .date { display: none; }
+  .hud .date-short { display: inline; font-size: 13px; }
+  .hud .time { gap: 6px; }
+  .hud .speed { margin-left: auto; gap: 3px; }
+  .speed button { min-width: 40px; }
   .hud .place { font-size: 12px; width: 100%; order: -1; }
   .has-banner .toasts { top: calc(var(--hud-bottom, 130px) + 80px); }
 }
@@ -412,3 +423,13 @@ dl.stats dd.total { font-size: 16px; }
 .voices .n { text-align: right; font-variant-numeric: tabular-nums; }
 .voices .sub { grid-column: 1 / -1; font-size: 13px; color: var(--ink-soft); }
 .btn.small { min-height: 0; padding: 2px 8px; font-size: 13px; }
+
+/* a phone sideways: the tutorial card small, at the top left, so the map stays in view (revue design, 11/12) */
+@media (max-height: 500px) and (pointer: coarse) {
+  .tutorial, .has-banner .tutorial { top: calc(var(--hud-bottom, 62px) + 6px); bottom: auto; left: 6px; right: auto; width: min(300px, 45%); padding: 6px 10px; }
+  .has-banner .tutorial { top: calc(var(--hud-bottom, 62px) + 52px); }
+  .tutorial .voice { display: none; }
+  .tutorial h3 { margin: 0 0 2px; font-size: 15px; }
+  .tutorial p { margin: 0 0 6px; font-size: 13px; line-height: 1.3; }
+  .tutorial .btn { padding-block: 0; }
+}
