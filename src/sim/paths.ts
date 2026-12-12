@@ -18,7 +18,7 @@ export function isPath(m: GameMap, x: number, y: number): boolean {
 }
 
 /** Where a path can go: our land, open ground (grass, fertile), no building; the trail is a way already (crossed, not laid). */
-function openAt(s: GameState, occ: Int32Array, x: number, y: number): boolean {
+export function openAt(s: GameState, occ: Int32Array, x: number, y: number): boolean {
   if (!inBounds(s.map, x, y)) return false;
   const i = idx(s.map, x, y), t = s.map.terrain[i];
   return s.map.owner[i] === OWNER_HAMLET && (t === T.grass || t === T.fertile) && occ[i] === -1;
@@ -34,6 +34,23 @@ export function pathRoute(s: GameState, a: Point, b: Point, occ = occupancy(s)):
   for (let i = 0; i < shut.length; i++) shut[i] = openAt(s, occ, i % n, (i / n) | 0) ? -1 : -2;
   const way = findPath(s, shut, { x: a.x, y: a.y, w: 1, h: 1 }, { x: b.x, y: b.y, w: 1, h: 1 }, true);
   return way ? [a, ...way, b] : null;
+}
+
+/**
+ * A path drawn with the finger or the mouse (revue ergonomie, 11/12): the stroke follows the pointer tile by tile, side by
+ * side (a jump is filled in, across then down); going back over the last tile takes it off again.
+ */
+export function extendStroke(stroke: Point[], p: Point): Point[] {
+  const last = stroke[stroke.length - 1];
+  if (!last) return [p];
+  if (last.x === p.x && last.y === p.y) return stroke;
+  const prev = stroke[stroke.length - 2];
+  if (prev && prev.x === p.x && prev.y === p.y) return stroke.slice(0, -1);
+  const out = [...stroke];
+  let { x, y } = last;
+  while (x !== p.x) { x += Math.sign(p.x - x); out.push({ x, y }); }
+  while (y !== p.y) { y += Math.sign(p.y - y); out.push({ x, y }); }
+  return out;
 }
 
 /** Lays these tiles as path (not on the trail, nor twice): how many were laid. */

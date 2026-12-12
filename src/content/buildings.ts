@@ -96,8 +96,8 @@ export const BUILD_GROUPS: Record<'homes' | 'food' | 'materials' | 'crafts' | 'f
   materials: ['woodcutter', 'quarry', 'mine', 'pasture', 'stonecutter'],
   crafts: ['workshop', 'forge', 'weaver', 'guild', 'hall', 'port', 'furrier', 'papermill'],
   faith: ['chapel', 'school', 'church', 'hospice', 'cemetery', 'tower', 'palisade', 'wall', 'keep', 'prison', 'barracks', 'arsenal'],
-  // shaping the land (Axel, 02/12): clearing trees and rocks, the bridges
-  land: ['clear1', 'clear2', 'clear3', 'clear4', 'woodbridge', 'bridge'],
+  // shaping the land (Axel, 02/12): the bridges; clearing is a tool over a rectangle (ui/pathTool.ts), cut into clear1..clear4 sites
+  land: ['woodbridge', 'bridge'],
 };
 export type BuildGroup = keyof typeof BUILD_GROUPS;
 
@@ -106,4 +106,4 @@ export const BUILDABLE: BuildingType[] = ['hut', 'house', 'townhouse', 'workshop
   'pasture', 'weaver', 'brewery', 'mine', 'forge', 'mill',
   'bakery', 'stonecutter', 'guild', 'church', 'wall', 'hall', 'port',
   'manor', 'furrier', 'papermill', 'keep', 'prison', 'barracks', 'arsenal',
-  'school', 'hospice', 'statue', 'clear1', 'clear2', 'clear3', 'clear4', 'woodbridge', 'bridge'];
+  'school', 'hospice', 'statue', 'woodbridge', 'bridge'];

@@ -6,6 +6,15 @@ import type { ViewRect } from './terrain';
 
 type Press = { x: number; y: number; t: number };
 
+/**
+ * A tool that draws on the map (revue ergonomie, 11/12): while it is set, one finger (or the left button) traces from the
+ * tile pressed to the tile released, instead of moving the map; two fingers (or the right button) still move and zoom it.
+ * A press that barely moves stays a tap.
+ */
+export type DragTool = { start(tile: Point): void; move(tile: Point): void; end(tile: Point): void; cancel(): void };
+/** how close to the edge (px) the map scrolls by itself while tracing, and how fast (px a frame) */
+const EDGE = 36, EDGE_SPEED = 9;
+
 /** Pan (drag), zoom (wheel, pinch) and tap detection on the world container. */
 export class Camera {
   zoom = 1;
@@ -16,6 +25,14 @@ export class Camera {
   private down: Press | null = null;
   private pinch: { dist: number; zoom: number } | null = null;
   private tapHandlers: ((tile: Point, world: Point) => void)[] = [];
+  private secondaryHandlers: (() => void)[] = [];
+  private dragTool: DragTool | null = null;
+  /** the trace under way: the pointer that draws, where it is */
+  private trace: { id: number; at: { x: number; y: number } } | null = null;
+  /** pointers that move the map whatever the tool (the right and middle buttons) */
+  private panning = new Set<number>();
+  private rightDown: Press | null = null;
+  private edgeLoop = 0;
   private hoverHandlers: ((tile: Point | null) => void)[] = [];
 
   /** bounds: where the screen's centre may go (in world units); without them, over the isometric map */
@@ -27,6 +44,20 @@ export class Camera {
     canvas.addEventListener('pointercancel', this.onCancel);
     canvas.addEventListener('pointerleave', () => this.hoverHandlers.forEach((h) => h(null)));
     canvas.addEventListener('wheel', this.onWheel, { passive: false });
+    // the right button: no browser menu on the map; a right click (not a drag) leaves the tool or the placement
+    canvas.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const d = this.rightDown;
+      this.rightDown = null;
+      if (this.active && d && isTap(d, { ...this.local(e as unknown as PointerEvent), t: performance.now() })) this.secondaryHandlers.forEach((h) => h());
+    });
+  }
+
+  onSecondary(cb: () => void) { this.secondaryHandlers.push(cb); }
+  /** Sets (or clears) the tool that traces with one finger; a trace under way is dropped. */
+  setDragTool(tool: DragTool | null): void {
+    if (this.trace) this.stopTrace(true);
+    this.dragTool = tool;
   }
 
   onTap(cb: (tile: Point, world: Point) => void) { this.tapHandlers.push(cb); }
@@ -91,11 +122,17 @@ export class Camera {
     const p = this.local(e);
     this.canvas.setPointerCapture(e.pointerId);
     this.pointers.set(e.pointerId, p);
+    if (e.pointerType === 'mouse' && e.button !== 0) {
+      this.panning.add(e.pointerId);
+      if (e.button === 2) this.rightDown = { ...p, t: performance.now() };
+      return;
+    }
     if (this.pointers.size === 1) this.down = { ...p, t: performance.now() };
     if (this.pointers.size === 2) {
       const [a, b] = [...this.pointers.values()];
       this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.zoom };
       this.down = null; // a pinch is never a tap
+      if (this.trace) this.stopTrace(true); // a second finger: it was the map to move, not a trace
     }
   };
 
@@ -107,15 +144,34 @@ export class Camera {
       if (e.pointerType === 'mouse') this.hoverHandlers.forEach((h) => h(this.tileAt(p.x, p.y)));
       return;
     }
-    this.pointers.set(e.pointerId, p);
     if (this.pointers.size === 2 && this.pinch) {
+      // two fingers: the map follows their middle, and zooms as they part (revue ergonomie, 11/12)
+      const [a0, b0] = [...this.pointers.values()];
+      this.pointers.set(e.pointerId, p);
       const [a, b] = [...this.pointers.values()];
+      this.world.x += (a.x + b.x - a0.x - b0.x) / 2;
+      this.world.y += (a.y + b.y - a0.y - b0.y) / 2;
       this.zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, (this.pinch.zoom * Math.hypot(a.x - b.x, a.y - b.y)) / this.pinch.dist);
+    } else if (this.trace?.id === e.pointerId) {
+      this.pointers.set(e.pointerId, p);
+      this.trace.at = p;
+      this.dragTool!.move(this.tileAt(p.x, p.y));
+    } else if (this.pointers.size === 1 && this.dragTool && this.down && !this.panning.has(e.pointerId)) {
+      this.pointers.set(e.pointerId, p);
+      // a tool is on: once the press moves, it traces from where it began
+      if (!isTap(this.down, { ...p, t: this.down.t })) {
+        this.trace = { id: e.pointerId, at: p };
+        this.dragTool.start(this.tileAt(this.down.x, this.down.y));
+        this.dragTool.move(this.tileAt(p.x, p.y));
+        this.down = null;
+        this.edgeLoop = requestAnimationFrame(this.edgeScroll);
+      }
     } else if (this.pointers.size === 1) {
+      this.pointers.set(e.pointerId, p);
       this.world.x += p.x - prev.x;
       this.world.y += p.y - prev.y;
       this.clamp();
-    }
+    } else this.pointers.set(e.pointerId, p);
     if (e.pointerType === 'mouse') this.hoverHandlers.forEach((h) => h(this.tileAt(p.x, p.y)));
   };
 
@@ -123,7 +179,14 @@ export class Camera {
     if (!this.active) { this.pointers.clear(); this.pinch = null; this.down = null; return; }
     const p = this.local(e);
     this.pointers.delete(e.pointerId);
+    this.panning.delete(e.pointerId);
     if (this.pointers.size < 2) this.pinch = null;
+    if (this.trace?.id === e.pointerId) {
+      const tile = this.tileAt(p.x, p.y);
+      this.stopTrace(false);
+      this.dragTool?.end(tile);
+      return;
+    }
     if (this.down && this.pointers.size === 0 && isTap(this.down, { ...p, t: performance.now() })) {
       const tile = this.tileAt(p.x, p.y), world = this.screenToWorld(p.x, p.y);
       this.tapHandlers.forEach((h) => h(tile, world));
@@ -132,9 +195,31 @@ export class Camera {
   };
 
   private onCancel = (e: PointerEvent) => {
+    if (this.trace?.id === e.pointerId) this.stopTrace(true);
+    this.panning.delete(e.pointerId);
     this.pointers.delete(e.pointerId);
     this.pinch = null;
     this.down = null;
+  };
+
+  private stopTrace(cancel: boolean) {
+    cancelAnimationFrame(this.edgeLoop);
+    this.trace = null;
+    if (cancel) this.dragTool?.cancel();
+  }
+
+  /** While tracing near an edge, the map scrolls by itself, and the trace follows. */
+  private edgeScroll = () => {
+    if (!this.trace) return;
+    const { x, y } = this.trace.at, w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    const dx = x < EDGE ? EDGE_SPEED : x > w - EDGE ? -EDGE_SPEED : 0, dy = y < EDGE ? EDGE_SPEED : y > h - EDGE ? -EDGE_SPEED : 0;
+    if (dx || dy) {
+      this.world.x += dx;
+      this.world.y += dy;
+      this.clamp();
+      this.dragTool?.move(this.tileAt(x, y));
+    }
+    this.edgeLoop = requestAnimationFrame(this.edgeScroll);
   };
 
   private onWheel = (e: WheelEvent) => {

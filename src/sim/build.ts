@@ -112,6 +112,50 @@ export function placeBuilding(state: GameState, type: BuildingType, x: number, y
   return b;
 }
 
+/** The largest square of one clearing site (clear4). */
+export const CLEARING_SITE_MAX = 4;
+/** The largest rectangle cleared in one stroke (revue ergonomie, 11/12). */
+export const CLEARING_AREA_MAX = 10;
+
+/**
+ * One stroke of the clearing tool (revue ergonomie, 11/12): the rectangle between two corners, cut into square sites
+ * (clear1..clear4) that can be placed: the biggest first, smaller round a building, a road or water; none where there is
+ * nothing to clear. The rectangle is cut down to CLEARING_AREA_MAX from the first corner.
+ */
+export function planClearing(state: GameState, a: Point, b: Point, occ = occupancy(state)): { type: BuildingType; x: number; y: number }[] {
+  const m = state.map, out: { type: BuildingType; x: number; y: number }[] = [];
+  const c = clampArea(a, b);
+  const has = (x: number, y: number, w: number, h: number) => {
+    for (let ty = y; ty < y + h; ty++) for (let tx = x; tx < x + w; tx++) {
+      if (!inBounds(m, tx, ty)) continue;
+      const t = m.terrain[idx(m, tx, ty)];
+      if (t === T.forest || t === T.rock) return true;
+    }
+    return false;
+  };
+  const cover = (x: number, y: number, w: number, h: number): void => {
+    if (w <= 0 || h <= 0 || !has(x, y, w, h)) return;
+    const s = Math.min(w, h, CLEARING_SITE_MAX);
+    if (s !== w || s !== h) { // a square in the corner, then the rest of the rectangle: right of it, and under it
+      cover(x, y, s, s); cover(x + s, y, w - s, s); cover(x, y + s, w, h - s);
+      return;
+    }
+    const type = `clear${s}` as BuildingType;
+    if (canPlace(state, type, x, y, occ).ok) { out.push({ type, x, y }); return; }
+    if (s === 1) return;
+    const k = Math.ceil(s / 2); // something in the way: four smaller pieces
+    cover(x, y, k, k); cover(x + k, y, s - k, k); cover(x, y + k, k, s - k); cover(x + k, y + k, s - k, s - k);
+  };
+  cover(Math.min(c.a.x, c.b.x), Math.min(c.a.y, c.b.y), Math.abs(c.a.x - c.b.x) + 1, Math.abs(c.a.y - c.b.y) + 1);
+  return out;
+}
+
+/** The second corner brought within CLEARING_AREA_MAX tiles of the first, on each side. */
+export function clampArea(a: Point, b: Point, max = CLEARING_AREA_MAX): { a: Point; b: Point } {
+  const lim = (from: number, to: number) => from + Math.max(-(max - 1), Math.min(max - 1, to - from));
+  return { a, b: { x: lim(a.x, b.x), y: lim(a.y, b.y) } };
+}
+
 /** The tiles of a clearing's square: trees and rocks. */
 function clearingTiles(state: GameState, b: Building): number[] {
   const [w, h] = BUILDINGS[b.type].size, out: number[] = [];

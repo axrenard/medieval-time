@@ -8,7 +8,7 @@ import { forestFactor } from '../sim/economy';
 import { occupancy } from '../sim/grid';
 import { assignWorkers } from '../sim/jobs';
 import { dayOf, seasonOf } from '../sim/calendar';
-import type { BuildingType, GameState, Point } from '../sim/types';
+import type { BuildingType, GameState, Point, Resource } from '../sim/types';
 import { costNodes } from './icons';
 import type { UiContext } from './context';
 import { h, setText } from './dom';
@@ -32,10 +32,9 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
   // tile twice (Axel, 02/12); with a mouse the building follows the pointer and a click builds
   const touch = !!window.matchMedia?.('(pointer: coarse)').matches;
   const buildBtn = h('button', { class: 'btn', 'data-place-build': '', hidden: !touch, 'aria-disabled': 'true', onclick: () => build() }, t('ui.place.build'));
+  const leave = h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel'));
   const banner = h('div', { class: 'placing frame', hidden: true },
-    h('span', {}, title, h('br'), reason),
-    h('button', { class: 'btn ghost', onclick: () => cancel() }, t('ui.cancel')),
-    buildBtn);
+    h('span', {}, title, h('br'), reason), leave, buildBtn);
   root.append(banner);
 
   const topLeft = (tile: Point, tp: BuildingType): Point => {
@@ -71,6 +70,7 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     ctx.panel.close();
     title.replaceChildren(`${t('ui.place.hint', { building: t(`building.${tp}.name`) })} `, costNodes(BUILDINGS[tp].cost));
     setText(reason, t(touch ? 'ui.place.where' : 'ui.place.touch'));
+    setText(leave, t('ui.cancel'));
     buildBtn.setAttribute('aria-disabled', 'true');
     banner.hidden = false;
   }
@@ -83,8 +83,16 @@ export function mountPlacement(root: HTMLElement, ctx: UiContext, view: GameView
     if (!check.ok) { setText(reason, t(`place.reason.${check.reason}`)); return; }
     placeBuilding(s, type, at.x, at.y);
     assignWorkers(s, occupancy(s)); // free hands start building at once
-    cancel();
     ctx.onStateChanged();
+    // one more of the same, until « Terminé » (revue ergonomie, 11/12); a unique building is done at once
+    if (BUILDINGS[type].unique) { cancel(); return; }
+    cachedOcc = null;
+    at = null;
+    ghost.visible = false;
+    buildBtn.setAttribute('aria-disabled', 'true');
+    setText(leave, t('ui.done'));
+    const short = (Object.entries(BUILDINGS[type].cost) as [Resource, number][]).some(([r, n]) => s.res[r] < n);
+    setText(reason, t(short ? 'ui.place.noMore' : 'ui.place.again'));
   }
 
   function cancel() {

@@ -84,6 +84,8 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   });
   const placement = mountPlacement(root, ctx, view);
   const pathTool = mountPathTool(root, ctx, view);
+  // a right click on the map leaves the tool or the placement under way (revue ergonomie, 11/12)
+  view.camera.onSecondary(() => { pathTool.cancel(); placement.cancel(); });
   const chronicle = mountChronicle(ctx);
   const diplomacy = mountDiplomacy(ctx);
   const festivals = mountFestivals(ctx);

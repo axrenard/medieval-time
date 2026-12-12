@@ -271,7 +271,9 @@ dl.stats dd.total { font-size: 16px; }
 .job.none { opacity: 0.55; }
 /* Métiers: who has no trade and who builds, at the top; the chips of the groups; a chip's count, lighter */
 .jobs-top { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
-.jobs-top > div { display: flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.35); border: 1px solid var(--parchment-deep); }
+/* figures to read, not buttons: no box around them (revue ergonomie, 11/12) */
+.jobs-top > div { display: flex; align-items: baseline; gap: 6px; padding: 2px 0; }
+.jobs-legend { text-align: right; margin: 0 0 2px; }
 .jobs-top strong { font: 700 22px var(--serif); font-variant-numeric: tabular-nums; }
 .jobs-top .note { grid-column: 1 / -1; margin: 0; }
 .jobs .chip-btn .n { font-weight: 400; }

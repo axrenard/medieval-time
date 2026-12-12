@@ -54,7 +54,9 @@ export function mountJobsPanel(ctx: UiContext) {
     chipLabels.set(g, n);
     return h('button', { class: 'chip-btn', 'data-jgroup': g, onclick: () => { group = g; refresh(ctx.getState()); } }, t(`jobs.group.${g}`), n);
   }));
-  const body = h('div', { class: 'jobs' }, top, chips, ...rows.map((r) => r.el), h('p', { class: 'note' }, t('ui.jobs.help')));
+  // what the two numbers between − and + are (revue ergonomie, 11/12)
+  const legend = h('p', { class: 'note jobs-legend' }, t('ui.jobs.legend'));
+  const body = h('div', { class: 'jobs' }, top, chips, legend, ...rows.map((r) => r.el), h('p', { class: 'note' }, t('ui.jobs.help')));
 
   const MAKES: Partial<Record<Job, string>> = { farmer: 'food', hunter: 'food', woodcutter: 'wood', quarrier: 'stone', artisan: 'tools', shepherd: 'wool', weaver: 'cloth', brewer: 'beer', miner: 'iron', smith: 'tools', baker: 'bread', mason: 'ashlar' };
   function refresh(s: GameState) {

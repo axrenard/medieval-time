@@ -2,7 +2,7 @@ import { BUILD_GROUPS, BUILDABLE, BUILDINGS, type BuildGroup } from '../content/
 import { t } from '../i18n/t';
 import { buildPalisade, buildWall, palisadeCost, palisadeWork, wallCost } from '../sim/territory';
 import { gateOf } from '../sim/trail';
-import { atLeast, type BuildingType, type GameState, type Resource } from '../sim/types';
+import { atLeast, RANKS, type BuildingType, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { costNodes } from './icons';
@@ -37,6 +37,11 @@ const locked = (s: GameState, type: BuildingType) => !!(isFence(type) && fenceSt
 const affordable = (s: GameState, type: BuildingType) =>
   (Object.entries(costOf(s, type)) as [Resource, number][]).every(([r, n]) => s.res[r] >= n) && !locked(s, type);
 
+/** The rank a building needs (none: from the hamlet). */
+const rankOf = (type: BuildingType) => (BUILDINGS[type].city ? 'city' : BUILDINGS[type].bourg ? 'bourg' : BUILDINGS[type].village ? 'village' : 'hamlet');
+/** On the menu up to the next rank: what is further away would only lengthen the list (revue ergonomie, 11/12). */
+const inSight = (s: GameState, type: BuildingType) => RANKS.indexOf(rankOf(type)) <= RANKS.indexOf(s.rank) + 1;
+
 /** A building of the story: on the menu once its event unlocked it; « nouveau » until one is placed. */
 const unlocked = (s: GameState, type: BuildingType) => !BUILDINGS[type].unlock || !!s.flags[`unlock_${type}`];
 const isNew = (s: GameState, type: BuildingType) => !!BUILDINGS[type].unlock && unlocked(s, type) && !s.buildings.some((b) => b.type === type);
@@ -69,7 +74,7 @@ export function mountBuildMenu(ctx: UiContext) {
     return { type, el, cost };
   });
   // shaping the land: the village's own paths, laid or erased in two taps (Axel, 02/12)
-  const tools = (['path', 'erase'] as const).map((m) => h('li', {}, h('button', { class: 'item', 'data-tool': m, onclick: () => ctx.startPathTool(m) },
+  const tools = (['clear', 'path', 'erase'] as const).map((m) => h('li', {}, h('button', { class: 'item', 'data-tool': m, onclick: () => ctx.startPathTool(m) },
     h('span', { class: 'name' }, t(`land.${m}.name`)), h('span', { class: 'cost-holder' }), h('span', { class: 'sub' }, t(`land.${m}.desc`)))));
   // the buildings by use: a row of groups, then the buildings of the chosen group
   let group: BuildGroup = 'homes';
@@ -79,7 +84,7 @@ export function mountBuildMenu(ctx: UiContext) {
   let opened = '';
   const show = () => {
     const s = ctx.getState();
-    list.replaceChildren(...(group === 'land' ? tools : []), ...items.filter((i) => BUILD_GROUPS[group].includes(i.type) && unlocked(s, i.type)).map((i) => h('li', {}, i.el)));
+    list.replaceChildren(...(group === 'land' ? tools : []), ...items.filter((i) => BUILD_GROUPS[group].includes(i.type) && unlocked(s, i.type) && inSight(s, i.type)).map((i) => h('li', {}, i.el)));
     for (const b of chips.querySelectorAll<HTMLElement>('[data-group]')) {
       b.setAttribute('aria-pressed', String(b.dataset.group === group));
       b.classList.toggle('has-new', BUILD_GROUPS[b.dataset.group as BuildGroup].some((type) => isNew(s, type)));
@@ -87,7 +92,7 @@ export function mountBuildMenu(ctx: UiContext) {
     opened = openKey(s);
   };
   /** what the menu shows changes when a building is unlocked or first placed */
-  const openKey = (s: GameState) => BUILDABLE.map((type) => (unlocked(s, type) ? (isNew(s, type) ? 2 : 1) : 0)).join('');
+  const openKey = (s: GameState) => s.rank + BUILDABLE.map((type) => (unlocked(s, type) ? (isNew(s, type) ? 2 : 1) : 0)).join('');
   show();
   const body = h('div', { class: 'build' }, chips, list);
   const fenceKeys: Record<string, string> = {};

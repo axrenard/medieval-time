@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUILD_GROUPS, BUILDINGS } from '../../src/content/buildings';
-import { canPlace, findSpot, placeBuilding, progressConstruction, workOf } from '../../src/sim/build';
+import { canPlace, clampArea, findSpot, placeBuilding, planClearing, progressConstruction, workOf } from '../../src/sim/build';
 import { occupancy } from '../../src/sim/grid';
 import { idx, OWNER_HAMLET, T } from '../../src/sim/map';
 import { walkRegions } from '../../src/sim/path';
@@ -32,8 +32,8 @@ describe('clearing the land (Axel, 02/12)', () => {
     s.map.terrain[out] = T.forest;
     expect(canPlace(s, 'clear1', out % s.map.size, Math.floor(out / s.map.size))).toEqual({ ok: false, reason: 'territory' });
   });
-  it('the four sizes, with the bridges, under « Aménagement »', () => {
-    expect(BUILD_GROUPS.land).toEqual(['clear1', 'clear2', 'clear3', 'clear4', 'woodbridge', 'bridge']);
+  it('the four sizes of site (the clearing tool cuts a rectangle into them); the bridges under « Aménagement »', () => {
+    expect(BUILD_GROUPS.land).toEqual(['woodbridge', 'bridge']);
     expect([1, 2, 3, 4].map((n) => BUILDINGS[`clear${n}` as 'clear1'].size)).toEqual([[1, 1], [2, 2], [3, 3], [4, 4]]);
   });
 });
@@ -66,5 +66,54 @@ describe('the wooden bridge (Axel, 02/12)', () => {
     const reg = walkRegions(s, occupancy(s));
     expect(reg[water]).toBeGreaterThanOrEqual(0);
     expect(reg[far]).toBe(reg[near]);
+  });
+});
+
+describe('the clearing tool: one stroke over a rectangle (revue ergonomie, 11/12)', () => {
+  /** A block of our land: open ground, then trees on chosen tiles. */
+  const field = (w: number, h: number) => {
+    const s = newGame(1);
+    const n = s.map.size, occ = occupancy(s);
+    let p = { x: 0, y: 0 };
+    search: for (let y = 0; y + h <= n; y++) for (let x = 0; x + w <= n; x++) {
+      let ok = true; // our open ground or woods, nothing on it: a clearing could go on every tile
+      for (let ty = y; ty < y + h && ok; ty++) for (let tx = x; tx < x + w && ok; tx++) {
+        const c = canPlace(s, 'clear1', tx, ty, occ);
+        ok = c.ok || c.reason === 'nothingToClear';
+      }
+      if (ok) { p = { x, y }; break search; }
+    }
+    for (let ty = p.y; ty < p.y + h; ty++) for (let tx = p.x; tx < p.x + w; tx++) s.map.terrain[idx(s.map, tx, ty)] = T.forest;
+    return { s, p };
+  };
+  const area = (plan: { type: string }[]) => plan.reduce((n, q) => n + Number(q.type.slice(5)) ** 2, 0);
+
+  it('a forest of 8×8: four sites of 4×4, every tree covered once', () => {
+    const { s, p } = field(8, 8);
+    const plan = planClearing(s, p, { x: p.x + 7, y: p.y + 7 });
+    expect(plan.map((q) => q.type)).toEqual(['clear4', 'clear4', 'clear4', 'clear4']);
+    plan.forEach((q) => placeBuilding(s, q.type as 'clear4', q.x, q.y));
+    expect(s.buildings.filter((b) => b.type === 'clear4')).toHaveLength(4);
+  });
+  it('a rectangle that is not square (5×3): squares that cover it all, none overlapping', () => {
+    const { s, p } = field(5, 3);
+    const plan = planClearing(s, { x: p.x + 4, y: p.y + 2 }, p); // corners either way round
+    expect(area(plan)).toBe(15);
+    for (const q of plan) expect(placeBuilding(s, q.type as 'clear1', q.x, q.y)).not.toBeNull();
+  });
+  it('only where there is something to clear; round what stands in the way', () => {
+    const { s, p } = field(4, 4);
+    s.map.terrain[idx(s.map, p.x + 3, p.y + 3)] = T.grass;
+    s.map.terrain[idx(s.map, p.x + 1, p.y + 1)] = T.water; // the 4×4 no longer fits: smaller pieces round the water
+    const plan = planClearing(s, p, { x: p.x + 3, y: p.y + 3 });
+    expect(plan.length).toBeGreaterThan(1);
+    expect(plan.every((q) => canPlace(s, q.type as 'clear1', q.x, q.y).ok)).toBe(true);
+    const water = { x: p.x + 1, y: p.y + 1 };
+    expect(plan.some((q) => { const n = Number(q.type.slice(5)); return water.x >= q.x && water.x < q.x + n && water.y >= q.y && water.y < q.y + n; })).toBe(false);
+    expect(planClearing(s, { x: p.x + 3, y: p.y + 3 }, { x: p.x + 3, y: p.y + 3 })).toEqual([]);
+  });
+  it('one stroke is at most 10×10 from the first corner', () => {
+    expect(clampArea({ x: 20, y: 20 }, { x: 40, y: 5 }).b).toEqual({ x: 29, y: 11 });
+    expect(clampArea({ x: 20, y: 20 }, { x: 22, y: 21 }).b).toEqual({ x: 22, y: 21 });
   });
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canPlace, findSpot, placeBuilding } from '../../src/sim/build';
 import { idx, OWNER_HAMLET, T } from '../../src/sim/map';
-import { erasePaths, isPath, layPath, pathRoute } from '../../src/sim/paths';
+import { erasePaths, extendStroke, isPath, layPath, pathRoute } from '../../src/sim/paths';
 import { deserialize, serialize } from '../../src/sim/save';
 import { newGame } from '../../src/sim/state';
 import { isTrail } from '../../src/sim/trail';
@@ -53,5 +53,18 @@ describe('the village’s own paths (Axel, 02/12)', () => {
     layPath(s, pathRoute(s, a, b)!);
     const back = deserialize(serialize(s))!;
     expect(isPath(back.map, a.x, a.y)).toBe(true);
+  });
+});
+
+describe('a path drawn with the finger or the mouse (revue ergonomie, 11/12)', () => {
+  const xy = (st: Point[]) => st.map((p) => `${p.x},${p.y}`).join(' ');
+  it('follows the pointer tile by tile, fills a jump across then down, and takes back the last tile', () => {
+    let st = extendStroke([], { x: 2, y: 2 });
+    st = extendStroke(st, { x: 3, y: 2 });
+    st = extendStroke(st, { x: 3, y: 2 }); // the same tile: nothing new
+    st = extendStroke(st, { x: 5, y: 4 }); // a jump: across, then down
+    expect(xy(st)).toBe('2,2 3,2 4,2 5,2 5,3 5,4');
+    st = extendStroke(st, { x: 5, y: 3 }); // back over the last tile
+    expect(xy(st)).toBe('2,2 3,2 4,2 5,2 5,3');
   });
 });

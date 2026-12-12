@@ -144,10 +144,36 @@ try {
   // shaping the land (Axel, 02/12): the paths' two tools, then the clearings and the wooden bridge
   await page.click('[data-panel=build]');
   await page.click('[data-group=land]');
-  check(await page.locator('.panel [data-tool=path]').isVisible() && await page.locator('.panel [data-tool=erase]').isVisible() && await page.locator('.panel [data-building=clear4]').isVisible(), 'Aménagement : chemin, gomme et dégagements');
+  check(await page.locator('.panel [data-tool=path]').isVisible() && await page.locator('.panel [data-tool=erase]').isVisible() && await page.locator('.panel [data-tool=clear]').isVisible() && !(await page.locator('.panel [data-building=clear4]').count()), 'Aménagement : défricher, chemin, gomme');
   await page.click('[data-tool=path]');
   check(await page.locator('[data-path-tool]').isVisible(), 'le chemin attend son départ et son arrivée');
-  await page.click('[data-path-tool] .btn');
+  // drawn with the mouse (revue ergonomie, 11/12): pressed, dragged over 3 tiles, released = laid
+  const open3 = await mt(() => window.__mt.findSpot('storehouse'));
+  const [q0, q1, q2] = await Promise.all([[0, 0], [1, 0], [1, 1]].map(([dx, dy]) => mt(([x, y]) => window.__mt.tileToClient(x, y), [open3.x + dx, open3.y + dy])));
+  const paths0 = await st('(s.map.paths ?? []).length');
+  await page.mouse.move(q0.x, q0.y); await page.mouse.down();
+  for (const q of [q1, q2]) await page.mouse.move(q.x, q.y, { steps: 6 });
+  await page.mouse.up();
+  await page.waitForTimeout(150);
+  check(await st('(s.map.paths ?? []).length') === paths0 + 3 && await page.locator('[data-path-tool]').isVisible() && await page.locator('[data-path-tool] .btn.ghost').textContent() === 'Terminé',
+    'PC : un chemin dessiné à la souris (3 cases) se pose au relâchement ; l’outil reste ouvert');
+  // a right click on the map leaves the tool
+  await page.mouse.click(q2.x + 30, q2.y + 30, { button: 'right' });
+  check(await page.locator('[data-path-tool]').isHidden(), 'PC : un clic droit sur la carte quitte l’outil');
+  // clearing with the mouse: a rectangle dragged over the woods, done on release
+  const woodsPc = await mt(() => { const s = window.__mt.state(), m = s.map;
+    for (let y = 0; y < m.size - 2; y++) for (let x = 0; x < m.size - 2; x++) {
+      let ok = true;
+      for (let dy = 0; dy < 2 && ok; dy++) for (let dx = 0; dx < 2 && ok; dx++) { const i = (y + dy) * m.size + x + dx; ok = m.owner[i] === 0 && m.terrain[i] === 2; }
+      if (ok) { window.__mt.centerOn(x + 1, y + 1); return { x, y }; }
+    }
+    return null; });
+  await page.click('[data-panel=build]'); await page.click('[data-group=land]'); await page.click('[data-tool=clear]');
+  const [w0, w1] = await Promise.all([[0, 0], [1, 1]].map(([dx, dy]) => mt(([x, y]) => window.__mt.tileToClient(x, y), [woodsPc.x + dx, woodsPc.y + dy])));
+  await page.mouse.move(w0.x, w0.y); await page.mouse.down(); await page.mouse.move(w1.x, w1.y, { steps: 8 }); await page.mouse.up();
+  await page.waitForTimeout(150);
+  check(await st("s.buildings.filter((b) => b.type === 'clear2').length") === 1, 'PC : glisser sur un bois de 2×2 lance son défrichage au relâchement');
+  await page.keyboard.press('Escape');
 
   // jobs: the Villagers page opens on its Trades tab
   await page.click('[data-panel=villagers]');
@@ -607,7 +633,35 @@ try {
   await p2.screenshot({ path: `${outDir}/check-phone-build.png` });
   await p2.click('[data-place-build]');
   await p2.waitForTimeout(150);
-  check(await huts2() === before2 + 1 && await p2.locator('.placing').isHidden(), 'mobile : Construire bâtit là où le premier toucher a mis la cabane');
+  check(await huts2() === before2 + 1 && await p2.locator('.placing').isVisible() && await p2.locator('.placing .btn.ghost').textContent() === 'Terminé',
+    'mobile : Construire bâtit là où le premier toucher a mis la cabane ; la pose continue jusqu’à « Terminé »');
+  await p2.click('.placing .btn.ghost');
+  check(await p2.locator('.placing').isHidden(), 'mobile : « Terminé » arrête la pose');
+  // clearing by dragging one finger (revue ergonomie, 11/12): the preview, then « Défricher »
+  const woods = await p2.evaluate(() => { const s = window.__mt.state(), m = s.map;
+    for (let y = 0; y < m.size - 3; y++) for (let x = 0; x < m.size - 3; x++) {
+      let ok = true;
+      for (let dy = 0; dy < 3 && ok; dy++) for (let dx = 0; dx < 3 && ok; dx++) { const i = (y + dy) * m.size + x + dx; ok = m.owner[i] === 0 && m.terrain[i] === 2; }
+      if (ok) { window.__mt.centerOn(x + 1, y + 1); return { x, y }; } // in plain view, between the bars
+    }
+    return null; });
+  if (woods) {
+    await p2.click('[data-panel=build]'); await p2.click('[data-group=land]'); await p2.click('[data-tool=clear]');
+    const [a3, b3] = await Promise.all([[woods.x, woods.y], [woods.x + 2, woods.y + 2]].map((q) => p2.evaluate(([x, y]) => window.__mt.tileToClient(x, y), q)));
+    const cdp = await p2.context().newCDPSession(p2);
+    const touchAt = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q.x, y: q.y }] : [] });
+    await touchAt('touchStart', a3);
+    for (let k = 1; k <= 8; k++) await touchAt('touchMove', { x: a3.x + ((b3.x - a3.x) * k) / 8, y: a3.y + ((b3.y - a3.y) * k) / 8 });
+    await touchAt('touchEnd');
+    await p2.waitForTimeout(150);
+    const sites0 = await p2.evaluate(() => window.__mt.state().buildings.filter((b) => b.type.startsWith('clear')).length);
+    check(/9 arbres/.test(await p2.locator('[data-path-tool] .reason').textContent()) && await p2.locator('[data-path-go]').getAttribute('aria-disabled') === 'false' && sites0 === 0,
+      'mobile : glisser un doigt sur la forêt montre le défrichage (9 arbres), rien n’est lancé avant le bouton');
+    await p2.screenshot({ path: `${outDir}/check-phone-clear.png` });
+    await p2.click('[data-path-go]');
+    check(await p2.evaluate(() => window.__mt.state().buildings.filter((b) => b.type.startsWith('clear')).length) > 0, 'mobile : « Défricher » lance les chantiers');
+    await p2.click('[data-path-tool] .btn.ghost');
+  } else check(false, 'mobile : un bois de 3×3 à nous pour essayer le défrichage');
   await p2.click('[data-panel=build]');
   await p2.click('[data-group=homes]'); await p2.click('[data-building=hut]');
   await p2.click('.placing .btn');

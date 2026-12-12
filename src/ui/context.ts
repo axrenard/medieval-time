@@ -10,7 +10,7 @@ export interface UiContext {
   startPlacement(type: BuildingType): void;
   cancelPlacement(): void;
   /** the village's own paths: lay one, or erase a rectangle of them (two taps) */
-  startPathTool(mode: 'path' | 'erase'): void;
+  startPathTool(mode: 'path' | 'erase' | 'clear'): void;
   saveNow(): boolean;
   /** the save slot being played (null: the browser keeps nothing) */
   slot: number | null;
