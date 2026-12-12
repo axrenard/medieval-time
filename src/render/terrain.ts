@@ -9,7 +9,7 @@ import { gateOf } from '../sim/trail';
 import { bridgeRuns, roadLine } from './roadDecor';
 import { drawBridge } from './bridge';
 import { mix } from './light';
-import { drawPaths, isWet } from './paths';
+import { drawPaths, isWet, type Plate } from './paths';
 import { sprite, type Textures } from './textures';
 
 export type ViewRect = { l: number; t: number; r: number; b: number };
@@ -191,13 +191,13 @@ export class TerrainLayer {
   private pathsKey = '';
 
   /** The villagers' ways and the village's own paths (paths.ts), drawn again only when they or the season changed. */
-  setPaths(ways: Point[][], paved = false, own: Point[] = []): void {
+  setPaths(ways: Point[][], paved = false, own: Point[] = [], plates: Plate[] = []): void {
     const pts = (l: Point[]) => l.map((p) => `${p.x},${p.y}`).join(' ');
     // the map too: the trail's ends and the footbridges read the terrain and the land
-    const key = `${paved}|${this.winter}|${this.state.terrainRev ?? 0}|${this.state.territoryRev}|${pts(own)}|${ways.map(pts).join(';')}`;
+    const key = `${paved}|${this.winter}|${this.state.terrainRev ?? 0}|${this.state.territoryRev}|${pts(own)}|${plates.map((q) => `${q.x},${q.y},${q.w},${q.h}`).join(' ')}|${ways.map(pts).join(';')}`;
     if (key === this.pathsKey) return;
     this.pathsKey = key;
-    drawPaths(this.paths, this.state.map, ways, paved, own, this.winter);
+    drawPaths(this.paths, this.state.map, ways, paved, own, this.winter, plates);
   }
 
 

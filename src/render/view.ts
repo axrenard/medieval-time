@@ -2,6 +2,8 @@ import { Container, Graphics, type Application } from 'pixi.js';
 import { dayOf, isNight, seasonOf, type Season } from '../sim/calendar';
 import { occupancy } from '../sim/grid';
 import { shownPaths } from '../sim/paths';
+import { TOWN_GROUND } from './paths';
+import { BUILDINGS } from '../content/buildings';
 import { atLeast, type GameState, type Point, type Villager } from '../sim/types';
 import { Camera } from './camera';
 import { Effects } from './effects';
@@ -73,7 +75,9 @@ export function createView(app: Application, state: GameState): GameView {
     const relay = s.buildings.find((b) => b.type === 'relay');
     const way = wayToSquare(s, occ);
     const trail = way ? Array<Point[]>(relay?.built && !relay.ruined ? 4 : 3).fill(way) : [];
-    terrain.setPaths([...walkers.ways(), ...trail], atLeast(s.rank, 'bourg'), shownPaths(s));
+    // the town buildings stand on the ways' ground, the country ones on the grass (Axel, 12/12)
+    const plates = s.buildings.filter((b) => TOWN_GROUND.has(b.type) && !b.ruined).map((b) => ({ x: b.x, y: b.y, w: BUILDINGS[b.type].size[0], h: BUILDINGS[b.type].size[1] }));
+    terrain.setPaths([...walkers.ways(), ...trail], atLeast(s.rank, 'bourg'), shownPaths(s), plates);
   };
   const applySeason = (s: GameState) => {
     season = seasonOf(dayOf(s.tick));

@@ -3,17 +3,28 @@ import type { Graphics } from 'pixi.js';
 import { idx, T, type GameMap } from '../sim/map';
 import { isRoad } from '../sim/road';
 import { isTrail } from '../sim/trail';
-import type { Point } from '../sim/types';
+import type { BuildingType, Point } from '../sim/types';
 import { tileToScreen } from './iso';
 import { C } from './palette';
 
 export const isWet = (t: number) => t === T.water || t === T.ford;
+
+/**
+ * The buildings of the town (Axel, 12/12): their whole ground is of the ways' make, beaten earth, then cobbles from the
+ * bourg, and the paths beside them run into it. The buildings of the country stay on the grass.
+ */
+export const TOWN_GROUND = new Set<BuildingType>(['council', 'storehouse', 'warehouse', 'well', 'workshop', 'weaver', 'brewery', 'forge', 'bakery',
+  'stonecutter', 'guild', 'furrier', 'house', 'townhouse', 'manor', 'relay', 'hall', 'church', 'school', 'hospice', 'statue', 'keep', 'prison', 'barracks', 'arsenal']);
+/** The half-width of a path's verge (its outermost layer), in tiles. */
+const VERGE = 0.41;
+/** A building's ground, in tiles. */
+export type Plate = { x: number; y: number; w: number; h: number };
 /**
  * The villagers' daily ways wear the grass into paths: each way is a soft band of earth from home to work,
  * and where many ways meet, the bands pile up into a well-trodden track.
  * From the rank of bourg, the ways are paved: stone roads with a kerb and cobbles.
  */
-export function drawPaths(g: Graphics, m: GameMap, ways: Point[][], paved: boolean, own: Point[], winter: boolean): void {
+export function drawPaths(g: Graphics, m: GameMap, ways: Point[][], paved: boolean, own: Point[], winter: boolean, plates: Plate[] = []): void {
   g.clear();
   if (!paved) {
     for (const way of ways) {
@@ -23,7 +34,7 @@ export function drawPaths(g: Graphics, m: GameMap, ways: Point[][], paved: boole
       for (const q of way.slice(1)) { const p = tileToScreen(q.x, q.y); g.lineTo(p.x, p.y); }
       g.stroke({ width: 10, color: C.path, alpha: winter ? 0.18 : 0.3, cap: 'round', join: 'round' });
     }
-    ownPaths(g, m, own, false, winter);
+    ownPaths(g, m, own, plates, false, winter);
     footbridges(g, m, ways, winter);
     return;
   }
@@ -52,7 +63,7 @@ export function drawPaths(g: Graphics, m: GameMap, ways: Point[][], paved: boole
         g.ellipse(x, y, 1.9, 1.1).fill(winter ? 0xd5dee6 : (k + (side > 0 ? 1 : 0)) % 3 ? C.stone : C.stoneLight);
       }
   }
-  ownPaths(g, m, own, true, winter);
+  ownPaths(g, m, own, plates, true, winter);
   footbridges(g, m, ways, winter);
 }
 
@@ -61,10 +72,15 @@ export function drawPaths(g: Graphics, m: GameMap, ways: Point[][], paved: boole
  * a darker rim, beaten earth with two cart ruts, flecks, pebbles and tufts of grass on the verges; from the bourg,
  * cobbles between two kerbs of stone. Snow-packed in winter.
  */
-function ownPaths(g: Graphics, m: GameMap, tiles: Point[], paved: boolean, winter: boolean): void {
-  if (!tiles.length) return;
+function ownPaths(g: Graphics, m: GameMap, tiles: Point[], plates: Plate[], paved: boolean, winter: boolean): void {
+  if (!tiles.length && !plates.length) return;
   const w = winter, set = new Set(tiles.map((p) => idx(m, p.x, p.y)));
-  const has = (x: number, y: number) => x >= 0 && y >= 0 && x < m.size && y < m.size && (set.has(idx(m, x, y)) || isTrail(m, x, y));
+  // a town building's ground: a path beside it runs into it (its arm reaches the tile's side)
+  const plateAt = new Map<number, Plate>();
+  for (const q of plates) for (let y = q.y; y < q.y + q.h; y++) for (let x = q.x; x < q.x + q.w; x++) if (x >= 0 && y >= 0 && x < m.size && y < m.size) plateAt.set(idx(m, x, y), q);
+  const has = (x: number, y: number) => x >= 0 && y >= 0 && x < m.size && y < m.size && (set.has(idx(m, x, y)) || plateAt.has(idx(m, x, y)) || isTrail(m, x, y));
+  /** within a building's ground, this far in from its edge (the same layers as a path's, from its verge inwards) */
+  const inPlate = (q: Plate, u: number, v: number, ins: number) => u >= q.x + ins && u <= q.x + q.w - ins && v >= q.y + ins && v <= q.y + q.h - ins;
   // a steady chance for each tile (the same every time it is drawn)
   const rnd = (x: number, y: number, k: number) => {
     let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(k + 1, 1274126177);
@@ -88,9 +104,11 @@ function ownPaths(g: Graphics, m: GameMap, tiles: Point[], paved: boolean, winte
     });
     return pts;
   };
-  // the shape at half-width h: the middle of the tile, and an arm to the side of each neighbour
+  // the shape at half-width h: the middle of the tile, and an arm to the side of each neighbour; the buildings' grounds
+  // the same layer, inset as much as the path's is narrower than its verge (so a path's arm joins them without a seam)
   const shape = (h: number, color: number, alpha = 1) => {
-    const lo = 0.5 - h, hi = 0.5 + h;
+    const lo = 0.5 - h, hi = 0.5 + h, ins = VERGE - h;
+    for (const q of plates) g.poly(quad(q.x + ins, q.y + ins, q.x + q.w - ins, q.y + q.h - ins));
     for (const p of tiles) {
       const { x, y } = p, a = arms(p);
       g.poly(centre(p, h));
@@ -113,23 +131,42 @@ function ownPaths(g: Graphics, m: GameMap, tiles: Point[], paved: boolean, winte
     return (midV && ((fu > hi && a.e) || (fu < lo && a.wst))) || (midU && ((fv > hi && a.s) || (fv < lo && a.n)));
   };
   const BODY = 0.29;
-  shape(0.41, w ? 0xd3dadf : 0x6c7a3a, w ? 0.6 : 0.32);
+  function plateTiles(): Point[] { return [...plateAt.keys()].map((i) => ({ x: i % m.size, y: (i / m.size) | 0 })); }
+  shape(VERGE, w ? 0xd3dadf : 0x6c7a3a, w ? 0.6 : 0.32);
   if (paved) {
     shape(0.34, w ? 0xb4bcc2 : 0x6f6a60);
     shape(0.3, w ? 0xdfe4e8 : 0x8f897d);
     // cobbles in staggered rows
     const tones = w ? [0xeef1f3, 0xe2e7ea, 0xf6f8f9] : [0xb9b2a4, 0xa69f91, 0xc8c1b3];
-    for (const p of tiles)
+    for (const p of [...tiles, ...plateTiles()])
       for (let r = 0; r < 8; r++)
         for (let c = 0; c < 8; c++) {
           const u = p.x + 0.0625 + c * 0.125 + (r % 2 ? 0.0625 : 0), v = p.y + 0.0625 + r * 0.125;
-          if (u > p.x + 1 || !inside(p, u, v, 0.27)) continue;
+          const q = plateAt.get(idx(m, p.x, p.y));
+          if (u > p.x + 1 || !(q ? inPlate(q, u, v, VERGE - 0.27) : inside(p, u, v, 0.27))) continue;
           g.poly(quad(u - 0.05, v - 0.05, u + 0.05, v + 0.05)).fill(tones[Math.floor(rnd(p.x * 8 + c, p.y * 8 + r, 1) * 3)]).stroke({ width: 0.5, color: w ? 0xb4bcc2 : 0x77705f });
         }
     return;
   }
   shape(0.32, w ? 0xb9c0c5 : 0x8a6c42);
   shape(BODY, w ? 0xdde2e6 : 0xb4966a);
+  // the buildings' beaten earth: flecks and pebbles (no ruts, no tufts)
+  for (const p of plateTiles()) {
+    const { x, y } = p, q = plateAt.get(idx(m, x, y))!;
+    for (let k = 0; k < 3; k++) {
+      const u = x + 0.15 + rnd(x, y, k + 40) * 0.7, v = y + 0.15 + rnd(x, y, k + 50) * 0.7;
+      if (!inPlate(q, u, v, VERGE - BODY + 0.04)) continue;
+      const s = at(u, v);
+      g.ellipse(s.x, s.y, 2 + rnd(x, y, k + 60) * 2.4, 0.9 + rnd(x, y, k + 70) * 0.8).fill({ color: w ? 0xb8b2a4 : 0x9c7d50, alpha: w ? 0.35 : 0.45 });
+    }
+    if (rnd(x, y, 80) < 0.5) {
+      const u = x + 0.2 + rnd(x, y, 81) * 0.6, v = y + 0.2 + rnd(x, y, 82) * 0.6;
+      if (inPlate(q, u, v, VERGE - BODY + 0.03)) {
+        const s = at(u, v);
+        g.ellipse(s.x, s.y, 1.3, 0.9).fill(w ? 0xe9edf0 : 0xc9b48a).stroke({ width: 0.4, color: w ? 0xa9b2b8 : 0x6e6658, alpha: 0.8 });
+      }
+    }
+  }
   for (const p of tiles) {
     const { x, y } = p, a = arms(p);
     // bites of the rim into the earth, so the edges are not ruled
