@@ -262,7 +262,6 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     (window as unknown as { __mt: unknown }).__mt = {
       state: () => state,
       findSpot: (type: BuildingType) => findSpot(state, type),
-      centerOn: (x: number, y: number) => { const p = tileToScreen(x + 0.5, y + 0.5); view.camera.centerOn(p.x, p.y); },
       tileToClient: (x: number, y: number) => {
         const p = tileToScreen(x + 0.5, y + 0.5), s = view.camera.worldToScreen(p.x, p.y);
         const r = app.canvas.getBoundingClientRect();
