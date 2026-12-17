@@ -236,10 +236,9 @@ function addKing(array &$c, array $profile): array
 
 // ---- the council's sessions
 
-/** How a king votes: himself, else his envoy by his orders, else he abstains. */
+/** How a king votes: always through his envoy (Axel, 17/12), by the king's mandate on this proposal, else by his orders; no envoy, no vote. */
 function voteOf(array &$c, array $p, string $pid): ?bool
 {
-  if (isset($p['votes'][$pid])) return $p['votes'][$pid] === 'yes';
   $a = $c['kings'][$pid]['ambassador'];
   if (!$a) return null;
   $o = $a['orders'];
@@ -252,6 +251,7 @@ function voteOf(array &$c, array $p, string $pid): ?bool
     line($c, $pid, 'disobeyed', ['name' => $a['who']['name'], 'proposal' => $p['id']]);
     return true;
   }
+  if (isset($p['votes'][$pid])) return $p['votes'][$pid] === 'yes';
   if ($o['follow'] && isset($p['votes'][$o['follow']])) return $p['votes'][$o['follow']] === 'yes';
   if ($o[$cat] !== 'free') return $o[$cat] === 'yes';
   if ($p['kind'] === 'crusade' && $o['maxSoldiers'] === 0) return false;
@@ -510,7 +510,8 @@ function view(array $c, string $me): array
   $mine = fn ($x) => $x['from'] === $me || $x['to'] === $me;
   $props = array_map(fn ($p) => [
     'id' => $p['id'], 'week' => $p['week'], 'by' => $p['by'], 'kind' => $p['kind'], 'target' => $p['target'], 'params' => obj($p['params']),
-    'votes' => obj($p['final'] ?? $p['votes']), 'engaged' => obj($p['engaged']), 'champions' => obj($p['champions']), 'stage' => $p['stage'],
+    // the mandates stay between a king and his envoy until the session closes (the rogue reads them all)
+    'votes' => obj($p['final'] ?? ($rogue ? $p['votes'] : array_intersect_key($p['votes'], [$me => 1]))), 'engaged' => obj($p['engaged']), 'champions' => obj($p['champions']), 'stage' => $p['stage'],
   ], $c['proposals']);
   $wars = [];
   foreach ($c['proposals'] as $p) if ($p['kind'] === 'war') $wars[] = ['id' => $p['id'], 'a' => $p['by'], 'b' => $p['target'], 'week' => $p['week'], 'forces' => obj($p['engaged'])];
@@ -688,7 +689,9 @@ function aVote(array &$c, string $me, array $in): array
 {
   needRank($c['kings'][$me], 'kingdom');
   $p = &proposal($c, $in['proposal'] ?? '', 'vote');
-  $p['votes'][$me] = bool_($in['yes'] ?? null) ? 'yes' : 'no';
+  // the king's mandate to his envoy on this proposal (null: back to his standing orders)
+  if (($in['yes'] ?? null) === null) unset($p['votes'][$me]);
+  else $p['votes'][$me] = bool_($in['yes']) ? 'yes' : 'no';
   logLine($c, 'vote', ['proposal' => $p['id'], 'pid' => $me]);
   return [];
 }

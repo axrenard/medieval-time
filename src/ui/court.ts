@@ -207,8 +207,8 @@ export function mountCourt(ctx: UiContext) {
 
   function proposalCard(s: GameState, v: CourtView, p: CourtProposal): HTMLElement {
     const me = s.court!.pid;
-    const yes = Object.values(p.votes).filter((x) => x === 'yes').length, no = Object.values(p.votes).filter((x) => x === 'no').length;
     const mine = p.votes[me];
+    const envoy = ambassador(s);
     const params = { target: p.target ? kingName(v, p.target) : '', work: p.params.work ? t(`court.work.${p.params.work}`) : '', gold: Number(p.params.gold ?? 0), motive: String(p.params.reason ?? '') };
     const parts: (HTMLElement | string)[] = [
       h('h4', {}, t(`court.p.${p.kind}`, params), h('span', { class: 'tag' }, t(`court.cat.${PROPOSALS[p.kind]?.cat ?? 'war'}`))),
@@ -216,10 +216,13 @@ export function mountCourt(ctx: UiContext) {
       h('p', { class: 'note' }, t(`court.p.${p.kind}.help`, params)),
     ];
     if (p.stage === 'vote') parts.push(
-      h('p', {}, t('court.votes', { yes, no, n: v.kings.length })),
+      // the king never votes himself (Axel, 17/12): he gives his envoy a mandate, or leaves it to his standing orders
+      h('p', {}, envoy ? t('court.mandate', { name: envoy.name }) : t('court.mandate.noEnvoy')),
       h('div', { class: 'actions' },
-        btn(t('court.vote.yes'), () => act({ action: 'vote', proposal: p.id, yes: true }, 'court.ok.voted'), mine === 'yes' ? 'btn' : 'btn ghost', { 'data-vote-yes': p.id }),
-        btn(t('court.vote.no'), () => act({ action: 'vote', proposal: p.id, yes: false }, 'court.ok.voted'), mine === 'no' ? 'btn' : 'btn ghost', { 'data-vote-no': p.id })));
+        btn(t('court.vote.yes'), () => act({ action: 'vote', proposal: p.id, yes: true }, 'court.ok.voted'), mine === 'yes' ? 'btn' : 'btn ghost', { 'data-vote-yes': p.id, 'aria-pressed': String(mine === 'yes') }),
+        btn(t('court.vote.no'), () => act({ action: 'vote', proposal: p.id, yes: false }, 'court.ok.voted'), mine === 'no' ? 'btn' : 'btn ghost', { 'data-vote-no': p.id, 'aria-pressed': String(mine === 'no') }),
+        btn(t('court.vote.orders'), () => act({ action: 'vote', proposal: p.id, yes: null }, 'court.ok.voted'), mine ? 'btn ghost' : 'btn', { 'data-vote-orders': p.id, 'aria-pressed': String(!mine) })),
+      h('p', { class: 'note' }, t('court.mandate.secret')));
     else if (p.kind === 'crusade' || p.kind === 'war') {
       const n = numInput(t('court.engage.n'), Math.min(5, soldiersHere(s).length), 500);
       const total = Object.values(p.engaged).reduce((a, b) => a + b, 0);

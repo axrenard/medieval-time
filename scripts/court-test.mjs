@@ -145,7 +145,9 @@ try {
   await vote(D, pCrusade, false);
   await vote(C, pKnow, false); await vote(D, pKnow, true);
   st = await sync(A);
-  assert.equal(st.proposals.find((p) => p.id === pTolls).votes[D.pid], 'no');
+  // mandates stay secret until the close (only the rogue reads them)
+  assert.equal(st.proposals.find((p) => p.id === pTolls).votes[D.pid], undefined);
+  assert.equal(st.proposals.find((p) => p.id === pTolls).votes[A.pid], 'yes');
   assert.equal(st.kings.find((k) => k.pid === B.pid).orders, undefined); assert.ok(st.kings.find((k) => k.pid === A.pid).orders);
   st = await sync(D);
   assert.ok(st.kings.find((k) => k.pid === B.pid).orders, 'rogue sees orders');
@@ -280,6 +282,20 @@ try {
   assert.ok(fx(st, 'buff').some((e) => e.buff === 'court_archbishop' && e.seasons > 0));
   assert.ok(fx(st, 'res').some((e) => e.res.iron === 5)); ok('unsold lot returned');
   await refused({ action: 'propose', ...id(B), kind: 'war', target: D.pid }, 'truce', 403); ok('no war during a truce');
+
+  // ---- the mandate goes through the envoy: a king without one abstains, whatever he asked
+  await act(B, 'ambassador', { who: null, orders: orders() });
+  const pByEnvoy = await prop(B, 'coin');
+  await vote(B, pByEnvoy, true); await vote(A, pByEnvoy, false); await vote(C, pByEnvoy, false); await vote(D, pByEnvoy, false);
+  await vote(C, pByEnvoy, null); // C takes its mandate back: its friar, free on commerce, abstains
+  await nextWeek();
+  st = await sync(A);
+  const rc = result(st, pByEnvoy);
+  assert.equal(rc.detail.votes[B.pid], undefined, 'no envoy, no vote');
+  assert.equal(rc.detail.votes[C.pid], undefined, 'mandate taken back');
+  assert.equal(rc.detail.votes[A.pid], 'no');
+  assert.equal(rc.adopted, false);
+  ok('votes only through the envoy; a mandate can be taken back');
 
   // ---- league
   await act(A, 'league', { op: 'create', name: 'La Hanse', secret: true });

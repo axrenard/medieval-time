@@ -88,10 +88,13 @@ try {
   await b.page.waitForTimeout(800);
   check(await st(b.page, "s.away.some((v) => v.embassy)"), 'l’ambassadeur quitte le village');
   await openTab(a.page, 'council');
+  await a.page.click('[data-envoy-send]');
+  await a.page.waitForTimeout(800);
   await a.page.click('[data-propose-send]');
   await a.page.waitForTimeout(800);
   await a.page.click('[data-vote-yes]');
   await a.page.waitForTimeout(800);
+  check(await a.page.getAttribute('[data-vote-yes]', 'aria-pressed') === 'true', 'le mandat « pour » est donné à l’ambassadeur');
   await a.page.screenshot({ path: join(outDir, 'conseil.png'), fullPage: true });
   // the session closes: the tolls are abolished for both
   await a.page.waitForTimeout(21000);
@@ -99,7 +102,7 @@ try {
   await openTab(b.page, 'court');
   await sync(b.page);
   check(await st(a.page, "s.buffs.some((x) => x.id === 'court_tolls')"), 'péages abolis : bonus chez le proposant');
-  check(await st(b.page, "s.buffs.some((x) => x.id === 'court_tolls')"), 'péages abolis : bonus chez l’absent (voix de son ambassadeur)');
+  check(await st(b.page, "s.buffs.some((x) => x.id === 'court_tolls')"), 'péages abolis : bonus aussi chez l’autre roi');
 
   // the league, the lineage, the arms
   await openTab(a.page, 'league');
