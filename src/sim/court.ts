@@ -179,6 +179,8 @@ export function recallAmbassador(s: GameState): boolean {
   const v = ambassador(s);
   if (!v || !s.court) return false;
   homecoming(s, v);
+  // the king's child comes back from the council with fine manners
+  if (envoyKind(v) === 'child' && !v.traits.includes('courtly')) v.traits.push('courtly');
   queue(s, { action: 'ambassador', who: null, orders: s.court.orders ?? defaultOrders() });
   return true;
 }
