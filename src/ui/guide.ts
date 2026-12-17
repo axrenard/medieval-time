@@ -3,7 +3,7 @@ import { t } from '../i18n/t';
 import type { UiContext } from './context';
 import { h } from './dom';
 
-export const CHAPTERS = ['start', 'people', 'life', 'build', 'events', 'ranks', 'village', 'bourg', 'city', 'war', 'save'];
+export const CHAPTERS = ['start', 'people', 'life', 'build', 'events', 'ranks', 'village', 'bourg', 'city', 'war', 'court', 'save'];
 
 export const guideBody = () => h('div', { class: 'guide' },
   h('p', { class: 'note' }, t('guide.intro')),

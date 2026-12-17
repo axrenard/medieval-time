@@ -1,5 +1,7 @@
 /** Texts of the court of kings (Axel, 17/12): friends' games, letters and contracts, the league, the council. */
 export const frCourt: Record<string, string> = {
+  'guide.court.title': 'La cour des rois (entre amis)',
+  'guide.court.text': 'Diplomatie › Cour : fondez une cour et donnez son code à vos amis, ou entrez dans la leur avec le code qu’ils vous donnent. Chacun garde sa partie et sa vitesse.\n\nDès le village, on s’écrit : lettres, cadeaux, prêts, contrats de livraison (comptés en saisons de la ville qui livre), alliance de défense, demande d’aide, pupille. Les biens partent de vos réserves tout de suite ; un péage en prend 10 % en route, sauf exception.\n\nDès le bourg, une ligue peut réunir quelques rois : cotisation, comptoirs, caravanes plus riches, épices au prix ordinaire.\n\nUne fois roi, vous siégez au conseil des rois, qui se clôt chaque dimanche à 20 h. Envoyez-y un ambassadeur, un personnage de votre partie : il vote selon vos ordres quand vous n’êtes pas là, et chacun apporte son atout (Lambert au commerce, Mahaut aux grands ouvrages, Aldric à l’arbitrage…). Pendant ce temps, son rôle au pays est suspendu.',
   'tab.court': 'Cour',
   'tab.league': 'Ligue',
   'tab.council': 'Conseil',
