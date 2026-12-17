@@ -24,6 +24,8 @@ import { newlyEarned } from '../sim/achievements';
 import { askHome } from '../ui/home';
 import { newGame } from '../sim/state';
 import { step } from '../sim/tick';
+import { syncCourt } from '../net/court';
+import { courtError } from '../ui/court';
 import type { BuildingType, GameState, TownKind, Weather } from '../sim/types';
 import { mountUi, type Ui } from '../ui';
 import { askFounding } from '../ui/foundModal';
@@ -257,6 +259,18 @@ export async function startGame(gameRoot: HTMLElement, uiRoot: HTMLElement): Pro
     if (speed > 0) { lastRun = speed; speed = 0; } else speed = lastRun;
     ui.update(state);
   });
+
+  // the court of kings: what waits leaves, the court and its effects come back (every minute, and when the tab comes back)
+  const courtTick = async () => {
+    if (!state.court || elsewhere || state.ended) return;
+    const r = await syncCourt(state);
+    if (r.applied) { view.sync(state); autosave(); }
+    for (const e of r.refusals) ui.toast(courtError(e));
+    ui.update(state);
+  };
+  setInterval(() => { void courtTick(); }, 60_000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) void courtTick(); });
+  void courtTick();
 
   if (params.has('debug')) {
     (window as unknown as { __mt: unknown }).__mt = {

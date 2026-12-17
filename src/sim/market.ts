@@ -5,6 +5,7 @@ import { MARKET_SHARE } from './strength';
 import { BRIDGE_SELL, bridged, builtHere } from './road';
 import { atLeast, type GameState, type Resource } from './types';
 import { inHanse } from './hanse';
+import { buffActive } from './buffs';
 import { storageCapacity } from './economy';
 
 export type Goods = Exclude<Resource, 'gold'>;
@@ -29,7 +30,7 @@ export function marketPrice(s: GameState, res: Goods, side: 'buy' | 'sell'): num
   const base = res === 'food' && seasonOf(dayOf(s.tick)) === 3 ? 20 : BASE_PRICE[res];
   const k = (builtHere(s, 'hall') ? MARKET.hall[side] : MARKET[side]) * (side === 'sell' && bridged(s) ? BRIDGE_SELL : 1);
   // the hanse's ships bring the spices: no more double price (M5)
-  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * k * (res === 'spice' && !inHanse(s) ? SPICE_DEAR : 1)));
+  return Math.max(1, Math.round(base * (market(s).prices[res] ?? 1) * k * (res === 'spice' && !inHanse(s) && !s.flags.court_lighthouse && !s.flags.court_league ? SPICE_DEAR : 1)));
 }
 
 export function marketTrade(s: GameState, res: Goods, side: 'buy' | 'sell'): ActionResult {
@@ -62,7 +63,7 @@ export function dailyMarket(s: GameState): void {
   for (const [r, f] of Object.entries(m.prices) as [Goods, number][])
   {
     // the hall's caravans bring the prices back twice as fast
-    const rec = MARKET.recover * (builtHere(s, 'hall') ? 2 : 1);
+    const rec = MARKET.recover * (builtHere(s, 'hall') ? 2 : 1) * (buffActive(s, 'court_coin') ? 2 : 1);
     m.prices[r] = Math.abs(f - 1) <= rec ? 1 : f + Math.sign(1 - f) * rec;
   }
   // the summer fair is held at the market hall

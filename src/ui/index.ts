@@ -13,6 +13,7 @@ import { mountDomain } from './domain';
 import { mountArmy } from './army';
 import type { KingdomHit } from '../render/kingdom/view';
 import { mountMarket } from './market';
+import { mountCourt } from './court';
 import { mountEndModal } from './endModal';
 import { mountEventModal } from './eventModal';
 import { mountTutorialCard } from './tutorialCard';
@@ -91,6 +92,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   const festivals = mountFestivals(ctx);
   const village = mountVillage(ctx);
   const market = mountMarket(ctx);
+  const court = mountCourt(ctx);
   const kingdom = mountKingdom(ctx);
   const domain = mountDomain(ctx);
   const army = mountArmy(ctx);
@@ -107,6 +109,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
   panel.definePage('diplomacy', t('ui.diplomacy'), [
     { id: 'diplomacy', label: t('tab.kingdom'), open: diplomacy.open },
     { id: 'market', label: t('tab.market'), open: market.open, shown: () => atLeast(ctx.getState().rank, 'bourg') },
+    ...court.tabs,
   ]);
   panel.definePage('build', t('ui.build'), [
     { id: 'build', label: t('tab.buildings'), open: build.open },
@@ -152,6 +155,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
       festivals.update(s);
       village.update(s);
       market.update(s);
+      court.update(s);
       kingdom.update(s);
       domain.update(s);
       army.update(s);

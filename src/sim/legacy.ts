@@ -1,4 +1,5 @@
 import { REVOLT } from '../content/balance';
+import { courtMood } from './court';
 import { ADULT_AGE } from './jobs';
 import { ageYears, dayOf, seasonOf } from './calendar';
 import { byRole } from './people';
@@ -36,7 +37,7 @@ const BUILT_MARKS = ['statue', 'hospice'];
 export const activeLegacy = (s: GameState) => LEGACY_FLAGS.filter((f) => (f === 'school' ? schoolOpen(s) : BUILT_MARKS.includes(f) ? standing(s, f) : s.flags[f]));
 
 export const legacyMood = (s: GameState) => Object.entries(LEGACY.mood).reduce((n, [f, k]) => n + (s.flags[f] ? k : 0), 0) + (standing(s, 'statue') ? LEGACY.statue : 0)
-  + (voiceLow(s, 'church') ? VOICE.gloom : 0);
+  + (voiceLow(s, 'church') ? VOICE.gloom : 0) + courtMood(s);
 
 /** The village's name in the valley: a factor on the offers to settle. */
 export const reputation = (s: GameState) => Object.entries(LEGACY.reputation).reduce((n, [f, k]) => n * (s.flags[f] ? k : 1), 1) * (voiceHigh(s, 'commons') ? VOICE.newcomers : 1);

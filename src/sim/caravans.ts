@@ -10,6 +10,7 @@ import type { Goods } from './market';
 import { TOWNS, townOf, townRelation } from './kingdom';
 import { atLeast, type Caravan, type GameState, type TownKind } from './types';
 import { HANSE, inHanse } from './hanse';
+import { caravanBonus } from './court';
 
 /** What each town makes cheap, and what it pays well for. */
 export const TOWN_TRADE: Record<TownKind, { sells: Goods[]; buys: Goods[] }> = {
@@ -69,6 +70,7 @@ export function sendCaravan(s: GameState, kind: TownKind, route: Route, sell: Lo
   for (const [r, k] of entries(sell)) gold += townPrice(s, kind, r, 'sell')! * k;
   // in the hanse, no royal tolls on the way (M5)
   if (inHanse(s)) gold = Math.round(gold * HANSE.caravan);
+  gold = Math.round(gold * caravanBonus(s));
   if (s.res.gold < cost) return { ok: false, reason: 'gold' };
   const men = escorts(s).slice(0, escort);
   if (escort > CARAVAN.maxEscort || men.length < escort) return { ok: false, reason: 'escort' };

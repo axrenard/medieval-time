@@ -1,4 +1,5 @@
 import type { GameMap } from './map';
+import type { CourtLink } from './court';
 
 export const SAVE_VERSION = 3;
 
@@ -176,6 +177,10 @@ export interface Villager {
   campaign?: boolean;
   /** a notable's role, kept while they hold the chief's staff (a regent) */
   formerRole?: Role | null;
+  /** at the court of kings: our ambassador, a child raised at a friend's court, a soldier of the council's war */
+  embassy?: boolean;
+  ward?: boolean;
+  crusade?: boolean;
 }
 
 export interface Alert { key: string; params?: Record<string, string | number>; day: number }
@@ -252,6 +257,8 @@ export interface GameState {
   bourgDay?: number;
   /** the kingdom beyond the map, from the rank of town */
   kingdom?: Kingdom;
+  /** the court of kings this game belongs to (friends' games, through the server) */
+  court?: CourtLink;
   stats: GameStats;
 }
 

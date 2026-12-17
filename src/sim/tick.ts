@@ -32,6 +32,7 @@ import type { GameState } from './types';
 import { drawWeather } from './weather';
 import { seasonalVoices } from './voices';
 import { seasonalHanse } from './hanse';
+import { seasonalCourt } from './court';
 
 /** The chief's death and the people's anger: events the game must open. */
 function dailyStory(s: GameState): void {
@@ -73,6 +74,7 @@ export function step(s: GameState): { newDay: boolean; newSeason: boolean } {
       seasonalDiplomacy(s, rng);
       seasonalBourg(s);
       seasonalLegacy(s);
+      seasonalCourt(s);
       seasonalRents(s);
       seasonalRoad(s);
       seasonalDomain(s, rng);

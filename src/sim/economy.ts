@@ -2,6 +2,7 @@ import { LUXURY } from '../content/balance';
 import { BLESSED_FIELDS, FARM_SEASON, FOOD_PER_ADULT, FOOD_PER_CHILD, FOREST_RADIUS, GUILD, HEAT_PER_HUT, INPUTS, MILL, NEEDS, NO_FLOUR, PROD, TOOL_COST } from '../content/balance';
 import { BUILDINGS } from '../content/buildings';
 import { buffActive } from './buffs';
+import { COURT } from './court';
 import { progressConstruction } from './build';
 import { ageYears, dayOf, seasonOf, TICKS_PER_DAY } from './calendar';
 import { ADULT_AGE } from './jobs';
@@ -94,6 +95,9 @@ const forestOf = (s: GameState, c: YieldContext, b: Building) => {
   return f;
 };
 
+/** The court's exchange of knowledge: more tools for the same iron and wood. */
+const knowledge = (s: GameState) => (buffActive(s, 'court_knowledge') ? COURT.tools.knowledge : 1);
+
 /** What one worker of a job makes (+) and uses (−) in a day at full pace, at that workplace. Builders and guards make none. */
 export function workerYield(s: GameState, job: Job, place: Building | undefined, c: YieldContext = yieldContext(s)): Partial<Flow> {
   const k = c.k, out = baseYield(s, job, place, c);
@@ -108,12 +112,12 @@ function baseYield(s: GameState, job: Job, place: Building | undefined, c: Yield
     case 'hunter': return place ? { food: PROD.hunter * forestOf(s, c, place) * (c.huntBan ? 0.5 : 1), hide: LUXURY.hide } : {};
     case 'woodcutter': return place ? { wood: PROD.woodcutter * forestOf(s, c, place) } : {};
     case 'quarrier': return { stone: PROD.quarrier };
-    case 'artisan': return place ? convert(c, { tools: PROD.artisan }, PROD.artisan, TOOL_COST) : {};
+    case 'artisan': return place ? convert(c, { tools: PROD.artisan * knowledge(s) }, PROD.artisan, TOOL_COST) : {};
     case 'shepherd': return place ? { wool: PROD.shepherd } : {};
     case 'weaver': return place ? convert(c, { cloth: PROD.weaver }, PROD.weaver, INPUTS.weaver) : {};
     case 'brewer': return place ? convert(c, { beer: PROD.brewer }, PROD.brewer, INPUTS.brewer) : {};
     case 'miner': return place ? { iron: PROD.miner } : {};
-    case 'smith': return place ? convert(c, { tools: PROD.smith }, PROD.smith, INPUTS.smith) : {};
+    case 'smith': return place ? convert(c, { tools: PROD.smith * knowledge(s) }, PROD.smith, INPUTS.smith) : {};
     case 'baker': { const n = PROD.baker * (c.flour ? 1 : NO_FLOUR); return place ? convert(c, { bread: n }, n, INPUTS.baker) : {}; }
     case 'mason': return place ? convert(c, { ashlar: PROD.mason }, PROD.mason, INPUTS.mason) : {};
     case 'furrier': return place ? convert(c, { fur: PROD.furrier }, PROD.furrier, INPUTS.furrier) : {};
@@ -192,7 +196,7 @@ export function economyTick(s: GameState): void {
   }
   // men of the villages, requisitioned for the town's sites
   builderWork += requisitionedBuilders(s) * PROD.builder * per;
-  if (builderWork > 0) progressConstruction(s, builderWork * (buffActive(s, 'fastBuild') ? 1.25 : 1));
+  if (builderWork > 0) progressConstruction(s, builderWork * (buffActive(s, 'fastBuild') ? 1.25 : 1) * (s.flags.court_university ? COURT.build.university : 1));
 
   s.res.food -= foodEaten(s) * per;
   if (s.res.food < 0) { s.res.food = 0; s.today.hungry = true; }

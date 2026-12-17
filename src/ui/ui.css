@@ -435,3 +435,21 @@ dl.stats dd.total { font-size: 16px; }
   .tutorial p { margin: 0 0 6px; font-size: 13px; line-height: 1.3; }
   .tutorial .btn { padding-block: 0; }
 }
+
+/* the court of kings (17/12) */
+.court .field { display: flex; flex-direction: column; gap: 2px; margin: 6px 0; font-size: 13px; color: var(--ink-soft); }
+.court .field select, .court .field input, .court textarea, .court .trade input { min-height: var(--tap); border: 2px solid var(--wood-light); border-radius: 6px; background: #fbf5e4; font: 15px var(--sans); color: var(--ink); padding: 0 8px; }
+.court textarea { width: 100%; box-sizing: border-box; padding: 6px 8px; margin: 6px 0; resize: vertical; }
+.court .trade input { flex: 1 1 5em; min-width: 0; }
+.court .composer { background: rgba(58, 42, 26, 0.06); border-radius: 6px; padding: 8px; margin-top: 8px; }
+.court ul { margin: 6px 0; padding-left: 18px; }
+.court .mails { list-style: none; padding: 0; }
+.court .mail { border-top: 1px solid rgba(58, 42, 26, 0.15); padding: 6px 0; }
+.court .mail p { margin: 0; }
+.court .mail .tag { margin-left: 6px; }
+.court blockquote { margin: 4px 0; padding: 4px 8px; border-left: 3px solid var(--wood-light); font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
+.court h4 { margin: 8px 0 2px; font: 600 15px var(--serif); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.court .check { display: flex; align-items: center; gap: 6px; margin: 6px 0; }
+.court .log li { font-size: 13px; }
+.arms-badge { display: inline-block; flex: none; border-radius: 3px 3px 50% 50%; background: var(--wood-light); }
+.arms-badge svg { width: 100%; height: 100%; display: block; }
