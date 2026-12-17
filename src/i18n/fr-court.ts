@@ -257,6 +257,7 @@ export const frCourt: Record<string, string> = {
   'court.league.leave': 'Quitter la ligue',
 
   // answers
+  'court.cheat': 'Code de triche : +100 nourriture.',
   'court.ok.created': 'Votre cour est fondée : donnez son code à vos amis.',
   'court.ok.joined': 'Vous voilà à la cour de vos amis.',
   'court.ok.sent': 'Le courrier part.',

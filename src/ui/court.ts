@@ -3,7 +3,7 @@
 import { t } from '../i18n/t';
 import { enterCourt, syncCourt } from '../net/court';
 import {
-  ambassador, ambassadorCandidates, canCouncil, canLeague, canLetters, CATEGORIES, defaultOrders, engage, envoyKind, leaveCourt, queue, recallAmbassador, sendAmbassador, sendMail,
+  ambassador, ambassadorCandidates, canCouncil, cheat, canLeague, canLetters, CATEGORIES, defaultOrders, engage, envoyKind, leaveCourt, queue, recallAmbassador, sendAmbassador, sendMail,
   sendWard, setOrders, soldiersHere, take, wards, type CourtKing, type CourtMail, type CourtProposal, type CourtView, type Goods, type MailKind, type Order, type Orders,
 } from '../sim/court';
 import { ageYears, dayOf } from '../sim/calendar';
@@ -67,7 +67,7 @@ export function mountCourt(ctx: UiContext) {
   // ---- the court: join, the kings, the letters
 
   function joinView(s: GameState): (HTMLElement | string)[] {
-    const code = h('input', { type: 'text', maxlength: 6, 'aria-label': t('court.code'), placeholder: 'ABC234', autocomplete: 'off', 'data-court-code': '' });
+    const code = h('input', { type: 'text', maxlength: 7, 'aria-label': t('court.code'), placeholder: 'ABC234', autocomplete: 'off', 'data-court-code': '' });
     const go = async (c?: string) => {
       busy = true; rerender();
       const r = await enterCourt(ctx.getState(), c);
@@ -83,7 +83,7 @@ export function mountCourt(ctx: UiContext) {
       h('p', { class: 'note' }, t('court.intro')),
       ctx.slot === null ? h('p', { class: 'note' }, t('court.noSave')) : h('div', { class: 'actions' },
         btn(t('court.create'), () => void go(), 'btn', { 'data-court-create': '' })),
-      ctx.slot === null ? '' : h('div', { class: 'trade' }, code, btn(t('court.join'), () => { if (/^[A-Z2-9]{6}$/i.test(code.value.trim())) void go(code.value); else ctx.toast(t('court.error.bad_code')); }, 'btn ghost', { 'data-court-join': '' })))];
+      ctx.slot === null ? '' : h('div', { class: 'trade' }, code, btn(t('court.join'), () => { if (cheat(ctx.getState(), code.value)) { code.value = ''; ctx.toast(t('court.cheat')); ctx.onStateChanged(); } else if (/^[A-Z2-9]{6}$/i.test(code.value.trim())) void go(code.value); else ctx.toast(t('court.error.bad_code')); }, 'btn ghost', { 'data-court-join': '' })))];
   }
 
   function kingCard(s: GameState, v: CourtView, k: CourtKing): HTMLElement {
@@ -119,6 +119,7 @@ export function mountCourt(ctx: UiContext) {
       if (m === 'pupil') fields.push(wards(s).length ? field(t('court.pupil.child'), child) : h('p', { class: 'note' }, t('court.pupil.none')));
       const send = () => {
         const st = ctx.getState();
+        if (cheat(st, text.value)) { text.value = ''; ctx.toast(t('court.cheat')); ctx.onStateChanged(); return; }
         let ok: boolean;
         // help: what we ask for (nothing leaves); gift: what we give
         if (m === 'pupil') ok = !!child.value && sendWard(st, k.pid, Number(child.value));

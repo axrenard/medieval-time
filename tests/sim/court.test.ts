@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { TICKS_PER_DAY, DAYS_PER_SEASON } from '../../src/sim/calendar';
 import {
-  ambassador, ambassadorCandidates, applyEffects, defaultOrders, engage, joinCourt, recallAmbassador, refused, seasonalCourt, sendAmbassador, sendMail, wards, sendWard,
+  ambassador, ambassadorCandidates, applyEffects, cheat, defaultOrders, engage, joinCourt, recallAmbassador, refused, seasonalCourt, sendAmbassador, sendMail, wards, sendWard,
 } from '../../src/sim/court';
 import { byRole } from '../../src/sim/people';
 import { deserialize, serialize } from '../../src/sim/save';
@@ -101,6 +101,15 @@ describe('the court of kings, in the game', () => {
     expect(s.rents!.court_league.gold).toBe(-20);
     seasonalCourt(s);
     expect(s.res.stone).toBe(5); // short: nothing leaves
+  });
+
+  it('the cheat code food100 gives 100 food, nothing else does', () => {
+    const s = linked();
+    const food = s.res.food;
+    expect(cheat(s, ' FOOD100 ')).toBe(true);
+    expect(s.res.food).toBe(food + 100);
+    expect(cheat(s, 'food1000')).toBe(false);
+    expect(s.res.food).toBe(food + 100);
   });
 
   it('the link to the court is kept in the save', () => {

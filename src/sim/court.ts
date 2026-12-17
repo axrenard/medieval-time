@@ -105,6 +105,13 @@ export function leaveCourt(s: GameState): void {
   if (s.rents) delete s.rents.court_league;
 }
 
+/** A cheat code typed in a text field of the court (Axel, 17/12): « food100 » gives 100 food. True if it was one. */
+export function cheat(s: GameState, text: string): boolean {
+  if (text.trim().toLowerCase() !== 'food100') return false;
+  s.res.food += 100;
+  return true;
+}
+
 /** Queues an action (with what it took, given back if the server refuses it). */
 export function queue(s: GameState, body: Record<string, unknown>, refund?: Goods, men?: number[]): CourtAction | null {
   if (!s.court) return null;

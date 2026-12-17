@@ -69,6 +69,12 @@ try {
   // A sends a gift of wood to B
   const bPid = await st(b.page, 's.court.pid');
   await a.page.click(`[data-write="${bPid}"]`);
+  // the cheat code typed in the letter
+  const foodA = await st(a.page, 's.res.food');
+  await a.page.fill('[data-composer] textarea', 'food100');
+  await a.page.click('[data-send]');
+  await a.page.waitForTimeout(300);
+  check(await st(a.page, 's.res.food') === foodA + 100 && await a.page.locator('[data-composer]').count() === 1, 'food100 dans la lettre donne 100 de nourriture (rien n’est envoyé)');
   await a.page.selectOption('[data-composer] select', 'gift');
   await a.page.locator('[data-composer] select').nth(1).selectOption('wood');
   await a.page.locator('[data-composer] input[type=number]').first().fill('100');
