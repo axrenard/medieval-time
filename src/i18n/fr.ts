@@ -8,6 +8,7 @@ import { frAchievements } from './fr-achievements';
 import { frVillage } from './fr-village';
 import { frArcs } from './fr-arcs';
 import { frCourt } from './fr-court';
+import { frArms } from './fr-arms';
 
 export const fr: Record<string, string> = {
   ...frEvents,
@@ -17,6 +18,7 @@ export const fr: Record<string, string> = {
   ...frCity,
   ...frArcs,
   ...frCourt,
+  ...frArms,
   ...frGuide,
   ...frAchievements,
   'game.title': 'Medieval Time',

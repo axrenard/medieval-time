@@ -5,6 +5,8 @@ import { ageYears, dayOf, DAYS_PER_SEASON } from './calendar';
 import { addEntry } from './chronicle';
 import { ADULT_AGE } from './jobs';
 import { chief } from './people';
+import { addAlliance } from './lineage';
+import { cleanArms } from '../content/arms';
 import { atLeast, RESOURCES, type GameState, type Rank, type Resource, type Role, type Trait, type Villager } from './types';
 
 export type Goods = Partial<Record<Resource, number>>;
@@ -85,12 +87,10 @@ const hex = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)),
 /** What the other kings see of us. */
 export function kingProfile(s: GameState) {
   const c = chief(s);
-  // shortcut: loose until the arms and the lineage land (branch blason)
-  const g = s as GameState & { house?: string; arms?: unknown; lineage?: { epithet?: string }[] };
   return {
-    house: g.house ?? s.hamletName, name: c?.name ?? '', sex: c?.sex ?? 'm', realm: s.hamletName, rank: s.rank, arms: g.arms ?? null,
+    house: s.house || s.hamletName, name: c?.name ?? '', sex: c?.sex ?? 'm', realm: s.hamletName, rank: s.rank, arms: s.arms ?? null,
     pop: s.villagers.length, soldiers: s.villagers.filter((v) => v.job === 'soldier').length, gold: Math.floor(s.res.gold), food: Math.floor(s.res.food),
-    epithet: g.lineage?.at(-1)?.epithet ?? null,
+    epithet: s.lineage?.at(-1)?.epithet ?? null,
   };
 }
 
@@ -275,6 +275,8 @@ export function applyEffect(s: GameState, e: CourtEffect): void {
       kid.spouse = v.id;
       s.villagers.push(v);
       addEntry(s, 'court.chronicle.wedding', { name: kid.name, spouse: v.name, house: String(e.house ?? '') });
+      const arms = cleanArms(e.arms);
+      if (arms) addAlliance(s, String(e.house ?? '').slice(0, 40), arms);
       break;
     }
     case 'line': addEntry(s, `court.line.${String(e.key)}`, (e.params ?? {}) as Record<string, string | number>); break;

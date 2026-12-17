@@ -9,6 +9,7 @@ import { homeScene } from './homeScene';
 import { guideBody } from './guide';
 import { achievementsBody } from './achievements';
 import { icon } from './icons';
+import { armsSvg } from './arms';
 import { install, installState, onInstallChange } from './install';
 
 export type HomeChoice = { slot: number; fresh: boolean };
@@ -29,6 +30,7 @@ export function askHome(root: HTMLElement, slots: SlotSummary[], last: number | 
     const slotCard = (g: SlotSummary, i: number) => {
       const n = i + 1;
       return h('section', { class: 'slot', 'data-slot': String(n) },
+        ...(g && g !== 'unreadable' && g.arms ? [armsSvg(g.arms, { size: 32, rank: g.rank })] : []),
         h('div', { class: 'what' }, h('strong', {}, t('home.slot', { n })), h('span', {}, g === 'unreadable' ? t('home.unreadable') : g ? describe(g) : t('home.empty'))),
         h('div', { class: 'actions' },
           ...(g && g !== 'unreadable' ? [h('button', { class: 'btn', 'data-play': '', onclick: () => done({ slot: n, fresh: false }) }, t('home.play'))] : []),

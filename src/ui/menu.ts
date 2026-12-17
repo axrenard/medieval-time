@@ -1,6 +1,9 @@
 import { t } from '../i18n/t';
 import type { UiContext } from './context';
 import { h } from './dom';
+import { mountArmsEditor } from './arms';
+import { cleanName } from './foundModal';
+import { seedArms } from '../sim/state';
 
 /** Turns the screen the other way: in full screen (a phone's browser locks it only there), or as it is when installed. */
 async function turnScreen(): Promise<boolean> {
@@ -30,6 +33,17 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
   // shown again at each opening: the music may have failed to start since
   const showMusic = () => { musicBtn.setAttribute('aria-pressed', String(music.playing())); musicBtn.textContent = musicLabel(); };
   showMusic();
+  // the house's arms, changed at any time: saved in the game as they change
+  const openArms = () => {
+    const s = ctx.getState(), host = h('div', { class: 'card' });
+    mountArmsEditor(host, { arms: s.arms ?? seedArms(s.seed), house: s.house ?? s.hamletName }, (c) => {
+      const g = ctx.getState();
+      g.arms = c.arms;
+      g.house = cleanName(c.house, g.hamletName);
+      ctx.onStateChanged();
+    }, { rank: s.rank });
+    ctx.panel.open('arms', t('arms.title'), host);
+  };
   // the village's name (the top bar has no room for it on a phone)
   const place = h('h3', { class: 'menu-place' });
   const body = h('div', { class: 'card' },
@@ -40,6 +54,7 @@ export function mountMenu(ctx: UiContext, openGuide: () => void, openAchievement
     h('div', { class: 'actions' },
       h('button', { class: 'btn ghost', 'data-action': 'guide', onclick: openGuide }, t('guide.open')),
       h('button', { class: 'btn ghost', 'data-action': 'achievements', onclick: openAchievements }, t('ach.title')),
+      h('button', { class: 'btn ghost', 'data-action': 'arms', onclick: openArms }, t('arms.open')),
       musicBtn,
       // a phone: turn the screen the other way (Axel, 02/12); where the phone will not, say how
       h('button', { class: 'btn ghost', 'data-action': 'rotate', hidden: !touch, onclick: () => void turn() }, t('ui.rotate')),

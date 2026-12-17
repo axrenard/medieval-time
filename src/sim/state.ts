@@ -7,6 +7,8 @@ import { layTrail } from './trail';
 import { createRng, type Rng } from './rng';
 import { SAVE_VERSION, type Building, type GameStats, type GameState, type Lord, type Neighbor, type Role, type Temper, type Trait, type Villager } from './types';
 import { addEntry } from './chronicle';
+import { randomArms, type Arms } from '../content/arms';
+import { recordReign } from './lineage';
 
 const NOTABLE_NAMES = Object.values(ALL_NOTABLES).map((n) => n.name);
 
@@ -58,7 +60,10 @@ export function foundDiplomacy(seed: number, map: GameMap): { lord: Lord; neighb
 
 export const freshStats = (): GameStats => ({ clean: true, minMood: 100, hungryDays: 0, coldDeaths: 0, raids: 0, revolts: 0, spiceBought: 0, caravans: 0, successions: 0 });
 
-export interface FoundingOptions { hamletName?: string; chiefName?: string; chiefSex?: 'f' | 'm' }
+export interface FoundingOptions { hamletName?: string; chiefName?: string; chiefSex?: 'f' | 'm'; arms?: Arms; house?: string }
+
+/** The arms a game gets when none was chosen: from the seed alone (an older save gets the same ones). */
+export const seedArms = (seed: number): Arms => randomArms(createRng(seed ^ 0x0a12b5));
 
 export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
   const map = generateMap(seed);
@@ -103,6 +108,9 @@ export function newGame(seed: number, opts: FoundingOptions = {}): GameState {
   Object.assign(girl, { name: HEALER.name, sex: HEALER.sex, role: 'healer', birthDay: dayOf(state.tick) - HEALER.age * DAYS_PER_YEAR });
   placeRelay(state);
   layTrail(state);
+  state.arms = opts.arms ?? seedArms(seed);
+  state.house = opts.house ?? state.hamletName;
+  recordReign(state, head);
   state.rng = rng.state();
   return state;
 }

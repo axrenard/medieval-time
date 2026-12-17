@@ -10,6 +10,7 @@ import { tileToScreen } from './iso';
 import { roadDecor, underBuilding } from './roadDecor';
 import { overlaps, type ViewRect } from './terrain';
 import { sprite, type Tex, type Textures } from './textures';
+import { armsSprite } from './armsTexture';
 
 const OVERLORD_COLOURS = [0x2f4f8e, 0x6a2f8e, 0x2f7a3a, 0x8e6a2f];
 
@@ -177,6 +178,7 @@ export class ObjectLayer {
       if (!seen.has(id)) { e.s.destroy(); this.buildings.delete(id); this.chimneys.delete(id); this.fires.delete(id); }
     for (const d of this.decor) if (d.field) d.s.texture = this.tex.buildings[season].field.texture;
     this.syncBanner(state);
+    this.syncArms(state);
     this.syncSquare(state, season);
     this.syncRoadside(state);
     this.syncCutOff(state);
@@ -261,6 +263,25 @@ export class ObjectLayer {
     this.banner.position.set(p.x, p.y - 14);
     this.banner.zIndex = depthOf(council.x + 1.7, council.y + 0.3) + 2;
     this.banner.tint = OVERLORD_COLOURS[state.vassalOf % OVERLORD_COLOURS.length];
+  }
+
+  private armsFlag: { c: Container; arms: ReturnType<typeof armsSprite> } | null = null;
+
+  /** The house's arms on a pole by the town hall (the picture redrawn only when the arms change). */
+  private syncArms(state: GameState): void {
+    const council = state.buildings.find((b) => b.type === 'council');
+    if (!council || !state.arms) { this.armsFlag?.c.destroy({ children: true }); this.armsFlag = null; return; }
+    if (!this.armsFlag) {
+      const arms = armsSprite(16), c = new Container();
+      c.addChild(new Graphics().moveTo(0, 0).lineTo(0, -46).stroke({ width: 2, color: 0x3b2a1a }).circle(0, -47, 1.8).fill(0xc9a13a), arms.sprite);
+      arms.sprite.position.set(1, -44);
+      this.container.addChild(c);
+      this.armsFlag = { c, arms };
+    }
+    const at = { x: council.x + 0.15, y: council.y + 1.85 }, p = tileToScreen(at.x, at.y);
+    this.armsFlag.c.position.set(p.x, p.y);
+    this.armsFlag.c.zIndex = depthOf(at.x, at.y) + 2;
+    this.armsFlag.arms.set(state.arms, state.rank);
   }
 
   /** The trees felled and the rocks broken (a clearing, Axel 02/12) leave the map. */

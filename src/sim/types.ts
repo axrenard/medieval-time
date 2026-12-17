@@ -1,5 +1,7 @@
 import type { GameMap } from './map';
 import type { CourtLink } from './court';
+import type { Arms } from '../content/arms';
+import type { Reign } from './lineage';
 
 export const SAVE_VERSION = 3;
 
@@ -260,6 +262,10 @@ export interface GameState {
   /** the court of kings this game belongs to (friends' games, through the server) */
   court?: CourtLink;
   stats: GameStats;
+  /** the house's coat of arms, its name (by default the hamlet's), its chiefs one by one */
+  arms?: Arms;
+  house?: string;
+  lineage?: Reign[];
 }
 
 export type TaxRate = 'none' | 'low' | 'normal' | 'high';

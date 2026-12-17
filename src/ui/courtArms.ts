@@ -1,7 +1,11 @@
-// A king's arms, small, beside their name at the court.
+// A king's arms, small, beside their name at the court (arms from another game: checked before drawing).
+import { cleanArms } from '../content/arms';
+import { armsSvg } from './arms';
 import { h } from './dom';
 
-// shortcut: a plain badge until the arms editor (branch blason) lands; then drawn with armsSvg
-export function armsBadge(_arms: unknown, size: number): HTMLElement {
-  return h('span', { class: 'arms-badge', style: `width:${size}px;height:${size}px`, 'aria-hidden': 'true' });
+export function armsBadge(arms: unknown, size: number, rank?: string): HTMLElement {
+  const a = cleanArms(arms);
+  const el = h('span', { class: 'arms-badge', style: `width:${size}px;height:${size * 1.15}px`, 'aria-hidden': 'true' });
+  if (a) el.append(armsSvg(a, { size, rank }));
+  return el;
 }

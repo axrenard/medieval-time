@@ -88,7 +88,7 @@ export function mountCourt(ctx: UiContext) {
     const amb = k.ambassador ? t('court.king.ambassador', { name: k.ambassador.name, role: t(`court.role.${k.ambassador.role}`) }) : t('court.king.noAmbassador');
     const allied = (v.alliances ?? []).find(([a, b]) => (a === k.pid || b === k.pid) && (a === s.court!.pid || b === s.court!.pid));
     return h('section', { class: 'card king', 'data-king': k.pid },
-      h('h3', {}, armsBadge(k.arms, 28), t('court.king.title', { name: k.name, epithet: k.epithet ? ` ${k.epithet}` : '' }),
+      h('h3', {}, armsBadge(k.arms, 28, k.rank), t('court.king.title', { name: k.name, epithet: k.epithet ? ` ${t(`lineage.epithet.${k.epithet}.${k.sex}`)}` : '' }),
         me ? h('span', { class: 'tag' }, t('court.you')) : '', allied ? h('span', { class: 'tag' }, t(`court.alliance.${allied[2]}`)) : ''),
       h('p', { class: 'note' }, t('court.king.line', { house: k.house, realm: k.realm, rank: t(`ui.place.${k.rank}`) })),
       h('dl', {},

@@ -8,6 +8,7 @@ import { Camera } from '../camera';
 import type { Frame } from '../view';
 import { CHIMNEYS, dashed, drawMap, FLAGS, K, ship, type MapNames } from './draw';
 import { geography, type KPoint } from './geography';
+import { armsSprite } from '../armsTexture';
 
 export type KingdomHit = { town: TownKind } | { site: number } | { hanse: 'island' | 'foreign' } | 'home' | null;
 export type KingdomTarget = TownKind | number | 'home';
@@ -74,6 +75,10 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
   const water = new Graphics(), clouds = new Graphics(), smoke = new Graphics(), boat = new Graphics(), flags = new Graphics(), carts = new Graphics();
   moving.addChild(water, boat, carts, smoke, flags, clouds);
   container.addChild(moving);
+  // our arms, under our town's name
+  const arms = armsSprite(48);
+  arms.sprite.position.set(g.home.x - 24, g.home.y + 74);
+  container.addChild(arms.sprite);
 
   const rebuild = (st: GameState) => {
     const season: Season = seasonOf(dayOf(st.tick));
@@ -186,7 +191,7 @@ export function createKingdomView(app: Application, s: GameState, names: (s: Gam
     shown: () => container.visible,
     update(st, frame) {
       time += frame.dtMs;
-      if (!still || ++frames % 30 === 0) rebuild(st);
+      if (!still || ++frames % 30 === 0) { rebuild(st); arms.set(st.arms, st.rank); }
       animate(st);
     },
     pick(p) {
