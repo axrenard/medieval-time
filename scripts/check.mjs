@@ -46,7 +46,7 @@ try {
   check(blocks.length === 0, `le jeu peut s’installer comme une application (${blocks.join(', ') || 'manifeste et icônes'})`);
   await page.screenshot({ path: `${outDir}/check-home.png` });
   await page.click('[data-guide]');
-  check(await page.locator('.home-guide .guide details').count() === 11, 'l’accueil ouvre le guide du jeu');
+  check(await page.locator('.home-guide .guide details').count() === 12, 'l’accueil ouvre le guide du jeu');
   await page.click('[data-close-guide]');
   check(!(await page.locator('.home-guide').count()), 'le guide se referme sur l’accueil');
   await page.click('[data-ach-open]');
@@ -95,7 +95,7 @@ try {
   // the guide, from the menu
   await page.click('[data-panel=menu]');
   await page.click('[data-action=guide]');
-  check((await page.locator('#panel-title').textContent()) === 'Guide du jeu' && await page.locator('.guide details').count() === 11, 'le menu ouvre le guide du jeu et ses 11 chapitres');
+  check((await page.locator('#panel-title').textContent()) === 'Guide du jeu' && await page.locator('.guide details').count() === 12, 'le menu ouvre le guide du jeu et ses 12 chapitres');
   await page.screenshot({ path: `${outDir}/check-guide.png` });
   await page.click('.panel .close');
   await page.keyboard.press('Escape');
@@ -230,7 +230,7 @@ try {
 
   // the chronicle
   await page.click('[data-panel=village]');
-  check(await page.locator('.panel [data-tab]').count() === 3, 'Village (hameau) : onglets Bilan, Domaine, Chronique');
+  check(await page.locator('.panel [data-tab]').count() === 4, 'Village (hameau) : onglets Bilan, Domaine, Chronique, Lignée');
   await page.click('[data-tab=chronicle]');
   check((await page.locator('.chron').textContent()).includes('Testville'), 'la chronique raconte la fondation de Testville');
   await page.click('[data-action=copy-chronicle]');

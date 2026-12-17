@@ -267,9 +267,10 @@ export function applyEffect(s: GameState, e: CourtEffect): void {
       const c = chief(s);
       const kid = c && s.villagers.filter((v) => v.parents.includes(c.id) && v.spouse === null && isAdult(s, v)).sort((a, b) => a.birthDay - b.birthDay)[0];
       if (!kid) break;
-      const sex = e.sex === 'f' || e.sex === 'm' ? e.sex : kid.sex === 'f' ? 'm' : 'f';
+      const sex = kid.sex === 'f' ? 'm' : 'f';
+      const names = (e.names ?? {}) as Partial<Record<'f' | 'm', unknown>>;
       const v: Villager = {
-        id: s.nextId++, name: String(e.name ?? '').slice(0, 40) || '?', sex, birthDay: kid.birthDay, traits: ['courtly'], sick: false, hungerDays: 0, happiness: 70,
+        id: s.nextId++, name: String(names[sex] ?? e.name ?? '').slice(0, 40) || '?', sex, birthDay: kid.birthDay, traits: ['courtly'], sick: false, hungerDays: 0, happiness: 70,
         home: kid.home, job: null, work: null, workDist: 0, role: null, spouse: kid.id, parents: [], educated: true,
       };
       kid.spouse = v.id;
@@ -277,6 +278,11 @@ export function applyEffect(s: GameState, e: CourtEffect): void {
       addEntry(s, 'court.chronicle.wedding', { name: kid.name, spouse: v.name, house: String(e.house ?? '') });
       const arms = cleanArms(e.arms);
       if (arms) addAlliance(s, String(e.house ?? '').slice(0, 40), arms);
+      break;
+    }
+    case 'guest': {
+      const g = (e.villager ?? {}) as { name?: unknown };
+      addEntry(s, 'court.chronicle.guest', { name: String(g.name ?? '').slice(0, 40) });
       break;
     }
     case 'line': addEntry(s, `court.line.${String(e.key)}`, (e.params ?? {}) as Record<string, string | number>); break;

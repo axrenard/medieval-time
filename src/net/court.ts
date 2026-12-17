@@ -1,6 +1,7 @@
 // The court's server (public/api/cour.php, same site): the outbox goes first, then a sync brings the court and our effects.
 import { applyEffects, joinCourt, kingProfile, refused, type CourtEffect, type CourtView } from '../sim/court';
 import type { GameState } from '../sim/types';
+import { courtParams } from '../ui/courtText';
 
 const URL_API = 'api/cour.php';
 
@@ -54,7 +55,9 @@ async function doSync(s: GameState): Promise<SyncResult> {
   link.ack = link.ack.filter((id) => !ack.includes(id));
   const view = r.state as CourtView;
   link.view = view;
-  out.applied = applyEffects(s, (view.effects ?? []) as CourtEffect[]);
+  // the news are put into words now (the chronicle keeps them as they were said)
+  const effects = ((view.effects ?? []) as CourtEffect[]).map((e) => (e.kind === 'line' ? { ...e, params: courtParams(view, (e.params ?? {}) as Record<string, unknown>) } : e));
+  out.applied = applyEffects(s, effects);
   // the effects that answered (a debt paid) leave right away
   if (link.outbox.length) await doSyncOutbox(s);
   return out;

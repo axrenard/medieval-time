@@ -465,7 +465,7 @@ svg.arms { flex: none; display: inline-block; vertical-align: middle; }
 .arms-pick { display: flex; flex-direction: column; gap: 2px; font: 600 14px var(--serif); }
 .arms-pick select { min-height: 36px; font: 15px var(--serif); background: #fbf5e4; border: 2px solid var(--wood-light); border-radius: 6px; color: var(--ink); }
 .swatches { display: flex; gap: 6px; flex-wrap: wrap; }
-.swatch { width: 32px; height: 32px; border: 2px solid var(--wood-light); border-radius: 50%; cursor: pointer; padding: 0; }
+.swatch { width: var(--tap); height: var(--tap); border: 2px solid var(--wood-light); border-radius: 50%; cursor: pointer; padding: 0; }
 .swatch[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 1px; }
 .swatch:disabled { opacity: 0.25; cursor: not-allowed; }
 .lineage-head { display: flex; align-items: center; gap: 12px; }

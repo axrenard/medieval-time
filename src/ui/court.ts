@@ -11,6 +11,7 @@ import { RESOURCES, type GameState, type Resource } from '../sim/types';
 import type { UiContext } from './context';
 import { h } from './dom';
 import { armsBadge } from './courtArms';
+import { courtParams } from './courtText';
 
 const GOODS = RESOURCES.filter((r) => r !== 'gold');
 const MAIL_KINDS: MailKind[] = ['letter', 'gift', 'loan', 'contract', 'alliance', 'help', 'pupil'];
@@ -73,7 +74,9 @@ export function mountCourt(ctx: UiContext) {
       busy = false;
       ctx.toast(r.ok ? t(c ? 'court.ok.joined' : 'court.ok.created') : courtError(r.error ?? 'other'));
       if (r.ok) ctx.saveNow();
-      ctx.onStateChanged(); rerender();
+      ctx.onStateChanged();
+      // the tabs of the league and the council appear: the page opens again
+      open('court')();
     };
     return [h('section', { class: 'card' },
       h('h3', {}, t('court.title')),
@@ -90,7 +93,7 @@ export function mountCourt(ctx: UiContext) {
     return h('section', { class: 'card king', 'data-king': k.pid },
       h('h3', {}, armsBadge(k.arms, 28, k.rank), t('court.king.title', { name: k.name, epithet: k.epithet ? ` ${t(`lineage.epithet.${k.epithet}.${k.sex}`)}` : '' }),
         me ? h('span', { class: 'tag' }, t('court.you')) : '', allied ? h('span', { class: 'tag' }, t(`court.alliance.${allied[2]}`)) : ''),
-      h('p', { class: 'note' }, t('court.king.line', { house: k.house, realm: k.realm, rank: t(`ui.place.${k.rank}`) })),
+      h('p', { class: 'note' }, t('court.king.line', { house: k.house, place: t(k.rank === 'hamlet' ? 'ui.place' : `ui.place.${k.rank}`, { name: k.realm }) })),
       h('dl', {},
         h('dt', {}, t('court.king.pop')), h('dd', {}, String(k.pop)),
         h('dt', {}, t('court.king.prestige')), h('dd', {}, String(k.prestige)),
@@ -146,12 +149,7 @@ export function mountCourt(ctx: UiContext) {
       : m.kind === 'pupil' ? t('court.mail.pupil.line', { name: String((terms.child as { name?: string } | undefined)?.name ?? '') })
       : goodsLine(m.goods ?? {}, m.gold);
     const answerable = !mine && m.state === 'sent' && ['loan', 'contract', 'alliance', 'pupil'].includes(m.kind);
-    const answer = (yes: boolean) => {
-      const st = ctx.getState();
-      // a contract accepted: its price leaves now
-      if (yes && m.kind === 'contract' && Number(terms.price) > 0 && !take(st, { gold: Number(terms.price) })) return ctx.toast(t('court.error.gold'));
-      act({ action: 'answer', mail: m.id, yes }, yes ? 'court.ok.accepted' : 'court.ok.refused', yes && m.kind === 'contract' ? { gold: Number(terms.price) } : undefined);
-    };
+    const answer = (yes: boolean) => act({ action: 'answer', mail: m.id, yes }, yes ? 'court.ok.accepted' : 'court.ok.refused');
     return h('li', { class: `mail ${mine ? 'out' : 'in'}`, 'data-mail': m.id },
       h('p', {}, h('strong', {}, t(mine ? 'court.mail.to' : 'court.mail.from', { who })), ' · ', t(`court.mail.${m.kind}`), what ? ` : ${what}` : '',
         m.state !== 'sent' ? h('span', { class: 'tag' }, t(`court.mail.state.${m.state}`)) : ''),
@@ -168,7 +166,7 @@ export function mountCourt(ctx: UiContext) {
       h('p', {}, t('court.code.give'), ' ', h('strong', { 'data-court-shown': '' }, s.court.code)),
       h('p', { class: 'note' }, busy ? t('court.syncing') : s.court.outbox.length ? t('court.waiting', { n: s.court.outbox.length }) : t('court.synced')),
       h('div', { class: 'actions' },
-        btn(t('court.refresh'), () => void flush()),
+        btn(t('court.refresh'), () => void flush(), 'btn ghost', { 'data-refresh': '' }),
         btn(t('court.leave'), async () => { if (await ctx.confirm(t('court.leave.confirm'), t('court.leave'), true)) { act({ action: 'leave' }); leaveCourt(ctx.getState()); ctx.saveNow(); ctx.onStateChanged(); rerender(); } }, 'btn danger')));
     if (!v) return [head];
     const mail = [...(v.mail ?? [])].sort((a, b) => b.at - a.at).slice(0, 30);
@@ -211,7 +209,7 @@ export function mountCourt(ctx: UiContext) {
     const me = s.court!.pid;
     const yes = Object.values(p.votes).filter((x) => x === 'yes').length, no = Object.values(p.votes).filter((x) => x === 'no').length;
     const mine = p.votes[me];
-    const params = { target: p.target ? kingName(v, p.target) : '', work: p.params.work ? t(`court.work.${p.params.work}`) : '', gold: Number(p.params.gold ?? 0), motive: String(p.params.motive ?? '') };
+    const params = { target: p.target ? kingName(v, p.target) : '', work: p.params.work ? t(`court.work.${p.params.work}`) : '', gold: Number(p.params.gold ?? 0), motive: String(p.params.reason ?? '') };
     const parts: (HTMLElement | string)[] = [
       h('h4', {}, t(`court.p.${p.kind}`, params), h('span', { class: 'tag' }, t(`court.cat.${PROPOSALS[p.kind]?.cat ?? 'war'}`))),
       h('p', { class: 'note' }, t('court.p.by', { who: kingName(v, p.by) }), params.motive ? ` — « ${params.motive} »` : ''),
@@ -252,7 +250,7 @@ export function mountCourt(ctx: UiContext) {
       box.replaceChildren(field(t('court.propose.kind'), kind), h('p', { class: 'note' }, t(`court.p.${kind.value}.help`, { target: '…', work: '…', gold: '…', motive: '' })),
         d.target ? field(t('court.propose.target'), target) : '', d.work ? field(t('court.propose.work'), work) : '', d.amount ? field(t('res.gold'), gold) : '', d.amount ? motive : '',
         h('div', { class: 'actions' }, btn(t('court.propose'), () => act({ action: 'propose', kind: kind.value, target: d.target ? target.value : null,
-          params: { ...(d.work ? { work: work.value } : {}), ...(d.amount ? { gold: num(gold), motive: motive.value } : {}) } }, 'court.ok.proposed'), 'btn', { 'data-propose-send': '' })));
+          params: { ...(d.work ? { work: work.value } : {}), ...(d.amount ? { gold: Math.max(1, num(gold)), reason: motive.value } : {}) } }, 'court.ok.proposed'), 'btn', { 'data-propose-send': '' })));
     };
     kind.addEventListener('change', draw);
     draw();
@@ -329,7 +327,7 @@ export function mountCourt(ctx: UiContext) {
       proposeForm(v),
       worksCard(v), granaryCard(v), fairCard(s, v),
       (v.results ?? []).length ? h('section', { class: 'card' }, h('h3', {}, t('court.results')), h('ul', {}, ...(v.results ?? []).slice(-10).reverse().map((r) => resultLine(v, r)))) : '',
-      (v.log ?? []).length ? h('section', { class: 'card' }, h('h3', {}, t('court.log')), h('ul', { class: 'log' }, ...(v.log ?? []).slice(-15).reverse().map((l) => h('li', {}, t(`court.log.${l.key}`, l.params ?? {}))))) : '',
+      (v.log ?? []).length ? h('section', { class: 'card' }, h('h3', {}, t('court.log')), h('ul', { class: 'log' }, ...(v.log ?? []).slice(-15).reverse().map((l) => h('li', {}, t(`court.log.${l.key}`, courtParams(v, l.params ?? {})))))) : '',
     ];
   }
 
@@ -350,7 +348,7 @@ export function mountCourt(ctx: UiContext) {
       h('h3', {}, l.name, l.secret ? h('span', { class: 'tag' }, t('court.league.secretTag')) : ''),
       h('p', { class: 'note' }, t('court.league.benefits')),
       h('p', {}, t('court.league.members', { list: l.members.map((p) => kingName(v, p)).join(', ') })),
-      member && (l.pending ?? []).length ? h('ul', {}, ...(l.pending ?? []).map((p) => h('li', {}, kingName(v, p), ' ', btn(t('court.accept'), () => act({ action: 'league', op: 'accept', pid: p }, 'court.ok.accepted'))))) : '',
+      member && (l.pending ?? []).length ? h('ul', {}, ...(l.pending ?? []).map((p) => h('li', {}, kingName(v, p), ' ', btn(t('court.accept'), () => act({ action: 'league', op: 'accept', member: p }, 'court.ok.accepted'))))) : '',
       h('div', { class: 'actions' },
         member ? btn(t('court.league.leave'), () => act({ action: 'league', op: 'leave' }, 'court.ok.left'), 'btn danger')
           : asked ? h('p', { class: 'note' }, t('court.league.asked')) : btn(t('court.league.join'), () => act({ action: 'league', op: 'join' }, 'court.ok.asked'), 'btn')))];
