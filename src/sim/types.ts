@@ -1,4 +1,6 @@
 import type { GameMap } from './map';
+import type { Arms } from '../content/arms';
+import type { Reign } from './lineage';
 
 export const SAVE_VERSION = 3;
 
@@ -253,6 +255,10 @@ export interface GameState {
   /** the kingdom beyond the map, from the rank of town */
   kingdom?: Kingdom;
   stats: GameStats;
+  /** the house's coat of arms, its name (by default the hamlet's), its chiefs one by one */
+  arms?: Arms;
+  house?: string;
+  lineage?: Reign[];
 }
 
 export type TaxRate = 'none' | 'low' | 'normal' | 'high';

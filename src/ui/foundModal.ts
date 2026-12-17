@@ -7,6 +7,7 @@ import { t } from '../i18n/t';
 import type { FoundingOptions } from '../sim/state';
 import { h } from './dom';
 import { icon } from './icons';
+import { armsSvg, mountArmsEditor, randomArmsNow } from './arms';
 
 const MAX_NAME = 30;
 const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
@@ -25,6 +26,12 @@ export function askFounding(root: HTMLElement): Promise<Required<FoundingOptions
     let chiefSuggestion = pick(sex === 'f' ? NAMES_F : NAMES_M);
     const hamlet = h('input', { id: 'found-hamlet', type: 'text', maxlength: MAX_NAME, autocomplete: 'off', value: hamletSuggestion });
     const chief = h('input', { id: 'found-chief', type: 'text', maxlength: MAX_NAME, autocomplete: 'off', value: chiefSuggestion });
+    // the arms, drawn at random, changed in the editor under « Modifier le blason »; the house is the hamlet's name unless given one
+    let arms = randomArmsNow(), house = '';
+    const small = h('span', { class: 'found-arms' }, armsSvg(arms, { size: 40 }));
+    const editor = h('div', {});
+    mountArmsEditor(editor, { arms, house }, (c) => { arms = c.arms; house = c.house; small.replaceChildren(armsSvg(arms, { size: 40 })); }, { housePlaceholder: t('arms.house.same') });
+    const armsBox = h('details', { class: 'found-arms-box' }, h('summary', {}, small, ' ', t('arms.edit')), editor);
     const dice = (label: string, roll: () => void) => h('button', { type: 'button', class: 'btn ghost dice', 'aria-label': label, onclick: roll }, icon('dice'));
     const sexBtn = (v: 'f' | 'm') => h('button', {
       type: 'button', class: 'btn ghost', 'data-sex': v, 'aria-pressed': String(v === sex),
@@ -43,11 +50,13 @@ export function askFounding(root: HTMLElement): Promise<Required<FoundingOptions
       h('label', { for: 'found-chief' }, t('found.chief')),
       h('div', { class: 'row' }, chief, dice(t('found.reroll'), () => { chiefSuggestion = pick(sex === 'f' ? NAMES_F : NAMES_M); chief.value = chiefSuggestion; })),
       h('div', { class: 'row sex', role: 'group', 'aria-label': t('found.sex') }, sexBtn('f'), sexBtn('m')),
+      armsBox,
       h('div', { class: 'actions' }, h('button', { type: 'submit', class: 'btn', 'data-action': 'found' }, t('found.go'))));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       modal.remove();
-      resolve({ hamletName: cleanName(hamlet.value, hamletSuggestion), chiefName: cleanName(chief.value, chiefSuggestion), chiefSex: sex });
+      const hamletName = cleanName(hamlet.value, hamletSuggestion);
+      resolve({ hamletName, chiefName: cleanName(chief.value, chiefSuggestion), chiefSex: sex, arms, house: cleanName(house, hamletName) });
     });
     const modal = h('div', { class: 'modal event', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'found-title' }, form);
     root.append(modal);

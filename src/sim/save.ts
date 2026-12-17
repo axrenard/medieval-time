@@ -14,7 +14,10 @@ import { finishPalisade } from './territory';
 import { gateOf, layTrail } from './trail';
 import { occupancy } from './grid';
 import { housingCapacity } from './housing';
-import { foundDiplomacy, freshStats, makeVillager, SQUARE_AT } from './state';
+import { foundDiplomacy, freshStats, makeVillager, seedArms, SQUARE_AT } from './state';
+import { cleanArms } from '../content/arms';
+import { recordReign } from './lineage';
+import { dayOf } from './calendar';
 import { GOODS, RESOURCES, SAVE_VERSION, type GameState } from './types';
 
 export { SAVE_VERSION };
@@ -123,6 +126,14 @@ function migrate(s: GameState): GameState {
   ensureKingdom(s);
   // a game saved before the achievements' record: its past is unknown, the « never… » ones cannot be won in it
   s.stats ??= { ...freshStats(), clean: false };
+  // the arms and the lineage came on 17/12; arms from a save are checked, never trusted
+  s.arms = cleanArms(s.arms) ?? seedArms(s.seed);
+  if (typeof s.house !== 'string' || !s.house.trim()) s.house = s.hamletName;
+  if (!Array.isArray(s.lineage)) {
+    s.lineage = [];
+    const head = s.villagers.find((v) => v.role === 'chief');
+    if (head) { recordReign(s, head); if (s.stats.successions) s.lineage[0].from = dayOf(s.tick); else s.lineage[0].from = 0; }
+  }
   return s;
 }
 
@@ -168,12 +179,12 @@ export function createStore(storage: Storage | null, key = SAVE_KEY): SaveStore 
 }
 
 /** What a slot holds, for the home page: its place and date, nothing, or a save that cannot be read. */
-export type SlotSummary = { name: string; rank: GameState['rank']; day: number } | 'unreadable' | null;
+export type SlotSummary = { name: string; rank: GameState['rank']; day: number; arms?: GameState['arms'] } | 'unreadable' | null;
 export function peekSlot(storage: Storage, n: number): SlotSummary {
   const g = createStore(storage, slotKey(n)).load();
   if (g === null) return null;
   if (typeof g === 'string') return 'unreadable';
-  return { name: g.hamletName, rank: g.rank, day: Math.floor(g.tick / TICKS_PER_DAY) };
+  return { name: g.hamletName, rank: g.rank, day: Math.floor(g.tick / TICKS_PER_DAY), arms: g.arms };
 }
 
 /** The storage only if we can really write to it (it can be readable but full or blocked). */

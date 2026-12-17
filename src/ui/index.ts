@@ -112,7 +112,7 @@ export function mountUi(root: HTMLElement, base: UiBase, view: GameView): Ui {
     { id: 'build', label: t('tab.buildings'), open: build.open },
     { id: 'festivals', label: t('tab.festivals'), open: festivals.open },
   ]);
-  panel.definePage('village', t('ui.village'), [...village.tabs, domain.tab, army.tab, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }]);
+  panel.definePage('village', t('ui.village'), [...village.tabs, domain.tab, army.tab, { id: 'chronicle', label: t('tab.chronicle'), open: chronicle.open }, village.lineageTab]);
   // the kingdom map, from the rank of town: the button swaps the views (and says where it leads back)
   const kingdomTxt = h('span', { class: 'txt' }, t('ui.kingdom'));
   const kingdomShort = h('span', { class: 'short' }, t('ui.short.kingdom'));

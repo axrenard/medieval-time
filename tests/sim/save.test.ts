@@ -173,7 +173,7 @@ describe('three save slots', () => {
     const g = newGame(3);
     g.rank = 'village';
     createStore(storage, slotKey(1)).save(g);
-    expect(peekSlot(storage, 1)).toEqual({ name: g.hamletName, rank: 'village', day: 0 });
+    expect(peekSlot(storage, 1)).toEqual({ name: g.hamletName, rank: 'village', day: 0, arms: g.arms });
     expect(peekSlot(storage, 2)).toBeNull();
     expect(peekSlot(storage, 3)).toBe('unreadable');
   });

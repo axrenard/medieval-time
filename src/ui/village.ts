@@ -23,13 +23,17 @@ import { icon, RES_ICON } from './icons';
 import { VOICES, voiceHigh, voiceLow, voiceOf, voteThreshold } from '../sim/voices';
 import { leaveHanse } from '../sim/hanse';
 import { councilAllows } from './vote';
+import { armsSvg } from './arms';
+import { seedArms } from '../sim/state';
+import { ageYears, yearOf } from '../sim/calendar';
+import { chief, childrenOf } from '../sim/people';
 
 const MAKERS: [Job, Resource][] = [['farmer', 'food'], ['hunter', 'food'], ['woodcutter', 'wood'], ['quarrier', 'stone'], ['artisan', 'tools'],
   ['shepherd', 'wool'], ['weaver', 'cloth'], ['brewer', 'beer'], ['miner', 'iron'], ['smith', 'tools'], ['baker', 'bread'], ['mason', 'ashlar']];
 const STORED: Resource[] = RESOURCES.filter((r) => r !== 'gold' && r !== 'tools');
 
 /** The village's figures: stocks, what is made and used each day, output per worker, people. */
-type VillageTab = 'village' | 'village:land' | 'village:council';
+type VillageTab = 'village' | 'village:land' | 'village:council' | 'village:lineage';
 
 export function mountVillage(ctx: UiContext) {
   let signature = '';
@@ -161,7 +165,8 @@ export function mountVillage(ctx: UiContext) {
   }
 
   // what the page shows: redrawn only when it changes
-  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.rents, s.voices, s.flags.council_votes, s.flags.mayor_josse, s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, s.faubourg?.n, faubourgNext(s)]);
+  const sig = (s: GameState, f: ReturnType<typeof figures>) => JSON.stringify([view, f, activeLegacy(s), s.rents, s.voices, s.flags.council_votes, s.flags.mayor_josse, s.territoryRev, s.buildings.find((b) => b.type === 'relay'), !!s.flags.council, landWait(s, 'clear'), landWait(s, 'buy'), Math.floor(s.res.gold), s.taxRate, s.rank === 'bourg' && cityGoal(s), s.rank === 'city' && kingdomGoal(s), s.crier, crierWait(s), s.events.scheduled.length, s.faubourg?.houses, s.faubourg?.n, faubourgNext(s),
+    view === 'village:lineage' && [s.arms, s.house, s.lineage, lineageChildren(s).map((v) => [v.id, ageYears(v.birthDay, dayOf(s.tick))])]]);
 
   /** Out of the hanse (M5), after a confirmation. */
   async function leave() {
@@ -226,12 +231,37 @@ export function mountVillage(ctx: UiContext) {
     return [...goalSection(s), ...next, ...territory(s), ...crierSection(s), ...faubourgSection(s), ...roadSection(s)];
   }
 
+  /** The living children of the chief. */
+  const lineageChildren = (s: GameState) => { const c = chief(s); return c ? childrenOf(s, c.id) : []; };
+
+  /** The lineage: the arms, the house, each chief with their years and epithet, the chief's living children. */
+  function lineageSection(s: GameState): HTMLElement[] {
+    const arms = s.arms ?? seedArms(s.seed), d = dayOf(s.tick);
+    const reigns = [...(s.lineage ?? [])].reverse();
+    const kids = lineageChildren(s);
+    return [
+      h('div', { class: 'lineage-head' }, armsSvg(arms, { size: 88, rank: s.rank }),
+        h('div', {}, h('h3', {}, t('arms.houseOf', { house: s.house ?? s.hamletName })), ...(arms.motto ? [h('p', { class: 'motto' }, `« ${arms.motto} »`)] : []))),
+      h('h3', {}, t('lineage.reigns')),
+      h('ul', { class: 'lineage', 'data-lineage': '' }, ...reigns.map((r) => h('li', { 'data-reign': String(r.id) },
+        armsSvg(arms, { size: 28, cadet: r.cadet }),
+        h('div', {},
+          h('strong', {}, r.name), r.epithet ? ` ${t(`lineage.epithet.${r.epithet}.${r.sex}`)}` : '',
+          h('span', { class: 'sub' }, ' — ', r.to === undefined ? t('lineage.since', { from: yearOf(r.from) }) : t('lineage.years', { from: yearOf(r.from), to: yearOf(r.to) }),
+            ...(r.regent ? [', ', t('lineage.regent')] : []), ...(r.cadet ? [', ', t('lineage.cadet')] : [])),
+          ...(r.allies?.length ? [h('div', { class: 'allies' }, t('lineage.allies'), ...r.allies.flatMap((a) => [' ', armsSvg(a.arms, { size: 22 }), ` ${a.house}`]))] : []))))),
+      h('h3', {}, t('lineage.children')),
+      kids.length ? h('ul', { class: 'legacy' }, ...kids.map((v) => h('li', {}, t('lineage.child', { name: v.name, age: ageYears(v.birthDay, d) })))) : h('p', { class: 'note' }, t('lineage.noChildren')),
+    ];
+  }
+
   function render(s: GameState) {
     const f = figures(s);
     const head = (...cols: string[]) => h('tr', {}, ...cols.map((c) => h('th', { scope: 'col' }, c)));
     signature = sig(s, f);
     if (view === 'village:land') return body.replaceChildren(...domainSection(s));
     if (view === 'village:council') return body.replaceChildren(...councilSection(s));
+    if (view === 'village:lineage') return body.replaceChildren(...lineageSection(s));
     body.replaceChildren(
       h('h3', {}, t('info.stocks')),
       h('table', { class: 'stats', 'data-table': 'stocks' },
@@ -263,6 +293,7 @@ export function mountVillage(ctx: UiContext) {
       { id: 'village:land', label: t('tab.domain'), open: open('village:land') },
       { id: 'village:council', label: t('tab.council'), open: open('village:council'), shown: () => atLeast(ctx.getState().rank, 'bourg') },
     ],
+    lineageTab: { id: 'village:lineage', label: t('tab.lineage'), open: open('village:lineage') },
     open: open('village'),
     update(s: GameState) { if (ctx.panel.current() === view && !ctx.panel.busy() && sig(s, figures(s)) !== signature) render(s); },
   };
