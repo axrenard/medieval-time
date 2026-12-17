@@ -1,4 +1,4 @@
-import { defineConfig, type Plugin } from 'vitest/config';
+import { configDefaults, defineConfig, type Plugin } from 'vitest/config';
 
 // What the built page may load: its own files only (no outside site), pictures made in the page (data:, blob:).
 // 'unsafe-inline' styles: the page's <style> and the style="" set by the UI. Not in dev (Vite's live reload needs more).
@@ -15,5 +15,8 @@ const csp = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [csp()],
-  test: { environment: 'node' },
+  // the court's server (PHP) runs beside: php -S 127.0.0.1:8790 -t public
+  server: { proxy: { '/api': 'http://127.0.0.1:8790' } },
+  preview: { proxy: { '/api': 'http://127.0.0.1:8790' } },
+  test: { environment: 'node', exclude: [...configDefaults.exclude, '.claude/**'] },
 });
